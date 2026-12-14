@@ -744,13 +744,10 @@ type findFieldGuardResolver func(pos token.Pos, guardName string) (fieldGuardRes
 type findFunctionGuardResolver func(pos token.Pos, guardName string) (functionGuardResolver, bool)
 
 // fillLockGuardFacts fills the facts with guard information.
-func (pc *passContext) fillLockGuardFacts(obj types.Object, cg *ast.CommentGroup, find findFieldGuardResolver, lgf *lockGuardFacts) {
-	if cg == nil {
-		return
-	}
-	for _, l := range cg.List {
-		pc.extractAnnotations(l.Text, map[string]func(string){
-			checkLocksReadAny: func(p string) {
+func (pc *passContext) fillLockGuardFacts(obj types.Object, anns []annotation, find findFieldGuardResolver, lgf *lockGuardFacts) {
+	{
+		pc.extractAnnotations(anns, map[string]func(string){
+			"readany": func(p string) {
 				if field, ok := obj.(*types.Var); !ok || !field.IsField() {
 					pc.maybeFail(obj.Pos(), "checklocksreadany is only valid on fields")
 					return
@@ -764,7 +761,7 @@ func (pc *passContext) fillLockGuardFacts(obj types.Object, cg *ast.CommentGroup
 				}
 				lgf.ReadAny = true
 			},
-			checkAtomicAnnotation: func(string) {
+			"atomic": func(string) {
 				switch lgf.AtomicDisposition {
 				case atomicRequired:
 					pc.maybeFail(obj.Pos(), "annotation is redundant, already atomic required")
@@ -773,7 +770,7 @@ func (pc *passContext) fillLockGuardFacts(obj types.Object, cg *ast.CommentGroup
 				}
 				lgf.AtomicDisposition = atomicRequired
 			},
-			checkLocksIgnore: func(string) {
+			"ignore": func(string) {
 				switch lgf.AtomicDisposition {
 				case atomicIgnore:
 					pc.maybeFail(obj.Pos(), "annotation is redundant, already atomic ignored")
@@ -782,7 +779,7 @@ func (pc *passContext) fillLockGuardFacts(obj types.Object, cg *ast.CommentGroup
 				}
 				lgf.AtomicDisposition = atomicIgnore
 			},
-			checkLocksAnnotation: func(guardName string) {
+			"guard": func(guardName string) {
 				// Check for a duplicate annotation.
 				if _, ok := lgf.GuardedBy[guardName]; ok {
 					pc.maybeFail(obj.Pos(), "annotation %s specified more than once", guardName)
@@ -802,7 +799,7 @@ func (pc *passContext) fillLockGuardFacts(obj types.Object, cg *ast.CommentGroup
 			// N.B. We support only the vanilla annotation on
 			// individual fields. If the field is a read lock, then
 			// we will allow read access by default.
-			checkLocksAnnotationRead: func(guardName string) {
+			"read": func(guardName string) {
 				pc.maybeFail(obj.Pos(), "annotation %s not legal on fields", guardName)
 			},
 		})
@@ -898,8 +895,7 @@ func (pc *passContext) structLockGuardFacts(structType *types.Struct, ss *ast.St
 			fieldObj := structType.Field(fieldIndex)
 			fieldIndex++
 			var lgf lockGuardFacts
-			pc.fillLockGuardFacts(fieldObj, field.Doc, findLocal, &lgf)
-			pc.fillLockGuardFacts(fieldObj, field.Comment, findLocal, &lgf)
+			pc.fillLockGuardFacts(fieldObj, pc.annotations([]*ast.CommentGroup{field.Doc, field.Comment}, field), findLocal, &lgf)
 			pc.exportLockGuardFacts(fieldObj, &lgf)
 		}
 	}
@@ -913,9 +909,7 @@ func (pc *passContext) globalLockGuardFacts(vs *ast.ValueSpec, decl *ast.GenDecl
 		}
 		var lgf lockGuardFacts
 		obj := pc.pass.TypesInfo.ObjectOf(name)
-		pc.fillLockGuardFacts(obj, decl.Doc, pc.findGlobalFieldGuard, &lgf)
-		pc.fillLockGuardFacts(obj, vs.Doc, pc.findGlobalFieldGuard, &lgf)
-		pc.fillLockGuardFacts(obj, vs.Comment, pc.findGlobalFieldGuard, &lgf)
+		pc.fillLockGuardFacts(obj, pc.annotations([]*ast.CommentGroup{decl.Doc, vs.Doc, vs.Comment}, decl, vs), pc.findGlobalFieldGuard, &lgf)
 		pc.exportLockGuardFacts(obj, &lgf)
 	}
 }
@@ -1028,13 +1022,14 @@ func (pc *passContext) resolveFunctionGuard(d *ast.FuncDecl, guardName string, a
 // functionFacts exports relevant function findings.
 func (pc *passContext) functionFacts(d *ast.FuncDecl) {
 	// Extract guard information.
-	if d.Doc == nil || d.Doc.List == nil {
+	anns := pc.annotations([]*ast.CommentGroup{d.Doc}, d)
+	if len(anns) == 0 {
 		return
 	}
 	var lff lockFunctionFacts
-	for _, l := range d.Doc.List {
-		pc.extractAnnotations(l.Text, map[string]func(string){
-			checkLocksIgnore: func(string) {
+	{
+		pc.extractAnnotations(anns, map[string]func(string){
+			"ignore": func(string) {
 				// Note that this applies to all atomic
 				// analysis as well. There is no provided way
 				// to selectively ignore only lock analysis or
@@ -1042,15 +1037,15 @@ func (pc *passContext) functionFacts(d *ast.FuncDecl) {
 				// extremely rare.
 				lff.Ignore = true
 			},
-			checkLocksReadAny:        func(string) { pc.maybeFail(d.Pos(), "checklocksreadany is only valid on fields") },
-			checkLocksAnnotation:     func(guardName string) { lff.addGuardedBy(pc, d, guardName, true /* exclusive */) },
-			checkLocksAnnotationRead: func(guardName string) { lff.addGuardedBy(pc, d, guardName, false /* exclusive */) },
-			checkLocksAcquires:       func(guardName string) { lff.addAcquires(pc, d, guardName, true /* exclusive */) },
-			checkLocksAcquiresRead:   func(guardName string) { lff.addAcquires(pc, d, guardName, false /* exclusive */) },
-			checkLocksReleases:       func(guardName string) { lff.addReleases(pc, d, guardName, true /* exclusive */) },
-			checkLocksReleasesRead:   func(guardName string) { lff.addReleases(pc, d, guardName, false /* exclusive */) },
-			checkLocksExcludes:       func(guardName string) { lff.addExcludes(pc, d, guardName, false /* exclusiveOnly */) },
-			checkLocksExcludesWrite:  func(guardName string) { lff.addExcludes(pc, d, guardName, true /* exclusiveOnly */) },
+			"readany":      func(string) { pc.maybeFail(d.Pos(), "checklocksreadany is only valid on fields") },
+			"guard":        func(guardName string) { lff.addGuardedBy(pc, d, guardName, true /* exclusive */) },
+			"read":         func(guardName string) { lff.addGuardedBy(pc, d, guardName, false /* exclusive */) },
+			"acquire":      func(guardName string) { lff.addAcquires(pc, d, guardName, true /* exclusive */) },
+			"acquireread":  func(guardName string) { lff.addAcquires(pc, d, guardName, false /* exclusive */) },
+			"release":      func(guardName string) { lff.addReleases(pc, d, guardName, true /* exclusive */) },
+			"releaseread":  func(guardName string) { lff.addReleases(pc, d, guardName, false /* exclusive */) },
+			"exclude":      func(guardName string) { lff.addExcludes(pc, d, guardName, false /* exclusiveOnly */) },
+			"excludewrite": func(guardName string) { lff.addExcludes(pc, d, guardName, true /* exclusiveOnly */) },
 		})
 	}
 
@@ -1064,14 +1059,11 @@ func (pc *passContext) functionFacts(d *ast.FuncDecl) {
 func (pc *passContext) typeAliasFacts(ts *ast.TypeSpec, decl *ast.GenDecl) {
 	var ltf lockTypeFacts
 	structType, ok := resolveStruct(pc.pass.TypesInfo.TypeOf(ts.Name))
-	for _, cg := range []*ast.CommentGroup{ts.Doc, ts.Comment, decl.Doc} {
-		if cg == nil {
-			continue
-		}
-		for _, l := range cg.List {
-			pc.extractAnnotations(l.Text, map[string]func(string){
-				checkLocksReadAny: func(string) { pc.maybeFail(ts.Pos(), "checklocksreadany is only valid on fields") },
-				checkLocksAlias: func(guardName string) {
+	{
+		{
+			pc.extractAnnotations(pc.annotations([]*ast.CommentGroup{ts.Doc, ts.Comment, decl.Doc}, ts, decl), map[string]func(string){
+				"readany": func(string) { pc.maybeFail(ts.Pos(), "checklocksreadany is only valid on fields") },
+				"alias": func(guardName string) {
 					if !ok {
 						pc.maybeFail(ts.Pos(), "annotation %s is only valid on struct types", guardName)
 						return

@@ -31,6 +31,7 @@ import (
 	"go/token"
 	"go/types"
 
+	"github.com/jba/directives"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/buildssa"
 	"golang.org/x/tools/go/ssa"
@@ -41,7 +42,7 @@ var Analyzer = &analysis.Analyzer{
 	Name:     "checklocks",
 	Doc:      "checks lock preconditions on functions and fields",
 	Run:      run,
-	Requires: []*analysis.Analyzer{buildssa.Analyzer},
+	Requires: []*analysis.Analyzer{buildssa.Analyzer, directives.Analyzer},
 	FactTypes: []analysis.Fact{
 		(*atomicAlignment)(nil),
 		(*lockGuardFacts)(nil),
@@ -73,6 +74,7 @@ type objectObservations struct {
 // passContext is a pass with additional expected failures.
 type passContext struct {
 	pass             *analysis.Pass
+	directives       *directives.Inspector // new-style annotations
 	failures         map[positionKey]*failData
 	exemptions       map[positionKey]struct{}
 	forced           map[positionKey]struct{}
@@ -150,6 +152,9 @@ func run(pass *analysis.Pass) (any, error) {
 		functions:        make(map[*ssa.Function]struct{}),
 		escapedFunctions: make(map[*ssa.Function]struct{}),
 	}
+
+	pc.directives = pass.ResultOf[directives.Analyzer].(*directives.Inspector).FilterPath(directivePath, "checklocks")
+	pc.checkDirectives()
 
 	// Find all line failure annotations.
 	pc.extractLineFailures()

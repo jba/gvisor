@@ -16,27 +16,105 @@ package checklocks
 
 import (
 	"fmt"
+	"go/ast"
 	"go/token"
 	"slices"
 	"strings"
+
+	"github.com/jba/directives"
 )
 
-const (
-	checkLocksAnnotation     = "// +checklocks:"
-	checkLocksAnnotationRead = "// +checklocksread:"
-	checkLocksReadAny        = "// +checklocksreadany"
-	checkLocksAcquires       = "// +checklocksacquire:"
-	checkLocksAcquiresRead   = "// +checklocksacquireread:"
-	checkLocksReleases       = "// +checklocksrelease:"
-	checkLocksReleasesRead   = "// +checklocksreleaseread:"
-	checkLocksExcludes       = "// +checklocksexclude:"
-	checkLocksExcludesWrite  = "// +checklocksexcludewrite:"
-	checkLocksIgnore         = "// +checklocksignore"
-	checkLocksForce          = "// +checklocksforce"
-	checkLocksFail           = "// +checklocksfail"
-	checkLocksAlias          = "// +checklocksalias:"
-	checkAtomicAnnotation    = "// +checkatomic"
-)
+// annotationNames maps the old annotation prefixes to the names of
+// annotations, which are also the names of the new-style directives.
+//
+// An old-style annotation is a comment beginning with one of the prefixes,
+// for example "// +checklocks:mu". Its argument is the text following the
+// prefix. A new-style annotation is a directive whose tool is "checklocks",
+// for example "//checklocks:guard mu". Its argument is the directive's
+// arguments. See directivePath.
+var annotationNames = []struct{ prefix, name string }{
+	{"// +checklocks:", "guard"},
+	{"// +checklocksread:", "read"},
+	{"// +checklocksreadany", "readany"},
+	{"// +checklocksacquire:", "acquire"},
+	{"// +checklocksacquireread:", "acquireread"},
+	{"// +checklocksrelease:", "release"},
+	{"// +checklocksreleaseread:", "releaseread"},
+	{"// +checklocksexclude:", "exclude"},
+	{"// +checklocksexcludewrite:", "excludewrite"},
+	{"// +checklocksignore", "ignore"},
+	{"// +checklocksforce", "force"},
+	{"// +checklocksfail", "fail"},
+	{"// +checklocksalias:", "alias"},
+	{"// +checkatomic", "atomic"},
+}
+
+// directivePath identifies checklocks to [directives.Inspector.FilterPath].
+// A file can replace the directive prefix "checklocks" with
+//
+//	//go:directive PREFIX gvisor.dev/gvisor/tools/checklocks
+const directivePath = "gvisor.dev/gvisor/tools/checklocks"
+
+// An annotation is a checklocks annotation, in either form.
+type annotation struct {
+	name string
+	arg  string
+	pos  token.Pos // of the comment
+}
+
+// oldAnnotations returns the old-style annotations in the comment groups.
+func oldAnnotations(groups ...*ast.CommentGroup) []annotation {
+	var anns []annotation
+	for _, cg := range groups {
+		if cg == nil {
+			continue
+		}
+		for _, c := range cg.List {
+			// As before, a comment may match more than one prefix
+			// (for example, "// +checkatomicignore" is "atomic").
+			for _, an := range annotationNames {
+				if arg, ok := strings.CutPrefix(c.Text, an.prefix); ok {
+					anns = append(anns, annotation{an.name, arg, c.Slash})
+				}
+			}
+		}
+	}
+	return anns
+}
+
+// newAnnotation converts a new-style directive to an annotation.
+// The argument of fail is given the old "=" form expected by addFailures.
+func newAnnotation(d ast.Directive) annotation {
+	arg := d.Args
+	if d.Name == "fail" && arg != "" {
+		arg = "=" + arg
+	}
+	return annotation{d.Name, arg, d.Slash}
+}
+
+// annotations returns the annotations in the comment groups (old style)
+// and those associated with the nodes (new style).
+func (pc *passContext) annotations(groups []*ast.CommentGroup, nodes ...ast.Node) []annotation {
+	anns := oldAnnotations(groups...)
+	for _, n := range nodes {
+		for _, d := range pc.directives.ForNode(n) {
+			anns = append(anns, newAnnotation(d))
+		}
+	}
+	return anns
+}
+
+// checkDirectives reports malformed and unknown new-style directives.
+func (pc *passContext) checkDirectives() {
+	for _, err := range pc.directives.Errors() {
+		pc.pass.Reportf(err.(*directives.Error).Pos, "%s", err.(*directives.Error).Msg)
+	}
+	for d := range pc.directives.All() {
+		if !slices.ContainsFunc(annotationNames, func(an struct{ prefix, name string }) bool { return an.name == d.Name }) {
+			pc.pass.Reportf(d.Slash, "unknown checklocks directive %q", d.Name)
+		}
+	}
+}
 
 // failData indicates an expected failure.
 type failData struct {
@@ -117,11 +195,12 @@ func (pc *passContext) checkFailures() {
 	}
 }
 
-// extractAnnotations extracts annotations from text.
-func (pc *passContext) extractAnnotations(s string, fns map[string]func(p string)) {
-	for prefix, fn := range fns {
-		if strings.HasPrefix(s, prefix) {
-			fn(s[len(prefix):])
+// extractAnnotations calls the function in fns for the name of each
+// annotation, with its argument.
+func (pc *passContext) extractAnnotations(anns []annotation, fns map[string]func(p string)) {
+	for _, an := range anns {
+		if fn, ok := fns[an.name]; ok {
+			fn(an.arg)
 		}
 	}
 }
@@ -132,15 +211,19 @@ func (pc *passContext) extractAnnotations(s string, fns map[string]func(p string
 // consider function-wide exemptions, or specific field exemptions, which are
 // extracted separately as part of the saved facts for those objects.
 func (pc *passContext) extractLineFailures() {
+	anns := []annotation{}
 	for _, f := range pc.pass.Files {
-		for _, cg := range f.Comments {
-			for _, c := range cg.List {
-				pc.extractAnnotations(c.Text, map[string]func(string){
-					checkLocksFail:   func(p string) { pc.addFailures(c.Pos(), p) },
-					checkLocksIgnore: func(string) { pc.addExemption(c.Pos()) },
-					checkLocksForce:  func(string) { pc.addForce(c.Pos()) },
-				})
-			}
-		}
+		anns = append(anns, oldAnnotations(f.Comments...)...)
+	}
+	for d := range pc.directives.All() {
+		anns = append(anns, newAnnotation(d))
+	}
+	for _, an := range anns {
+		pos := an.pos
+		pc.extractAnnotations([]annotation{an}, map[string]func(string){
+			"fail":   func(p string) { pc.addFailures(pos, p) },
+			"ignore": func(string) { pc.addExemption(pos) },
+			"force":  func(string) { pc.addForce(pos) },
+		})
 	}
 }
