@@ -21,7 +21,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jba/directives"
+	"golang.org/x/tools/go/analysis"
 )
 
 // annotationNames maps the old annotation prefixes to the names of
@@ -104,15 +104,21 @@ func (pc *passContext) annotations(groups []*ast.CommentGroup, nodes ...ast.Node
 	return anns
 }
 
+// directiveNames returns the names of the new-style directives.
+func directiveNames() []string {
+	var names []string
+	for _, an := range annotationNames {
+		if !slices.Contains(names, an.name) {
+			names = append(names, an.name)
+		}
+	}
+	return names
+}
+
 // checkDirectives reports malformed and unknown new-style directives.
 func (pc *passContext) checkDirectives() {
 	for _, err := range pc.directives.Errors() {
-		pc.pass.Reportf(err.(*directives.Error).Pos, "%s", err.(*directives.Error).Msg)
-	}
-	for d := range pc.directives.All() {
-		if !slices.ContainsFunc(annotationNames, func(an struct{ prefix, name string }) bool { return an.name == d.Name }) {
-			pc.pass.Reportf(d.Slash, "unknown checklocks directive %q", d.Name)
-		}
+		pc.pass.Report(analysis.Diagnostic{Pos: err.Pos, End: err.End, Message: err.Msg})
 	}
 }
 

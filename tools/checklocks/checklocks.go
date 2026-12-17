@@ -153,7 +153,7 @@ func run(pass *analysis.Pass) (any, error) {
 		escapedFunctions: make(map[*ssa.Function]struct{}),
 	}
 
-	pc.directives = pass.ResultOf[directives.Analyzer].(*directives.Inspector).FilterPath(directivePath, "checklocks")
+	pc.directives = pass.ResultOf[directives.Analyzer].(*directives.Inspector).FilterPath(directivePath, "checklocks", directiveNames()...)
 	pc.checkDirectives()
 
 	// Find all line failure annotations.
