@@ -24,6 +24,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jba/directives"
 	"golang.org/x/tools/go/analysis/passes/buildssa"
 	"golang.org/x/tools/go/ssa"
 )
@@ -584,51 +585,6 @@ func (pc *passContext) fieldEntryFor(fieldObj types.Object, index int) fieldEntr
 	}
 }
 
-// findField resolves a field in a single struct.
-func (pc *passContext) findField(structType *types.Struct, fieldName string) (fieldList, types.Object, bool) {
-	var fl fieldList
-
-	// Scan to match the next field.
-	for i := 0; i < structType.NumFields(); i++ {
-		fieldObj := structType.Field(i)
-		if fieldObj.Name() != fieldName {
-			continue
-		}
-		fl = append(fl, pc.fieldEntryFor(fieldObj, i))
-		return fl, fieldObj, true
-	}
-
-	// Is this an embed?
-	for i := 0; i < structType.NumFields(); i++ {
-		fieldObj := structType.Field(i)
-		if !fieldObj.Embedded() {
-			continue
-		}
-
-		// Is this an embedded struct?
-		structType, ok := resolveStruct(fieldObj.Type())
-		if !ok {
-			continue
-		}
-
-		// Need to check that there is a resolution path. If there is
-		// no resolution path that's not a failure: we just continue
-		// scanning the next embed to find a match.
-		flEmbed := pc.fieldEntryFor(fieldObj, i)
-		flNext, fieldObjNext, ok := pc.findField(structType, fieldName)
-		if !ok {
-			continue
-		}
-
-		// Found an embedded chain.
-		fl = append(fl, flEmbed)
-		fl = append(fl, flNext...)
-		return fl, fieldObjNext, true
-	}
-
-	return nil, nil, false
-}
-
 var (
 	mutexRE   = regexp.MustCompile(".*Mutex")
 	rwMutexRE = regexp.MustCompile(".*RWMutex")
@@ -688,30 +644,41 @@ func (pc *passContext) validateMutex(pos token.Pos, obj types.Object, exclusive 
 	return true
 }
 
+// resolveFieldListParts resolves parts as a path of fields selected from
+// structType. It returns the fieldList for the whole path, the length of the
+// fieldList for each prefix of parts, and the field each part denotes.
 func (pc *passContext) resolveFieldListParts(pos token.Pos, structType *types.Struct, parts []string) (fieldList, []int, []types.Object, bool) {
-	var fl fieldList
-	prefixLens := make([]int, 0, len(parts))
-	objs := make([]types.Object, 0, len(parts))
-
-	// This loop requires at least one iteration in order to ensure that
-	// obj above is non-nil, and the type can be validated.
-	for i, fieldName := range parts {
-		flOne, fieldObj, ok := pc.findField(structType, fieldName)
-		if !ok {
-			return nil, nil, nil, false
+	var expr ast.Expr
+	for _, part := range parts {
+		if expr == nil {
+			expr = ast.NewIdent(part)
+		} else {
+			expr = &ast.SelectorExpr{X: expr, Sel: ast.NewIdent(part)}
 		}
-		fl = append(fl, flOne...)
-		prefixLens = append(prefixLens, len(fl))
-		objs = append(objs, fieldObj)
-		if i < len(parts)-1 {
-			var ok bool
-			structType, ok = resolveStruct(fieldObj.Type())
-			if !ok {
+	}
+	steps, err := directives.ResolvePath(pc.pass.Fset, nil, structType, expr)
+	if err != nil {
+		if n := len(steps); n > 0 {
+			if _, ok := resolveStruct(steps[n-1].Field.Type()); !ok {
 				// N.B. This is associated with the original position.
-				pc.maybeFail(pos, "field %s expected to be struct", fieldName)
-				return nil, nil, nil, false
+				pc.maybeFail(pos, "field %s expected to be struct", parts[n-1])
 			}
 		}
+		return nil, nil, nil, false
+	}
+	var fl fieldList
+	var prefixLens []int
+	var objs []types.Object
+	t := types.Type(structType)
+	for _, step := range steps {
+		for _, i := range step.Index {
+			st, _ := resolveStruct(t)
+			f := st.Field(i)
+			fl = append(fl, pc.fieldEntryFor(f, i))
+			t = f.Type()
+		}
+		prefixLens = append(prefixLens, len(fl))
+		objs = append(objs, step.Field)
 	}
 	return fl, prefixLens, objs, true
 }
