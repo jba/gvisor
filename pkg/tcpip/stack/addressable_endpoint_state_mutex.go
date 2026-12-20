@@ -26,75 +26,86 @@ type addressableEndpointStatelockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) Lock() {
 	locking.AddGLock(addressableEndpointStateprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) NestedLock(i addressableEndpointStatelockNameIndex) {
 	locking.AddGLock(addressableEndpointStateprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) Unlock() {
 	m.mu.Unlock()
 	locking.DelGLock(addressableEndpointStateprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) NestedUnlock(i addressableEndpointStatelockNameIndex) {
 	m.mu.Unlock()
 	locking.DelGLock(addressableEndpointStateprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLock locks m for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) RLock() {
 	locking.AddGLock(addressableEndpointStateprefixIndex, -1) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // NestedRLock locks m for reading knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) NestedRLock(i addressableEndpointStatelockNameIndex) {
 	locking.AddGLock(addressableEndpointStateprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // RUnlock undoes a single RLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) RUnlock() {
 	m.mu.RUnlock()
 	locking.DelGLock(addressableEndpointStateprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedRUnlock undoes a single NestedRLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) NestedRUnlock(i addressableEndpointStatelockNameIndex) {
 	m.mu.RUnlock()
 	locking.DelGLock(addressableEndpointStateprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLockBypass locks m for reading without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) RLockBypass() {
 	m.mu.RLock()
 }
 
 // RUnlockBypass undoes a single RLockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) RUnlockBypass() {
 	m.mu.RUnlock()
 }
 
 // DowngradeLock atomically unlocks rw for writing and locks it for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *addressableEndpointStateRWMutex) DowngradeLock() {
 	m.mu.DowngradeLock()
 }

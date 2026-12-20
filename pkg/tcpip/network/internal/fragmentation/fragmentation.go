@@ -88,13 +88,13 @@ type Fragmentation struct {
 	highLimit int
 	lowLimit  int
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	reassemblers map[FragmentID]*reassembler
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	rList reassemblerList
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	memSize int
 
 	timeout        time.Duration
@@ -176,7 +176,7 @@ func NewFragmentation(blockSize uint16, highMemoryLimit, lowMemoryLimit int, rea
 // to be given here outside of the FragmentID struct because IPv6 should not use
 // the protocol to identify a fragment.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *Fragmentation) Process(
 	id FragmentID, first, last uint16, more bool, proto uint8, pkt *stack.PacketBuffer) (
 	*stack.PacketBuffer, uint8, bool, error) {
@@ -249,7 +249,7 @@ func (f *Fragmentation) Process(
 
 // Release releases all underlying resources.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *Fragmentation) Release() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -262,8 +262,8 @@ func (f *Fragmentation) Release() {
 // release releases r if it has not already been marked done.
 // r must belong to f.
 //
-// +checklocks:f.mu
-// +checklocksexclude:r.mu
+//checklocks:guard f.mu
+//checklocks:exclude r.mu
 func (f *Fragmentation) release(r *reassembler, timedOut bool) {
 	// Before releasing a fragment we need to check if r is already marked as done.
 	// Otherwise, we would delete it twice.
@@ -278,33 +278,33 @@ func (f *Fragmentation) release(r *reassembler, timedOut bool) {
 
 	delete(f.reassemblers, r.id)
 	f.rList.Remove(r)
-	f.memSize -= r.memSize // +checklocksignore
+	f.memSize -= r.memSize //checklocks:ignore
 	if f.memSize < 0 {
 		log.Warningf("memory counter < 0 (%d), this is an accounting bug that requires investigation", f.memSize)
 		f.memSize = 0
 	}
 
 	if h := f.timeoutHandler; timedOut && h != nil {
-		h.OnReassemblyTimeout(r.pkt) // +checklocksignore
+		h.OnReassemblyTimeout(r.pkt) //checklocks:ignore
 	}
-	if r.pkt != nil { // +checklocksignore
-		r.pkt.DecRef() // +checklocksignore
-		r.pkt = nil    // +checklocksignore
+	if r.pkt != nil { //checklocks:ignore
+		r.pkt.DecRef() //checklocks:ignore
+		r.pkt = nil    //checklocks:ignore
 	}
-	for _, h := range r.holes { // +checklocksignore
+	for _, h := range r.holes { //checklocks:ignore
 		if h.pkt != nil {
 			h.pkt.DecRef()
 			h.pkt = nil
 		}
 	}
-	r.holes = nil // +checklocksignore
+	r.holes = nil //checklocks:ignore
 }
 
 // releaseReassemblersLocked releases already-expired reassemblers, then
 // schedules the job to call back itself for the remaining reassemblers if
 // any.
 //
-// +checklocks:f.mu
+//checklocks:guard f.mu
 func (f *Fragmentation) releaseReassemblersLocked() {
 	now := f.clock.NowMonotonic()
 	for {

@@ -298,7 +298,7 @@ func (tg *ThreadGroup) CreateSession(ctx context.Context) (SessionID, error) {
 
 // createSession creates a new session for a threadgroup.
 //
-// +checklocks:tg.pidns.owner.mu
+//checklocks:guard tg.pidns.owner.mu
 func (tg *ThreadGroup) createSession() (SessionID, error) {
 	// Get the ID for this thread in the current namespace.
 	id := tg.pidns.tgids[tg]

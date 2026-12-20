@@ -96,7 +96,7 @@ func (rc *rackControl) init(snd *sender, iss seqnum.Value) {
 // update will update the RACK related fields when an ACK has been received.
 // See: https://www.rfc-editor.org/rfc/rfc8985.html#section-6.2
 //
-// +checklocks:rc.snd.ep.mu
+//checklocks:guard rc.snd.ep.mu
 func (rc *rackControl) update(seg *segment, ackSeg *segment) {
 	// Compute the RTT sample against the time the ACK was received at ingress
 	// (ackSeg.rcvdTime), not the current clock. The two differ when the ACK was
@@ -177,7 +177,7 @@ func (rc *rackControl) setDSACKSeen(dsackSeen bool) {
 // shouldSchedulePTO dictates whether we should schedule a PTO or not.
 // See https://tools.ietf.org/html/draft-ietf-tcpm-rack-08#section-7.5.1.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) shouldSchedulePTO() bool {
 	// Schedule PTO only if RACK loss detection is enabled.
 	return s.ep.tcpRecovery&tcpip.TCPRACKLossDetection != 0 &&
@@ -192,8 +192,8 @@ func (s *sender) shouldSchedulePTO() bool {
 // schedulePTO schedules the probe timeout as defined in
 // https://tools.ietf.org/html/draft-ietf-tcpm-rack-08#section-7.5.1.
 //
-// +checklocks:s.ep.mu
-// +checklocksexclude:s.rtt.rttMutex
+//checklocks:guard s.ep.mu
+//checklocks:exclude s.rtt.rttMutex
 func (s *sender) schedulePTO() {
 	pto := time.Second
 	s.rtt.Lock()
@@ -221,8 +221,8 @@ func (s *sender) schedulePTO() {
 // probeTimerExpired is the same as TLP_send_probe() as defined in
 // https://tools.ietf.org/html/draft-ietf-tcpm-rack-08#section-7.5.2.
 //
-// +checklocks:s.ep.mu
-// +checklocksexclude:s.rtt.rttMutex
+//checklocks:guard s.ep.mu
+//checklocks:exclude s.rtt.rttMutex
 func (s *sender) probeTimerExpired() tcpip.Error {
 	if s.probeTimer.isUninitialized() || !s.probeTimer.checkExpiration() {
 		return nil
@@ -273,7 +273,7 @@ func (s *sender) probeTimerExpired() tcpip.Error {
 // See RFC 8985 section 7.4.2 and Linux tcp_process_tlp_ack:
 // https://github.com/torvalds/linux/blob/7d0a66e4b/net/ipv4/tcp_input.c#L3892-L3920
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) detectTLPRecovery(ack seqnum.Value, rcvdSeg *segment) {
 	end := s.rc.tlpHighRxt
 	if !s.ep.SACKPermitted || !s.rc.tlpRxtOut || ack.LessThan(end) {
@@ -327,8 +327,8 @@ func (s *sender) detectTLPRecovery(ack seqnum.Value, rcvdSeg *segment) {
 //     retransmit quickly, or when the number of DUPACKs exceeds the classic
 //     DUPACKthreshold.
 //
-// +checklocks:rc.snd.ep.mu
-// +checklocksexclude:rc.snd.rtt.rttMutex
+//checklocks:guard rc.snd.ep.mu
+//checklocks:exclude rc.snd.rtt.rttMutex
 func (rc *rackControl) updateRACKReorderWindow() {
 	dsackSeen := rc.DSACKSeen
 	snd := rc.snd
@@ -405,7 +405,7 @@ func (rc *rackControl) exitRecovery() {
 // and the ACK is not received. It will also arm the reorder timer.
 // See: https://tools.ietf.org/html/draft-ietf-tcpm-rack-08#section-7.2 Step 5.
 //
-// +checklocks:rc.snd.ep.mu
+//checklocks:guard rc.snd.ep.mu
 func (rc *rackControl) detectLoss(rcvTime tcpip.MonotonicTime) int {
 	var timeout time.Duration
 	numLost := 0
@@ -455,8 +455,8 @@ func (rc *rackControl) detectLoss(rcvTime tcpip.MonotonicTime) int {
 // reorderTimerExpired will retransmit the segments which have not been acked
 // before the reorder timer expired.
 //
-// +checklocks:rc.snd.ep.mu
-// +checklocksexclude:rc.snd.rtt.rttMutex
+//checklocks:guard rc.snd.ep.mu
+//checklocks:exclude rc.snd.rtt.rttMutex
 func (rc *rackControl) reorderTimerExpired() tcpip.Error {
 	if rc.snd.reorderTimer.isUninitialized() || !rc.snd.reorderTimer.checkExpiration() {
 		return nil
@@ -480,8 +480,8 @@ func (rc *rackControl) reorderTimerExpired() tcpip.Error {
 
 // recover runs when RACK has found a loss or the sender is already in recovery.
 //
-// +checklocks:rc.snd.ep.mu
-// +checklocksexclude:rc.snd.rtt.rttMutex
+//checklocks:guard rc.snd.ep.mu
+//checklocks:exclude rc.snd.rtt.rttMutex
 func (rc *rackControl) recover(retransmitHead bool) {
 	snd := rc.snd
 	if !snd.FastRecovery.Active {

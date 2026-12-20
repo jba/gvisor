@@ -148,43 +148,43 @@ type connection struct {
 
 	// numActiveRequests is the number of active requests.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	numActiveRequests uint64
 
 	// completions is used to map a request to its response. A Writer will use this
 	// to notify the caller of a completed response.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	completions map[linux.FUSEOpID]*futureResponse
 
 	// queue is the list of requests that need to be processed by the FUSE server.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	queue requestList
 
 	// interrupts is the list of FUSE_INTERRUPT requests that need to be
 	// processed by the FUSE server. As in Linux, interrupts take precedence
 	// over the requests in queue.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	interrupts requestList
 
 	// noInterrupt is set if the FUSE server replied to a FUSE_INTERRUPT
 	// request with ENOSYS, indicating that it doesn't support interrupts. No
 	// further FUSE_INTERRUPT requests are sent once it is set.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	noInterrupt bool
 
 	// nextOpID is used to create new requests.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	nextOpID linux.FUSEOpID
 
 	// writeBuf is the memory buffer used to copy in the FUSE out header from
 	// userspace.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	writeBuf [fuseHeaderOutSize]byte
 
 	// attributeVersion is the version of connection's attributes.
@@ -196,20 +196,20 @@ type connection struct {
 	//   connection abort,
 	//   device release.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	connected bool
 
 	// connInitError if FUSE_INIT encountered error (major version mismatch).
 	// Only set in INIT.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	connInitError bool
 
 	// connInitSuccess if FUSE_INIT is successful.
 	// Only set in INIT.
 	// Used for destroy (not yet implemented).
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	connInitSuccess bool
 
 	// aborted via sysfs, and will send ECONNABORTED to read after disconnection (instead of ENODEV).
@@ -233,21 +233,21 @@ type connection struct {
 
 	// asyncNum is the number of async requests.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	asyncNum uint16
 
 	// asyncCongestionThreshold the number of async requests.
 	// Negotiated in FUSE_INIT as "CongestionThreshold".
 	// TODO(gvisor.dev/issue/3529): add congestion control.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	asyncCongestionThreshold uint16
 
 	// asyncNumMax is the maximum number of asyncNum.
 	// Connection blocks the async requests when it is reached.
 	// Negotiated in FUSE_INIT as "MaxBackground".
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	asyncNumMax uint16
 
 	// maxRead is the maximum size of a read buffer in in bytes.
@@ -352,7 +352,7 @@ func blockKillable(ctx context.Context, ch <-chan struct{}) error {
 
 // setInitializedLocked atomically sets the connection as initialized.
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) setInitializedLocked() {
 	if conn.initialized.Load() != 0 {
 		return
@@ -392,7 +392,8 @@ func (conn *connection) loadInitializedChan(_ goContext.Context, closed bool) {
 }
 
 // newFUSEConnection creates a FUSE connection to fuseFD.
-// +checklocks:fuseFD.mu
+//
+//checklocks:guard fuseFD.mu
 func newFUSEConnection(_ context.Context, fuseFD *DeviceFD, opts *filesystemOptions) (*connection, error) {
 	// Mark the device as ready so it can be used.
 	// FIXME(gvisor.dev/issue/4813): fuseFD's fields are accessed without
@@ -516,7 +517,7 @@ func (conn *connection) callFuture(ctx context.Context, r *Request) (*futureResp
 
 // callFutureLocked makes a request to the server and returns a future response.
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) callFutureLocked(r *Request) (*futureResponse, error) {
 	// Check connected again holding conn.mu.
 	if !conn.connected {
@@ -613,7 +614,7 @@ func (conn *connection) abandonRequest(r *Request, fut *futureResponse, killed b
 // server for it is rejected with ENOENT, as in Linux. A FUSE_INTERRUPT
 // request that is already queued for it is still sent.
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) releaseLocked(fut *futureResponse) {
 	delete(conn.completions, fut.unique)
 	fut.intrReq = nil
@@ -628,7 +629,7 @@ func (conn *connection) releaseLocked(fut *futureResponse) {
 // interrupted, and returns true if the server should be sent a
 // FUSE_INTERRUPT request for it.
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) markInterruptedLocked(fut *futureResponse) bool {
 	if conn.noInterrupt || conn.completions[fut.unique] != fut {
 		// Either the server doesn't support interrupts, or the request has
@@ -644,7 +645,7 @@ func (conn *connection) markInterruptedLocked(fut *futureResponse) bool {
 //
 // Preconditions: fut has been sent to the server and has not been answered.
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) queueInterruptLocked(fut *futureResponse) {
 	if conn.noInterrupt || fut.intrReq != nil {
 		return
@@ -661,7 +662,7 @@ func (conn *connection) queueInterruptLocked(fut *futureResponse) {
 // If the server replied with EAGAIN, the future response of the interrupted
 // request is returned and the caller must re-send the FUSE_INTERRUPT request.
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) handleInterruptReplyLocked(hdr *linux.FUSEHeaderOut, size int64) (*futureResponse, error) {
 	fut, ok := conn.completions[hdr.Unique&^linux.FUSE_INT_REQ_BIT]
 	if !ok || !fut.sent {
@@ -684,7 +685,7 @@ func (conn *connection) handleInterruptReplyLocked(hdr *linux.FUSEHeaderOut, siz
 
 // sendResponse sends a response to the waiting task (if any).
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) sendResponse(ctx context.Context, fut *futureResponse) error {
 	// Signal the task waiting on a response if any.
 	defer close(fut.ch)
@@ -713,7 +714,7 @@ func (conn *connection) sendResponse(ctx context.Context, fut *futureResponse) e
 // asyncCallBack executes pre-defined callback function for async requests.
 // Currently used by: FUSE_INIT.
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) asyncCallBack(ctx context.Context, r *Response) error {
 	switch r.opcode {
 	case linux.FUSE_INIT:

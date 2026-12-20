@@ -269,19 +269,19 @@ type rootInode struct {
 
 	// replicas maps pty ids to replica inodes.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	replicas map[uint32]*replicaInode
 
 	// externals maps pty ids to replica inodes of terminals that are not
 	// implemented by devpts. Their ids do not overlap with the ids in
 	// replicas.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	externals map[uint32]*ExternalReplica
 
 	// nextIdx is the next pty index to use.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	nextIdx uint32
 }
 
@@ -289,7 +289,7 @@ var _ kernfs.Inode = (*rootInode)(nil)
 
 // allocateTerminal creates a new Terminal and installs a pts node for it.
 //
-// +checklocksexclude:i.mu
+//checklocks:exclude i.mu
 func (i *rootInode) allocateTerminal(ctx context.Context, creds *auth.Credentials) (*Terminal, error) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
@@ -323,7 +323,7 @@ func (i *rootInode) allocateTerminal(ctx context.Context, creds *auth.Credential
 
 // allocateIndexLocked returns an unused pty index.
 //
-// +checklocks:i.mu
+//checklocks:guard i.mu
 func (i *rootInode) allocateIndexLocked() (uint32, error) {
 	if i.nextIdx == math.MaxUint32 {
 		return 0, linuxerr.ENOMEM
@@ -359,7 +359,7 @@ func (i *rootInode) initReplicaAttrs(ctx context.Context, attrs *kernfs.InodeAtt
 
 // masterClose is called when the master end of t is closed.
 //
-// +checklocksexclude:i.mu
+//checklocks:exclude i.mu
 func (i *rootInode) masterClose(ctx context.Context, t *Terminal) {
 	// When the master is closed, hang up the slave (replica) side.
 	// This corresponds to Linux's pty_close() calling tty_vhangup(tty->link).
@@ -394,7 +394,7 @@ func (i *rootInode) Open(ctx context.Context, rp *vfs.ResolvingPath, d *kernfs.D
 
 // Lookup implements kernfs.Inode.Lookup.
 //
-// +checklocksexclude:i.mu
+//checklocks:exclude i.mu
 func (i *rootInode) Lookup(ctx context.Context, name string) (kernfs.Inode, error) {
 	// Check if a static entry was looked up.
 	if d, err := i.OrderedChildren.Lookup(ctx, name); err == nil {
@@ -424,7 +424,7 @@ func (i *rootInode) Lookup(ctx context.Context, name string) (kernfs.Inode, erro
 // cb runs with i.mu held and must not call methods that acquire the same mutex.
 // checklocks cannot convey this receiver's lock through the callback interface.
 //
-// +checklocksexclude:i.mu
+//checklocks:exclude i.mu
 func (i *rootInode) IterDirents(ctx context.Context, mnt *vfs.Mount, cb vfs.IterDirentsCallback, offset, relOffset int64) (int64, error) {
 	i.mu.Lock()
 	defer i.mu.Unlock()

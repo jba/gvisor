@@ -313,7 +313,7 @@ func (fs *filesystem) CompleteRestore(ctx context.Context, opts vfs.CompleteRest
 	}
 
 	// Restore remaining dentries.
-	if err := fs.root.restoreDescendantsRecursive(ctx, &opts); err != nil { // +checklocksforce: fs.renameMu is locked; fs.root belongs to fs.
+	if err := fs.root.restoreDescendantsRecursive(ctx, &opts); err != nil { //checklocks:force fs.renameMu is locked; fs.root belongs to fs.
 		return err
 	}
 
@@ -321,7 +321,7 @@ func (fs *filesystem) CompleteRestore(ctx context.Context, opts vfs.CompleteRest
 	filesToDelete := make(map[*dentry]string)
 	dirsToDelete := make(map[*dentry]string)
 	for d := range fs.savedDeletedOpenDentries {
-		if err := d.restoreDeleted(ctx, &opts, filesToDelete, dirsToDelete); err != nil { // +checklocksforce: fs.renameMu is locked; d belongs to fs.
+		if err := d.restoreDeleted(ctx, &opts, filesToDelete, dirsToDelete); err != nil { //checklocks:force fs.renameMu is locked; d belongs to fs.
 			return err
 		}
 	}
@@ -415,7 +415,7 @@ func (i *inode) validateRestoredFileType(mode, rdevMajor, rdevMinor uint32, d *d
 //
 // Precondition: `d.inode` is in `fs.savedHostBoundSockets`.
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) rebindHostSocket(ctx context.Context, dirFD lisafs.ClientFD) (lisafs.Inode, error) {
 	fs := d.inode.fs
 	bep := d.inode.boundEndpoint()
@@ -462,7 +462,7 @@ func (d *dentry) rebindHostSocket(ctx context.Context, dirFD lisafs.ClientFD) (l
 // statReplaceableHostSocket returns the stat of the file `d.name` in `dirFD`.
 // Fails unless restore can replace this file with the socket of `d`.
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) statReplaceableHostSocket(ctx context.Context, dirFD lisafs.ClientFD) (lisafs.Statx, error) {
 	fs := d.inode.fs
 	uid := lisafs.UID(d.inode.uid.Load())
@@ -499,7 +499,7 @@ func (d *dentry) statReplaceableHostSocket(ctx context.Context, dirFD lisafs.Cli
 
 // Preconditions: d is not synthetic.
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) restoreDescendantsRecursive(ctx context.Context, opts *vfs.CompleteRestoreOptions) error {
 	d.childrenMu.Lock()
 	defer d.childrenMu.Unlock()
@@ -510,10 +510,10 @@ func (d *dentry) restoreDescendantsRecursive(ctx context.Context, opts *vfs.Comp
 		if child.inode.isSynthetic() {
 			continue
 		}
-		if err := child.restoreFile(ctx, opts); err != nil { // +checklocksforce: child shares fs.
+		if err := child.restoreFile(ctx, opts); err != nil { //checklocks:force child shares fs.
 			return err
 		}
-		if err := child.restoreDescendantsRecursive(ctx, opts); err != nil { // +checklocksforce: child shares fs.
+		if err := child.restoreDescendantsRecursive(ctx, opts); err != nil { //checklocks:force child shares fs.
 			return err
 		}
 	}
@@ -526,12 +526,12 @@ func (d *dentry) restoreDescendantsRecursive(ctx context.Context, opts *vfs.Comp
 //   - d.isRegularFile() || d.isDir()
 //   - d.savedDeletedData != nil iff d.isRegularFile()
 //
-// +checklocks:d.inode.fs.renameMu
+//checklocks:guard d.inode.fs.renameMu
 func (d *dentry) restoreDeleted(ctx context.Context, opts *vfs.CompleteRestoreOptions, filesToDelete, dirsToDelete map[*dentry]string) error {
 	parent := d.parent.Load()
 	if _, ok := d.inode.fs.savedDeletedOpenDentries[parent]; ok {
 		// Recursively restore the parent first if the parent is also deleted.
-		if err := parent.restoreDeleted(ctx, opts, filesToDelete, dirsToDelete); err != nil { // +checklocksforce: parent shares fs.
+		if err := parent.restoreDeleted(ctx, opts, filesToDelete, dirsToDelete); err != nil { //checklocks:force parent shares fs.
 			return err
 		}
 	}
@@ -551,7 +551,7 @@ func randomNameForDeleted(name string) string {
 	return fmt.Sprintf("%s.tmp-gvisor-restore-%s", name, hex.EncodeToString(randBuf[:]))
 }
 
-// +checklocks:d.inode.fs.renameMu
+//checklocks:guard d.inode.fs.renameMu
 func (d *dentry) restoreDeletedDirectory(ctx context.Context, opts *vfs.CompleteRestoreOptions, dirsToDelete map[*dentry]string) error {
 	// Recreate the directory on the host filesystem. This will be deleted later.
 	parent := d.parent.Load()
@@ -581,7 +581,7 @@ func (d *dentry) restoreDeletedDirectory(ctx context.Context, opts *vfs.Complete
 	return nil
 }
 
-// +checklocks:d.inode.fs.renameMu
+//checklocks:guard d.inode.fs.renameMu
 func (d *dentry) restoreDeletedRegularFile(ctx context.Context, opts *vfs.CompleteRestoreOptions, filesToDelete map[*dentry]string) error {
 	// Recreate the file on the host filesystem (this is temporary).
 	parent := d.parent.Load()

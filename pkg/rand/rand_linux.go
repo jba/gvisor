@@ -51,13 +51,13 @@ func (r *reader) Read(p []byte) (int, error) {
 type bufferedReader struct {
 	mu sync.Mutex
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	r *bufio.Reader
 }
 
 // Read implements io.Reader.Read.
 //
-// +checklocksexclude:b.mu
+//checklocks:exclude b.mu
 func (b *bufferedReader) Read(p []byte) (int, error) {
 	// In Linux, reads of up to page size bytes will always complete fully.
 	// See drivers/char/random.c:get_random_bytes_user().

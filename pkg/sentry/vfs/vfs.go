@@ -165,7 +165,7 @@ type VirtualFilesystem struct {
 	// DecRefd while mountMu was held. It is cleared every time unlockMounts is
 	// called and protected by mountMu.
 	//
-	// +checklocks:mountMu
+	//checklocks:guard mountMu
 	toDecRef map[refs.RefCounter]int
 
 	// renameState tracks rename operations anywhere in the VFS tree.
@@ -1252,7 +1252,7 @@ func (vfs *VirtualFilesystem) MakeSyntheticMountpoint(ctx context.Context, targe
 // the returned list. It is the caller's responsibility to DecRef these object
 // later. They must be DecRef'd outside of mountMu.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) PopDelayedDecRefs() []refs.RefCounter {
 	var rcs []refs.RefCounter
 	for rc, refs := range vfs.toDecRef {
@@ -1269,14 +1269,14 @@ func (vfs *VirtualFilesystem) PopDelayedDecRefs() []refs.RefCounter {
 // taken by DentryImpl.DecRef() may precede vfs.mountMu in the lock order, and
 // Mount.DecRef() may lock vfs.mountMu.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) delayDecRef(rc refs.RefCounter) {
 	vfs.toDecRef[rc]++
 }
 
 // Use this instead of vfs.mountMu.Lock().
 //
-// +checklocksacquire:vfs.mountMu
+//checklocks:acquire vfs.mountMu
 func (vfs *VirtualFilesystem) lockMounts() {
 	vfs.mountMu.Lock()
 }
@@ -1284,7 +1284,7 @@ func (vfs *VirtualFilesystem) lockMounts() {
 // Use this instead of vfs.mountMu.Unlock(). This method DecRefs any reference
 // counted objects that were collected while mountMu was held.
 //
-// +checklocksrelease:vfs.mountMu
+//checklocks:release vfs.mountMu
 func (vfs *VirtualFilesystem) unlockMounts(ctx context.Context) {
 	if len(vfs.toDecRef) == 0 {
 		vfs.mountMu.Unlock()

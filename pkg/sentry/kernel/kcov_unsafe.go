@@ -28,7 +28,7 @@ import (
 // The entry annotation cannot enforce that requirement on accesses through
 // the returned BlockSeq.
 //
-// +checklocks:kcov.mu
+//checklocks:guard kcov.mu
 func (kcov *Kcov) countBlock() safemem.BlockSeq {
 	return safemem.BlockSeqOf(safemem.BlockFromSafePointer(unsafe.Pointer(&kcov.count), int(unsafe.Sizeof(kcov.count))))
 }

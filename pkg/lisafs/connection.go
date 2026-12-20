@@ -77,7 +77,7 @@ type Connection struct {
 
 	// channels keeps track of all open channels.
 	//
-	// +checklocks:channelsMu
+	//checklocks:guard channelsMu
 	channels []*channel
 
 	// activeWg represents active channels.
@@ -93,11 +93,11 @@ type Connection struct {
 
 	// fds tracks this connection's open FDs.
 	//
-	// +checklocks:fdsMu
+	//checklocks:guard fdsMu
 	fds map[FDID]genericFD
 	// nextFDID is the next available FDID.
 	//
-	// +checklocks:fdsMu
+	//checklocks:guard fdsMu
 	nextFDID FDID
 }
 
@@ -152,9 +152,9 @@ func (c *Connection) Impl() ConnectionImpl {
 
 // Run defines the lifecycle of a connection.
 //
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.fdsMu
-// +checklocksexclude:c.server.renameMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.fdsMu
+//checklocks:exclude c.server.renameMu
 func (c *Connection) Run() {
 	defer c.close()
 
@@ -208,9 +208,9 @@ func (c *Connection) respondError(comm Communicator, err unix.Errno) (MID, uint3
 	return Error, respLen, nil
 }
 
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.fdsMu
-// +checklocksexclude:c.server.renameMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.fdsMu
+//checklocks:exclude c.server.renameMu
 func (c *Connection) handleMsg(comm Communicator, m MID, payloadLen uint32) (retM MID, retPayloadLen uint32, retFDs []int) {
 	if payloadLen > c.maxMessageSize {
 		log.Warningf("received payload is too large: %d bytes", payloadLen)
@@ -263,9 +263,9 @@ func (c *Connection) handleMsg(comm Communicator, m MID, payloadLen uint32) (ret
 	return m, respPayloadLen, fds
 }
 
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.fdsMu
-// +checklocksexclude:c.server.renameMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.fdsMu
+//checklocks:exclude c.server.renameMu
 func (c *Connection) close() {
 	// Wait for completion of all inflight requests. This is mostly so that if
 	// a request is stuck, the sandbox supervisor has the opportunity to kill
@@ -304,7 +304,7 @@ func (c *Connection) close() {
 
 // Postcondition: The caller gains a ref on the FD on success.
 //
-// +checklocksexclude:c.fdsMu
+//checklocks:exclude c.fdsMu
 func (c *Connection) lookupFD(id FDID) (genericFD, error) {
 	c.fdsMu.RLock()
 	defer c.fdsMu.RUnlock()
@@ -320,8 +320,8 @@ func (c *Connection) lookupFD(id FDID) (genericFD, error) {
 // lookupControlFD retrieves the control FD identified by id on this
 // connection. On success, the caller gains a ref on the FD.
 //
-// +checklocksexclude:c.fdsMu
-// +checklocksexclude:c.server.renameMu
+//checklocks:exclude c.fdsMu
+//checklocks:exclude c.server.renameMu
 func (c *Connection) lookupControlFD(id FDID) (*ControlFD, error) {
 	fd, err := c.lookupFD(id)
 	if err != nil {
@@ -339,8 +339,8 @@ func (c *Connection) lookupControlFD(id FDID) (*ControlFD, error) {
 // lookupOpenFD retrieves the open FD identified by id on this
 // connection. On success, the caller gains a ref on the FD.
 //
-// +checklocksexclude:c.fdsMu
-// +checklocksexclude:c.server.renameMu
+//checklocks:exclude c.fdsMu
+//checklocks:exclude c.server.renameMu
 func (c *Connection) lookupOpenFD(id FDID) (*OpenFD, error) {
 	fd, err := c.lookupFD(id)
 	if err != nil {
@@ -358,8 +358,8 @@ func (c *Connection) lookupOpenFD(id FDID) (*OpenFD, error) {
 // lookupBoundSocketFD retrieves the boundSockedFD identified by id on this
 // connection. On success, the caller gains a ref on the FD.
 //
-// +checklocksexclude:c.fdsMu
-// +checklocksexclude:c.server.renameMu
+//checklocks:exclude c.fdsMu
+//checklocks:exclude c.server.renameMu
 func (c *Connection) lookupBoundSocketFD(id FDID) (*BoundSocketFD, error) {
 	fd, err := c.lookupFD(id)
 	if err != nil {
@@ -377,7 +377,7 @@ func (c *Connection) lookupBoundSocketFD(id FDID) (*BoundSocketFD, error) {
 // publishFD transfers the caller's reference to the connection and returns
 // its ID. The FD must belong to c. The client can close it immediately.
 //
-// +checklocksexclude:c.fdsMu
+//checklocks:exclude c.fdsMu
 func (c *Connection) publishFD(fd genericFD) FDID {
 	c.fdsMu.Lock()
 	defer c.fdsMu.Unlock()
@@ -393,8 +393,8 @@ func (c *Connection) publishFD(fd genericFD) FDID {
 
 // removeFD makes c stop tracking the passed FDID and drops its ref on it.
 //
-// +checklocksexclude:c.fdsMu
-// +checklocksexclude:c.server.renameMu
+//checklocks:exclude c.fdsMu
+//checklocks:exclude c.server.renameMu
 func (c *Connection) removeFD(id FDID) {
 	c.fdsMu.Lock()
 	fd := c.stopTrackingFD(id)
@@ -409,7 +409,7 @@ func (c *Connection) removeFD(id FDID) {
 // stopTrackingFD makes c stop tracking the passed FDID. Note that the caller
 // must drop ref on the returned fd (preferably without holding c.fdsMu).
 //
-// +checklocks:c.fdsMu
+//checklocks:guard c.fdsMu
 func (c *Connection) stopTrackingFD(id FDID) genericFD {
 	fd := c.fds[id]
 	if fd == nil {

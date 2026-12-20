@@ -22,7 +22,7 @@ func (s *Sleeper) StateFields() []string {
 
 func (s *Sleeper) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Sleeper) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	sharedListValue := s.saveSharedList()
@@ -34,14 +34,14 @@ func (s *Sleeper) StateSave(stateSinkObject state.Sink) {
 
 func (s *Sleeper) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Sleeper) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(1, &s.localList)
 	stateSourceObject.Load(2, &s.allWakers)
 	stateSourceObject.LoadValueTo(0, (**Waker)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Sleeper) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -63,7 +63,7 @@ func (w *Waker) StateFields() []string {
 
 func (w *Waker) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (w *Waker) StateSave(stateSinkObject state.Sink) {
 	w.beforeSave()
 	sValue := w.saveS()
@@ -75,14 +75,14 @@ func (w *Waker) StateSave(stateSinkObject state.Sink) {
 
 func (w *Waker) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (w *Waker) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(1, &w.next)
 	stateSourceObject.Load(2, &w.allWakersNext)
 	stateSourceObject.LoadValueTo(0, (*wakerState)(nil), w)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (w *Waker) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -103,7 +103,7 @@ func (w *wakerState) StateFields() []string {
 
 func (w *wakerState) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (w *wakerState) StateSave(stateSinkObject state.Sink) {
 	w.beforeSave()
 	stateSinkObject.SaveBool(0, &w.asserted)
@@ -112,7 +112,7 @@ func (w *wakerState) StateSave(stateSinkObject state.Sink) {
 
 func (w *wakerState) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (w *wakerState) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &w.asserted)
 	stateSourceObject.Load(1, &w.other)

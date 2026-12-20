@@ -23,7 +23,7 @@ import (
 // oneReadGuardStruct has one read-guarded field.
 type oneReadGuardStruct struct {
 	mu sync.RWMutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	guardedField int
 }
 
@@ -43,17 +43,17 @@ func testRWAccessValidWrite(tc *oneReadGuardStruct) {
 }
 
 func testRWAccessInvalidWrite(tc *oneReadGuardStruct) {
-	tc.guardedField = 2 // +checklocksfail
+	tc.guardedField = 2 //checklocks:fail
 	tc.mu.RLock()
-	tc.guardedField = 2 // +checklocksfail
+	tc.guardedField = 2 //checklocks:fail
 	tc.mu.RUnlock()
 }
 
 func testRWAccessInvalidRead(tc *oneReadGuardStruct) {
-	_ = tc.guardedField // +checklocksfail
+	_ = tc.guardedField //checklocks:fail
 }
 
-// +checklocksexcludewrite:tc.mu
+//checklocks:excludewrite tc.mu
 func testRWExcludeWrite(tc *oneReadGuardStruct) {
 }
 
@@ -65,25 +65,25 @@ func testRWExcludeWriteSatisfied(tc *oneReadGuardStruct) {
 
 func testRWExcludeWriteViolated(tc *oneReadGuardStruct) {
 	tc.mu.Lock()
-	testRWExcludeWrite(tc) // +checklocksfail
+	testRWExcludeWrite(tc) //checklocks:fail
 	tc.mu.Unlock()
 }
 
 func testReadAnyGuards(tc *crosspkg.ReadAnyGuard[int]) {
-	_ = tc.Value // +checklocksfail=at least one
+	_ = tc.Value //checklocks:fail at least one
 	tc.Mu.Lock()
 	_ = tc.Value
-	tc.Value = 1 // +checklocksfail=OtherMu
+	tc.Value = 1 //checklocks:fail OtherMu
 	tc.Mu.Unlock()
 
 	tc.OtherMu.RLock()
 	_ = tc.Value
-	tc.Value = 2 // +checklocksfail=access, Mu|access, OtherMu
+	tc.Value = 2 //checklocks:fail access, Mu|access, OtherMu
 	tc.OtherMu.RUnlock()
 
 	tc.Mu.Lock()
 	tc.OtherMu.RLock()
-	tc.Value = 3 // +checklocksfail=OtherMu
+	tc.Value = 3 //checklocks:fail OtherMu
 	tc.OtherMu.RUnlock()
 	tc.OtherMu.Lock()
 	tc.Value = 4
@@ -94,38 +94,38 @@ func testReadAnyGuards(tc *crosspkg.ReadAnyGuard[int]) {
 type invalidReadAnyGuards struct {
 	mu sync.Mutex
 
-	// +checklocksreadany
-	unguarded int // +checklocksfail=requires at least one
+	//checklocks:readany
+	unguarded int //checklocks:fail requires at least one
 
-	// +checklocks:mu
-	// +checklocksreadany
-	// +checklocksreadany
-	duplicate int // +checklocksfail=specified more than once
+	//checklocks:guard mu
+	//checklocks:readany
+	//checklocks:readany
+	duplicate int //checklocks:fail specified more than once
 
-	// +checklocks:mu
-	// +checklocksreadany:mu
-	argument int // +checklocksfail=does not take arguments
+	//checklocks:guard mu
+	//checklocks:readany mu
+	argument int //checklocks:fail does not take arguments
 
-	// +checklocks:mu
-	// +checklocksreadany
-	// +checklocksignore
-	ignored int // +checklocksfail=cannot be combined
+	//checklocks:guard mu
+	//checklocks:readany
+	//checklocks:ignore
+	ignored int //checklocks:fail cannot be combined
 }
 
-// +checklocksreadany
-func invalidReadAnyFunction() {} // +checklocksfail=only valid on fields
+//checklocks:readany
+func invalidReadAnyFunction() {} //checklocks:fail only valid on fields
 
 var (
-	// +checklocksreadany
-	invalidReadAnyGlobal int // +checklocksfail=only valid on fields
+	//checklocks:readany
+	invalidReadAnyGlobal int //checklocks:fail only valid on fields
 )
 
 func testReadAnyIndirectWrites(tc *crosspkg.ReadAnyGuard[struct{ member int }]) {
 	tc.Mu.Lock()
-	tc.Value.member = 1             // +checklocksfail=OtherMu
-	mutateReadAny(&tc.Value.member) // +checklocksfail=OtherMu
+	tc.Value.member = 1             //checklocks:fail OtherMu
+	mutateReadAny(&tc.Value.member) //checklocks:fail OtherMu
 	tc.OtherMu.RLock()
-	tc.Value.member = 2 // +checklocksfail=OtherMu
+	tc.Value.member = 2 //checklocks:fail OtherMu
 	tc.OtherMu.RUnlock()
 	tc.Mu.Unlock()
 }
@@ -134,56 +134,56 @@ func mutateReadAny(p *int) {
 	*p = 1
 }
 
-// +checklocksreadany
-type invalidReadAnyType int // +checklocksfail=only valid on fields
+//checklocks:readany
+type invalidReadAnyType int //checklocks:fail only valid on fields
 
 // A modifier may precede a guard in the field's trailing comment.
 type readAnyTrailingGuard struct {
 	mu sync.Mutex
 
-	// +checklocksreadany
-	value int // +checklocks:mu
+	//checklocks:readany
+	value int //checklocks:guard mu
 }
 
-// +checklocksreadany
-var invalidStandaloneReadAny int // +checklocksfail=only valid on fields
+//checklocks:readany
+var invalidStandaloneReadAny int //checklocks:fail only valid on fields
 
 func testReadAnyRetainedAddress(tc *crosspkg.ReadAnyGuard[int]) {
 	tc.Mu.Lock()
-	p := &tc.Value // +checklocksfail=OtherMu
+	p := &tc.Value //checklocks:fail OtherMu
 	tc.Mu.Unlock()
 	_ = *p
 
 	// An immediate first load must not authorize a later unlocked load.
 	tc.Mu.Lock()
-	p = &tc.Value // +checklocksfail=OtherMu
+	p = &tc.Value //checklocks:fail OtherMu
 	_ = *p
 	tc.Mu.Unlock()
 	_ = *p
 }
 
-// +checklocksread:tc.OtherMu
+//checklocks:read tc.OtherMu
 func testReadAnyPrecondition(tc *crosspkg.ReadAnyGuard[int]) int {
 	return tc.Value
 }
 
 type groupedReadAnyGuards struct {
 	// The fixture acquires otherMu only while mu is held.
-	mu, otherMu sync.Mutex // +checklocksfail=may require checklocks annotation for mu
+	mu, otherMu sync.Mutex //checklocks:fail may require checklocks annotation for mu
 
-	// +checklocks:mu
-	// +checklocks:otherMu
-	// +checklocksreadany
+	//checklocks:guard mu
+	//checklocks:guard otherMu
+	//checklocks:readany
 	first, second int
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	last int
 }
 
 func testGroupedReadAnyGuards(tc *groupedReadAnyGuards) {
-	tc.first = 1  // +checklocksfail=access, mu|access, otherMu
-	tc.second = 2 // +checklocksfail=access, mu|access, otherMu
-	tc.last = 3   // +checklocksfail=access, mu
+	tc.first = 1  //checklocks:fail access, mu|access, otherMu
+	tc.second = 2 //checklocks:fail access, mu|access, otherMu
+	tc.last = 3   //checklocks:fail access, mu
 	tc.mu.Lock()
 	_ = tc.first
 	_ = tc.second

@@ -31,11 +31,11 @@ func testLockedAccessIgnore(tc *oneGuardStruct) {
 }
 
 func testUnlockedAccessInvalidWrite(tc *oneGuardStruct) {
-	tc.guardedField = 2 // +checklocksfail
+	tc.guardedField = 2 //checklocks:fail
 }
 
 func testUnlockedAccessInvalidRead(tc *oneGuardStruct) {
-	x := tc.guardedField // +checklocksfail
+	x := tc.guardedField //checklocks:fail
 	_ = x
 }
 
@@ -59,12 +59,12 @@ func testCallValueMixup(tc *oneGuardStruct) {
 
 func callValueMixup(tc1, tc2 *oneGuardStruct) {
 	tc1.mu.Lock()
-	tc2.guardedField = 2 // +checklocksfail
+	tc2.guardedField = 2 //checklocks:fail
 	tc1.mu.Unlock()
 }
 
 func testCallPreconditionsInvalid(tc *oneGuardStruct) {
-	callPreconditions(tc) // +checklocksfail
+	callPreconditions(tc) //checklocks:fail
 }
 
 func testCallPreconditionsValid(tc *oneGuardStruct) {
@@ -73,7 +73,7 @@ func testCallPreconditionsValid(tc *oneGuardStruct) {
 	tc.mu.Unlock()
 }
 
-// +checklocks:tc.mu
+//checklocks:guard tc.mu
 func callPreconditions(tc *oneGuardStruct) {
 	tc.guardedField = 1
 }
@@ -84,11 +84,11 @@ func testCallExcludePreconditionsValid(tc *oneGuardStruct) {
 
 func testCallExcludePreconditionsInvalid(tc *oneGuardStruct) {
 	tc.mu.Lock()
-	callExcludePreconditions(tc) // +checklocksfail
+	callExcludePreconditions(tc) //checklocks:fail
 	tc.mu.Unlock()
 }
 
-// +checklocksexclude:tc.mu
+//checklocks:exclude tc.mu
 func callExcludePreconditions(tc *oneGuardStruct) {
 	tc.mu.Lock()
 	tc.guardedField = 1
@@ -98,7 +98,7 @@ func callExcludePreconditions(tc *oneGuardStruct) {
 type nestedFieldsStruct struct {
 	mu sync.Mutex
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	nestedStruct struct {
 		nested1 int
 		nested2 int
@@ -113,13 +113,13 @@ func testNestedGuardValid(tc *nestedFieldsStruct) {
 }
 
 func testNestedGuardInvalid(tc *nestedFieldsStruct) {
-	tc.nestedStruct.nested1 = 1 // +checklocksfail
+	tc.nestedStruct.nested1 = 1 //checklocks:fail
 }
 
 type rwGuardStruct struct {
 	rwMu sync.RWMutex
 
-	// +checklocks:rwMu
+	//checklocks:guard rwMu
 	guardedField int
 }
 
@@ -136,11 +136,11 @@ func testRWValidWrite(tc *rwGuardStruct) {
 }
 
 func testRWInvalidWrite(tc *rwGuardStruct) {
-	tc.guardedField = 3 // +checklocksfail
+	tc.guardedField = 3 //checklocks:fail
 }
 
 func testRWInvalidRead(tc *rwGuardStruct) {
-	x := tc.guardedField + 3 // +checklocksfail
+	x := tc.guardedField + 3 //checklocks:fail
 	_ = x
 }
 
@@ -154,12 +154,12 @@ func testTwoLocksDoubleGuardStructValid(tc *twoLocksDoubleGuardStruct) {
 
 func testTwoLocksDoubleGuardStructOnlyOne(tc *twoLocksDoubleGuardStruct) {
 	tc.mu.Lock()
-	tc.doubleGuardedField = 2 // +checklocksfail
+	tc.doubleGuardedField = 2 //checklocks:fail
 	tc.mu.Unlock()
 }
 
 func testTwoLocksDoubleGuardStructInvalid(tc *twoLocksDoubleGuardStruct) {
-	tc.doubleGuardedField = 3 // +checklocksfail=invalid field access|invalid field access
+	tc.doubleGuardedField = 3 //checklocks:fail invalid field access|invalid field access
 }
 
 func testFieldCommentValid(tc *fieldCommentStruct) {
@@ -169,5 +169,5 @@ func testFieldCommentValid(tc *fieldCommentStruct) {
 }
 
 func testFieldCommentInvalid(tc *fieldCommentStruct) {
-	tc.guardedField = 2 // +checklocksfail
+	tc.guardedField = 2 //checklocks:fail
 }

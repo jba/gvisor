@@ -40,7 +40,7 @@ func (e *Endpoint) StateFields() []string {
 
 func (e *Endpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Endpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.stack)
@@ -68,7 +68,7 @@ func (e *Endpoint) StateSave(stateSinkObject state.Sink) {
 
 func (e *Endpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.stack)
 	stateSourceObject.Load(1, &e.ops)
@@ -106,7 +106,7 @@ func (m *multicastMembership) StateFields() []string {
 
 func (m *multicastMembership) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multicastMembership) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.nicID)
@@ -115,7 +115,7 @@ func (m *multicastMembership) StateSave(stateSinkObject state.Sink) {
 
 func (m *multicastMembership) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multicastMembership) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.nicID)
 	stateSourceObject.Load(1, &m.multicastAddr)

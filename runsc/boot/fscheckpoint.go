@@ -58,8 +58,8 @@ const (
 
 // FSSave implements kernel.Saver.FSSave.
 //
-// +checklocksexclude:l.mu
-// +checklocksexclude:l.k.fsSaveMu
+//checklocks:exclude l.mu
+//checklocks:exclude l.k.fsSaveMu
 func (l *Loader) FSSave() error {
 	l.mu.Lock()
 	fsSaveFDs := l.fsSaveFDs
@@ -245,19 +245,19 @@ type fsRestore struct {
 
 	// waitMap tracks restore completion by container ID.
 	//
-	// +checklocks:waitMu
+	//checklocks:guard waitMu
 	waitMap map[string]*fsRestoreContainer
 }
 
 type fsRestoreContainer struct {
 	// err is the first error encountered while restoring this container.
 	//
-	// +checklocks:cond.L
+	//checklocks:guard cond.L
 	err error
 
 	// asyncLoads counts MemoryFiles currently in async page loading.
 	//
-	// +checklocks:cond.L
+	//checklocks:guard cond.L
 	asyncLoads int
 
 	// cond wakes waiters when an error occurs or all async loads complete.
@@ -536,7 +536,7 @@ func addRestoreEntry[T any](m map[checkpoint.ResourceID]T, fsBundles map[checkpo
 	return nil
 }
 
-// +checklocks:fsr.waitMu
+//checklocks:guard fsr.waitMu
 func (fsr *fsRestore) ensureContainer(cid string) *fsRestoreContainer {
 	c := fsr.waitMap[cid]
 	if c == nil {
@@ -549,7 +549,7 @@ func (fsr *fsRestore) ensureContainer(cid string) *fsRestoreContainer {
 
 // setError records the first non-nil error and wakes waiters, returning err.
 //
-// +checklocks:c.cond.L
+//checklocks:guard c.cond.L
 func (c *fsRestoreContainer) setError(err error) error {
 	if c.err == nil && err != nil {
 		c.err = err
@@ -592,7 +592,7 @@ func findByResourceID[T any](m map[checkpoint.ResourceID]T, id checkpoint.Resour
 	return zero, false, nil
 }
 
-// +checklocksexclude:fsr.waitMu
+//checklocks:exclude fsr.waitMu
 func (fsr *fsRestore) memoryFileLoadArgs(id checkpoint.ResourceID, cid string) (io.Reader, *pgalloc.LoadOpts, error) {
 	if fsr == nil {
 		return nil, nil, nil
@@ -611,7 +611,7 @@ func (fsr *fsRestore) memoryFileLoadArgs(id checkpoint.ResourceID, cid string) (
 		c := fsr.ensureContainer(cid)
 		// ensureContainer binds c.cond.L to the held fsr.waitMu. checklocks
 		// cannot recover that identity from the returned entry.
-		return nil, nil, c.setError(err) // +checklocksignore
+		return nil, nil, c.setError(err) //checklocks:ignore
 	}
 	if !ok {
 		return nil, nil, nil
@@ -625,15 +625,15 @@ func (fsr *fsRestore) memoryFileLoadArgs(id checkpoint.ResourceID, cid string) (
 	// ensureContainer binds c.cond.L to the held fsr.waitMu. checklocks
 	// cannot recover that identity from the returned entry.
 	if err != nil {
-		return nil, nil, c.setError(fmt.Errorf("failed to read pages metadata: %w", err)) // +checklocksignore
+		return nil, nil, c.setError(fmt.Errorf("failed to read pages metadata: %w", err)) //checklocks:ignore
 	}
 	if mmf.PagesMetadataStart > mmf.PagesMetadataEnd || mmf.PagesMetadataEnd > uint64(len(pagesMetadata)) {
-		return nil, nil, c.setError(fmt.Errorf("MemoryFile %q has invalid pages metadata range [%d, %d) for file size %d", mmf.ResourceID, mmf.PagesMetadataStart, mmf.PagesMetadataEnd, len(pagesMetadata))) // +checklocksignore
+		return nil, nil, c.setError(fmt.Errorf("MemoryFile %q has invalid pages metadata range [%d, %d) for file size %d", mmf.ResourceID, mmf.PagesMetadataStart, mmf.PagesMetadataEnd, len(pagesMetadata))) //checklocks:ignore
 	}
 	if !hostarch.IsPageAligned(mmf.PagesStart) {
-		return nil, nil, c.setError(fmt.Errorf("MemoryFile %q pages offset %d is not page-aligned (page size %d)", mmf.ResourceID, mmf.PagesStart, hostarch.PageSize)) // +checklocksignore
+		return nil, nil, c.setError(fmt.Errorf("MemoryFile %q pages offset %d is not page-aligned (page size %d)", mmf.ResourceID, mmf.PagesStart, hostarch.PageSize)) //checklocks:ignore
 	}
-	c.asyncLoads++ // +checklocksignore
+	c.asyncLoads++ //checklocks:ignore
 	return bytes.NewReader(pagesMetadata[mmf.PagesMetadataStart:mmf.PagesMetadataEnd]), &pgalloc.LoadOpts{
 		PagesFile:       bundle.apfl,
 		PagesFileOffset: mmf.PagesStart,
@@ -642,21 +642,21 @@ func (fsr *fsRestore) memoryFileLoadArgs(id checkpoint.ResourceID, cid string) (
 			defer fsr.waitMu.Unlock()
 			// The captured entry still uses fsr.waitMu as c.cond.L; checklocks
 			// cannot relate that interface value to the lock acquired above.
-			c.asyncLoads-- // +checklocksignore
+			c.asyncLoads-- //checklocks:ignore
 			switch {
 			case err != nil:
-				if c.err == nil { // +checklocksignore
-					c.err = err // +checklocksignore
+				if c.err == nil { //checklocks:ignore
+					c.err = err //checklocks:ignore
 				}
 				fallthrough
-			case c.asyncLoads == 0: // +checklocksignore
+			case c.asyncLoads == 0: //checklocks:ignore
 				c.cond.Broadcast()
 			}
 		},
 	}, nil
 }
 
-// +checklocksexclude:fsr.waitMu
+//checklocks:exclude fsr.waitMu
 func (fsr *fsRestore) tmpfsSourceTar(id checkpoint.ResourceID, cid string) (io.ReadCloser, error) {
 	if fsr == nil {
 		return nil, nil
@@ -675,7 +675,7 @@ func (fsr *fsRestore) tmpfsSourceTar(id checkpoint.ResourceID, cid string) (io.R
 		c := fsr.ensureContainer(cid)
 		// ensureContainer binds c.cond.L to the held fsr.waitMu. checklocks
 		// cannot recover that identity from the returned entry.
-		return nil, c.setError(err) // +checklocksignore
+		return nil, c.setError(err) //checklocks:ignore
 	}
 	if !ok {
 		return nil, nil
@@ -688,10 +688,10 @@ func (fsr *fsRestore) tmpfsSourceTar(id checkpoint.ResourceID, cid string) (io.R
 	// ensureContainer binds c.cond.L to the held fsr.waitMu. checklocks
 	// cannot recover that identity from the returned entry.
 	if err != nil {
-		return nil, c.setError(fmt.Errorf("failed to read tar archive: %w", err)) // +checklocksignore
+		return nil, c.setError(fmt.Errorf("failed to read tar archive: %w", err)) //checklocks:ignore
 	}
 	if mt.TarStart > mt.TarEnd || mt.TarEnd > uint64(len(multiTar)) {
-		return nil, c.setError(fmt.Errorf("tmpfs %q has invalid tar range [%d, %d) for multi-tar file size %d", mt.ResourceID, mt.TarStart, mt.TarEnd, len(multiTar))) // +checklocksignore
+		return nil, c.setError(fmt.Errorf("tmpfs %q has invalid tar range [%d, %d) for multi-tar file size %d", mt.ResourceID, mt.TarStart, mt.TarEnd, len(multiTar))) //checklocks:ignore
 	}
 	return io.NopCloser(bytes.NewReader(multiTar[mt.TarStart:mt.TarEnd])), nil
 }
@@ -700,7 +700,7 @@ func (fsr *fsRestore) tmpfsSourceTar(id checkpoint.ResourceID, cid string) (io.R
 // container with the given ID, or an error occurs while restoring filesystems
 // for that container.
 //
-// +checklocksexclude:fsr.waitMu
+//checklocks:exclude fsr.waitMu
 func (fsr *fsRestore) wait(cid string) error {
 	if fsr == nil {
 		return fmt.Errorf("filesystem restore is not enabled")
@@ -718,10 +718,10 @@ func (fsr *fsRestore) wait(cid string) error {
 	// Entries are published with c.cond.L bound to fsr.waitMu. checklocks
 	// cannot recover that identity through the waitMap lookup.
 	for {
-		if c.err != nil { // +checklocksignore
-			return c.err // +checklocksignore
+		if c.err != nil { //checklocks:ignore
+			return c.err //checklocks:ignore
 		}
-		if c.asyncLoads == 0 { // +checklocksignore
+		if c.asyncLoads == 0 { //checklocks:ignore
 			return nil
 		}
 		c.cond.Wait()

@@ -25,7 +25,7 @@ func (l *listenerState) StateFields() []string {
 
 func (l *listenerState) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *listenerState) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.addr)
@@ -38,7 +38,7 @@ func (l *listenerState) StateSave(stateSinkObject state.Sink) {
 
 func (l *listenerState) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *listenerState) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.addr)
 	stateSourceObject.LoadInt32(1, &l.backlog)
@@ -71,7 +71,7 @@ func (s *Socket) StateFields() []string {
 	}
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Socket) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.vfsfd)
@@ -90,7 +90,7 @@ func (s *Socket) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.Save(13, &s.savedListener)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Socket) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.vfsfd)
 	stateSourceObject.Load(1, &s.FileDescriptionDefaultImpl)
@@ -109,7 +109,7 @@ func (s *Socket) StateLoad(ctx context.Context, stateSourceObject state.Source) 
 	stateSourceObject.AfterLoadTo(s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Socket) StateAfterLoad(ctx context.Context) {
 	s.afterLoad(ctx)
 }
@@ -133,7 +133,7 @@ func (s *Stack) StateFields() []string {
 
 func (s *Stack) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Stack) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.SaveBool(0, &s.supportsIPv6)
@@ -148,7 +148,7 @@ func (s *Stack) StateSave(stateSinkObject state.Sink) {
 
 func (s *Stack) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Stack) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &s.supportsIPv6)
 	stateSourceObject.Load(1, &s.tcpRecovery)

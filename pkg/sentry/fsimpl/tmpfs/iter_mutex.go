@@ -28,41 +28,47 @@ type iterlockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *iterMutex) Lock() {
 	locking.AddGLock(iterprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *iterMutex) NestedLock(i iterlockNameIndex) {
 	locking.AddGLock(iterprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *iterMutex) Unlock() {
 	locking.DelGLock(iterprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *iterMutex) NestedUnlock(i iterlockNameIndex) {
 	locking.DelGLock(iterprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *iterMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *iterMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

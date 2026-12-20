@@ -88,7 +88,7 @@ func (t *Task) ApplyFreezeTasksLocked(cg Cgroup2, freezeOrdered bool) (FreezeCre
 	return t.applyFreezeSigLocked(cg, freezeOrdered)
 }
 
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) applyFreezeSigLocked(cg Cgroup2, freezeOrdered bool) (FreezeCreditDelta, Cgroup2) {
 	was := t.freezeOrdered
 	t.freezeOrdered = freezeOrdered
@@ -238,7 +238,7 @@ func (t *Task) EnterCgroup(c Cgroup) error {
 	return nil
 }
 
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *Task) enterCgroupLocked(c Cgroup) {
 	c.IncRef()
 	t.cgroups[c] = struct{}{}
@@ -246,7 +246,7 @@ func (t *Task) enterCgroupLocked(c Cgroup) {
 	t.SetMemCgIDFromCgroup(c)
 }
 
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *Task) enterCgroupIfNotYetLocked(c Cgroup) {
 	if _, ok := t.cgroups[c]; ok {
 		return
@@ -272,7 +272,7 @@ func (t *Task) LeaveCgroups() {
 	}
 }
 
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *Task) findCgroupWithMatchingHierarchyLocked(other Cgroup) (Cgroup, bool) {
 	for c := range t.cgroups {
 		if c.HierarchyID() != other.HierarchyID() {
@@ -406,7 +406,7 @@ func (t *Task) GenerateProcTaskCgroup(buf *bytes.Buffer) {
 	}
 }
 
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *Task) chargeLocked(target *Task, ctl CgroupControllerType, res CgroupResourceType, value int64) (bool, Cgroup, error) {
 	// Due to the uniqueness of controllers on hierarchies, at most one cgroup
 	// in t.cgroups will match.

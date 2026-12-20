@@ -21,7 +21,7 @@ func testParameterPassingbyAddrValid(tc *oneGuardStruct) {
 }
 
 func testParameterPassingByAddrInalid(tc *oneGuardStruct) {
-	nestedWithGuardByAddr(&tc.guardedField, &tc.unguardedField) // +checklocksfail
+	nestedWithGuardByAddr(&tc.guardedField, &tc.unguardedField) //checklocks:fail
 }
 
 func testParameterPassingByValueValid(tc *oneGuardStruct) {
@@ -31,7 +31,7 @@ func testParameterPassingByValueValid(tc *oneGuardStruct) {
 }
 
 func testParameterPassingByValueInalid(tc *oneGuardStruct) {
-	nestedWithGuardByValue(tc.guardedField, tc.unguardedField) // +checklocksfail
+	nestedWithGuardByValue(tc.guardedField, tc.unguardedField) //checklocks:fail
 }
 
 func nestedWithGuardByAddr(guardedField, unguardedField *int) {

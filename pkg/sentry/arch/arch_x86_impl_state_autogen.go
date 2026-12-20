@@ -25,21 +25,21 @@ func (s *State) StateFields() []string {
 
 func (s *State) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *State) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.Regs)
 	stateSinkObject.Save(1, &s.fpState)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *State) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.Regs)
 	stateSourceObject.LoadWait(1, &s.fpState)
 	stateSourceObject.AfterLoadTo(s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *State) StateAfterLoad(ctx context.Context) {
 	s.afterLoad(ctx)
 }

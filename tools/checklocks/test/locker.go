@@ -18,7 +18,7 @@ import "sync"
 
 type lockerStruct struct {
 	mu sync.Locker
-	// +checklocks:mu
+	//checklocks:guard mu
 	guardedField int
 }
 
@@ -29,5 +29,5 @@ func testLockerValid(tc *lockerStruct) {
 }
 
 func testLockerInvalid(tc *lockerStruct) {
-	tc.guardedField = 1 // +checklocksfail
+	tc.guardedField = 1 //checklocks:fail
 }

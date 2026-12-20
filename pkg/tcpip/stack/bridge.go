@@ -28,7 +28,7 @@ type bridgePort struct {
 	nic    *nic
 	// addr is the link address of nic as counted in bridge.localAddrs.
 	//
-	// +checklocks:bridge.mu
+	//checklocks:guard bridge.mu
 	addr tcpip.LinkAddress
 }
 
@@ -156,22 +156,22 @@ func NewBridgeEndpoint(mtu uint32) *BridgeEndpoint {
 // +stateify savable
 type BridgeEndpoint struct {
 	mu bridgeRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	ports map[tcpip.NICID]*bridgePort
 	// localAddrs counts the ports with each link address, like the
 	// BR_FDB_LOCAL entries Linux keeps for its ports.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	localAddrs map[tcpip.LinkAddress]int
-	// +checklocks:mu
+	//checklocks:guard mu
 	dispatcher NetworkDispatcher
-	// +checklocks:mu
+	//checklocks:guard mu
 	addr tcpip.LinkAddress
-	// +checklocks:mu
+	//checklocks:guard mu
 	attached bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	mtu uint32
-	// +checklocks:mu
+	//checklocks:guard mu
 	fdbTable        map[BridgeFDBKey]BridgeFDBEntry
 	maxHeaderLength atomicbitops.Uint32
 }
@@ -235,16 +235,16 @@ func (b *BridgeEndpoint) NICAddressChanged(n *nic) {
 	b.addPortAddrLocked(port)
 }
 
-// +checklocks:b.mu
+//checklocks:guard b.mu
 func (b *BridgeEndpoint) addPortAddrLocked(p *bridgePort) {
 	addr := p.nic.LinkAddress()
-	p.addr = addr // +checklocksforce: p.bridge is b.
+	p.addr = addr //checklocks:force p.bridge is b.
 	b.localAddrs[addr]++
 }
 
-// +checklocks:b.mu
+//checklocks:guard b.mu
 func (b *BridgeEndpoint) removePortAddrLocked(p *bridgePort) {
-	addr := p.addr // +checklocksforce: p.bridge is b.
+	addr := p.addr //checklocks:force p.bridge is b.
 	if b.localAddrs[addr]--; b.localAddrs[addr] == 0 {
 		delete(b.localAddrs, addr)
 	}
@@ -353,7 +353,7 @@ func (b *BridgeEndpoint) SetOnCloseAction(func()) {}
 // deliveries to the NIC device.
 // The addr is the key when it looks for the entry.
 //
-// +checklocks:b.mu
+//checklocks:guard b.mu
 func (b *BridgeEndpoint) addFDBEntryLocked(addr tcpip.LinkAddress, source *bridgePort, flags uint64) bool {
 	// TODO(b/376924093): limit bridge FDB size.
 	b.fdbTable[BridgeFDBKey(addr)] = BridgeFDBEntry{
@@ -366,7 +366,7 @@ func (b *BridgeEndpoint) addFDBEntryLocked(addr tcpip.LinkAddress, source *bridg
 // one of its ports. Linux keeps BR_FDB_LOCAL entries for these addresses
 // (br_fdb_change_mac_address, br_add_if, br_fdb_changeaddr).
 //
-// +checklocksread:b.mu
+//checklocks:read b.mu
 func (b *BridgeEndpoint) isLocalAddressLocked(addr tcpip.LinkAddress) bool {
 	return addr == b.addr || b.localAddrs[addr] > 0
 }
@@ -376,7 +376,7 @@ func (b *BridgeEndpoint) isLocalAddressLocked(addr tcpip.LinkAddress) bool {
 // neither are the addresses of the bridge and its ports. Nothing is learned
 // from a port that has left the bridge.
 //
-// +checklocksread:b.mu
+//checklocks:read b.mu
 func (b *BridgeEndpoint) shouldLearnLocked(p *bridgePort, addr tcpip.LinkAddress) bool {
 	if header.IsMulticastEthernetAddress(addr) || b.isLocalAddressLocked(addr) || b.ports[p.nic.id] != p {
 		return false

@@ -33,9 +33,9 @@ import (
 
 var (
 	mu gomaxprocsMutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	base int
-	// +checklocks:mu
+	//checklocks:guard mu
 	temp int
 )
 
@@ -82,7 +82,7 @@ func Add(n int) {
 	}
 }
 
-// +checklocks:mu
+//checklocks:guard mu
 func updateRuntime(oldBase, oldTemp int) {
 	n := base + temp
 	log.Debugf("Setting GOMAXPROCS to %d", n)

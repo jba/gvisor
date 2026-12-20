@@ -53,7 +53,7 @@ type listenerState struct {
 var restoredListeners struct {
 	mu sync.Mutex
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	sockets []*Socket
 }
 
@@ -95,7 +95,7 @@ func (s *Socket) beforeSave() {
 
 // afterLoad is invoked by stateify.
 //
-// +checklocksexclude:restoredListeners.mu
+//checklocks:exclude restoredListeners.mu
 func (s *Socket) afterLoad(context.Context) {
 	s.fd = -1
 	if s.savedListener != nil {
@@ -107,7 +107,7 @@ func (s *Socket) afterLoad(context.Context) {
 
 // restoreListeners re-creates the host sockets for saved listening sockets.
 //
-// +checklocksexclude:restoredListeners.mu
+//checklocks:exclude restoredListeners.mu
 func restoreListeners() {
 	restoredListeners.mu.Lock()
 	sockets := restoredListeners.sockets

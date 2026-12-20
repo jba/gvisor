@@ -44,17 +44,17 @@ type CalibratedClock struct {
 	// ready indicates that the fields below are ready for use calculating
 	// time.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	ready bool
 
 	// params are the current timekeeping parameters.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	params Parameters
 
 	// errorNS is the estimated clock error in nanoseconds.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	errorNS ReferenceNS
 }
 
@@ -95,7 +95,7 @@ func (c *CalibratedClock) Warningf(format string, v ...any) {
 // reset forces the clock to restart the calibration process, logging the
 // passed message.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *CalibratedClock) reset(str string, v ...any) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -104,7 +104,7 @@ func (c *CalibratedClock) reset(str string, v ...any) {
 
 // resetLocked is equivalent to reset with c.mu already held for writing.
 //
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *CalibratedClock) resetLocked(str string, v ...any) {
 	c.Warningf(str+" Resetting clock; time may jump.", v...)
 	c.ready = false
@@ -118,7 +118,7 @@ func (c *CalibratedClock) resetLocked(str string, v ...any) {
 // actual is the actual estimated timekeeping parameters. The stored parameters
 // may need to be adjusted slightly from these values to compensate for error.
 //
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *CalibratedClock) updateParams(actual Parameters, parked bool) {
 	if !c.ready || parked {
 		// when parked nothing has read the time for a whole interval, so
@@ -167,7 +167,7 @@ func (c *CalibratedClock) updateParams(actual Parameters, parked bool) {
 // The returned timekeeping parameters are invalidated on the next call to
 // Update.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *CalibratedClock) Update(parked bool) (Parameters, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -213,7 +213,7 @@ func (c *CalibratedClock) Update(parked bool) (Parameters, bool) {
 
 // GetTime returns the current time based on the clock calibration.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *CalibratedClock) GetTime() (int64, error) {
 	c.mu.RLock()
 
@@ -287,9 +287,9 @@ func NewCalibratedClocks(monotonicRawEnabled bool) *CalibratedClocks {
 
 // Update implements Clocks.Update.
 //
-// +checklocksexclude:c.monotonic.mu
-// +checklocksexclude:c.realtime.mu
-// +checklocksexclude:c.monotonicRaw.mu
+//checklocks:exclude c.monotonic.mu
+//checklocks:exclude c.realtime.mu
+//checklocks:exclude c.monotonicRaw.mu
 func (c *CalibratedClocks) Update(parked bool) UpdateResult {
 	var res UpdateResult
 	res.Monotonic, res.MonotonicOk = c.monotonic.Update(parked)
@@ -308,9 +308,9 @@ func (c *CalibratedClocks) MonotonicRawEnabled() bool {
 
 // GetTime implements Clocks.GetTime.
 //
-// +checklocksexclude:c.monotonic.mu
-// +checklocksexclude:c.realtime.mu
-// +checklocksexclude:c.monotonicRaw.mu
+//checklocks:exclude c.monotonic.mu
+//checklocks:exclude c.realtime.mu
+//checklocks:exclude c.monotonicRaw.mu
 func (c *CalibratedClocks) GetTime(id ClockID) (int64, error) {
 	switch id {
 	case Monotonic:

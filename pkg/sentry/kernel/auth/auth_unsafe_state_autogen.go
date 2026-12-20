@@ -20,7 +20,7 @@ func (p *AtomicPtrCredentials) StateFields() []string {
 
 func (p *AtomicPtrCredentials) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *AtomicPtrCredentials) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	ptrValue := p.savePtr()
@@ -30,12 +30,12 @@ func (p *AtomicPtrCredentials) StateSave(stateSinkObject state.Sink) {
 
 func (p *AtomicPtrCredentials) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *AtomicPtrCredentials) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (**Credentials)(nil), p)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (p *AtomicPtrCredentials) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:

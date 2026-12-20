@@ -118,8 +118,8 @@ func translateIOError(ctx context.Context, err error) error {
 
 // CopyOut implements usermem.IO.CopyOut.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) CopyOut(ctx context.Context, addr hostarch.Addr, src []byte, opts usermem.IOOpts) (int, error) {
 	ar, ok := mm.CheckIORange(addr, int64(len(src)))
 	if !ok {
@@ -144,8 +144,8 @@ func (mm *MemoryManager) CopyOut(ctx context.Context, addr hostarch.Addr, src []
 	return mm.imCopyOut(ctx, ar, src, opts)
 }
 
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) asCopyOut(ctx context.Context, ar hostarch.AddrRange, src []byte, opts usermem.IOOpts) (int, error) {
 	var done int
 	for {
@@ -168,8 +168,8 @@ func (mm *MemoryManager) asCopyOut(ctx context.Context, ar hostarch.AddrRange, s
 	}
 }
 
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) imCopyOut(ctx context.Context, ar hostarch.AddrRange, src []byte, opts usermem.IOOpts) (int, error) {
 	n64, err := mm.withInternalMappings(ctx, ar, hostarch.Write, opts.IgnorePermissions, func(ims safemem.BlockSeq) (uint64, error) {
 		n, err := safemem.CopySeq(ims, safemem.BlockSeqOf(safemem.BlockFromSafeSlice(src)))
@@ -180,8 +180,8 @@ func (mm *MemoryManager) imCopyOut(ctx context.Context, ar hostarch.AddrRange, s
 
 // CopyIn implements usermem.IO.CopyIn.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) CopyIn(ctx context.Context, addr hostarch.Addr, dst []byte, opts usermem.IOOpts) (int, error) {
 	ar, ok := mm.CheckIORange(addr, int64(len(dst)))
 	if !ok {
@@ -206,8 +206,8 @@ func (mm *MemoryManager) CopyIn(ctx context.Context, addr hostarch.Addr, dst []b
 	return mm.imCopyIn(ctx, ar, dst, opts)
 }
 
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) asCopyIn(ctx context.Context, ar hostarch.AddrRange, dst []byte, opts usermem.IOOpts) (int, error) {
 	var done int
 	for {
@@ -230,8 +230,8 @@ func (mm *MemoryManager) asCopyIn(ctx context.Context, ar hostarch.AddrRange, ds
 	}
 }
 
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) imCopyIn(ctx context.Context, ar hostarch.AddrRange, dst []byte, opts usermem.IOOpts) (int, error) {
 	n64, err := mm.withInternalMappings(ctx, ar, hostarch.Read, opts.IgnorePermissions, func(ims safemem.BlockSeq) (uint64, error) {
 		n, err := safemem.CopySeq(safemem.BlockSeqOf(safemem.BlockFromSafeSlice(dst)), ims)
@@ -242,8 +242,8 @@ func (mm *MemoryManager) imCopyIn(ctx context.Context, ar hostarch.AddrRange, ds
 
 // ZeroOut implements usermem.IO.ZeroOut.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) ZeroOut(ctx context.Context, addr hostarch.Addr, toZero int64, opts usermem.IOOpts) (int64, error) {
 	ar, ok := mm.CheckIORange(addr, toZero)
 	if !ok {
@@ -263,8 +263,8 @@ func (mm *MemoryManager) ZeroOut(ctx context.Context, addr hostarch.Addr, toZero
 	return mm.imZeroOut(ctx, ar, opts)
 }
 
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) asZeroOut(ctx context.Context, ar hostarch.AddrRange, opts usermem.IOOpts) (int64, error) {
 	var done int64
 	for {
@@ -287,8 +287,8 @@ func (mm *MemoryManager) asZeroOut(ctx context.Context, ar hostarch.AddrRange, o
 	}
 }
 
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) imZeroOut(ctx context.Context, ar hostarch.AddrRange, opts usermem.IOOpts) (int64, error) {
 	return mm.withInternalMappings(ctx, ar, hostarch.Write, opts.IgnorePermissions, func(dsts safemem.BlockSeq) (uint64, error) {
 		n, err := safemem.ZeroSeq(dsts)
@@ -298,8 +298,8 @@ func (mm *MemoryManager) imZeroOut(ctx context.Context, ar hostarch.AddrRange, o
 
 // CopyOutFrom implements usermem.IO.CopyOutFrom.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) CopyOutFrom(ctx context.Context, ars hostarch.AddrRangeSeq, src safemem.Reader, opts usermem.IOOpts) (int64, error) {
 	var ok bool
 	ars, ok = mm.checkIOVec(ars)
@@ -348,8 +348,8 @@ func (mm *MemoryManager) CopyOutFrom(ctx context.Context, ars hostarch.AddrRange
 
 // CopyInTo implements usermem.IO.CopyInTo.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) CopyInTo(ctx context.Context, ars hostarch.AddrRangeSeq, dst safemem.Writer, opts usermem.IOOpts) (int64, error) {
 	var ok bool
 	ars, ok = mm.checkIOVec(ars)
@@ -400,8 +400,8 @@ func (mm *MemoryManager) CopyInTo(ctx context.Context, ars hostarch.AddrRangeSeq
 // require buffered I/O. It requests write access only so that writable PMAs
 // are created and copy-on-write is broken.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) EnsurePMAsExist(ctx context.Context, addr hostarch.Addr, length int64, opts usermem.IOOpts) (int64, error) {
 	ar, ok := mm.CheckIORange(addr, length)
 	if !ok {
@@ -420,8 +420,8 @@ func (mm *MemoryManager) EnsurePMAsExist(ctx context.Context, addr hostarch.Addr
 
 // SwapUint32 implements usermem.IO.SwapUint32.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) SwapUint32(ctx context.Context, addr hostarch.Addr, new uint32, opts usermem.IOOpts) (uint32, error) {
 	ar, ok := mm.CheckIORange(addr, 4)
 	if !ok {
@@ -470,8 +470,8 @@ func (mm *MemoryManager) SwapUint32(ctx context.Context, addr hostarch.Addr, new
 
 // CompareAndSwapUint32 implements usermem.IO.CompareAndSwapUint32.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) CompareAndSwapUint32(ctx context.Context, addr hostarch.Addr, old, new uint32, opts usermem.IOOpts) (uint32, error) {
 	ar, ok := mm.CheckIORange(addr, 4)
 	if !ok {
@@ -520,8 +520,8 @@ func (mm *MemoryManager) CompareAndSwapUint32(ctx context.Context, addr hostarch
 
 // LoadUint32 implements usermem.IO.LoadUint32.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) LoadUint32(ctx context.Context, addr hostarch.Addr, opts usermem.IOOpts) (uint32, error) {
 	ar, ok := mm.CheckIORange(addr, 4)
 	if !ok {
@@ -576,8 +576,8 @@ func (mm *MemoryManager) LoadUint32(ctx context.Context, addr hostarch.Addr, opt
 //   - ioar.Length() != 0.
 //   - ioar.Contains(addr).
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) handleASIOFault(ctx context.Context, addr hostarch.Addr, ioar hostarch.AddrRange, at hostarch.AccessType) error {
 	// Try to map all remaining pages in the I/O operation. This RoundUp can't
 	// overflow because otherwise it would have been caught by CheckIORange.
@@ -636,8 +636,8 @@ func (mm *MemoryManager) handleASIOFault(ctx context.Context, addr hostarch.Addr
 //
 // Preconditions: 0 < ar.Length() <= math.MaxInt64.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) withInternalMappings(ctx context.Context, ar hostarch.AddrRange, at hostarch.AccessType, ignorePermissions bool, f func(safemem.BlockSeq) (uint64, error)) (int64, error) {
 	// If pmas are already available, we can do IO without touching mm.vmas or
 	// mm.mappingMu.
@@ -715,8 +715,8 @@ func (mm *MemoryManager) withInternalMappings(ctx context.Context, ar hostarch.A
 //
 // Preconditions: !ars.IsEmpty().
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) withVecInternalMappings(ctx context.Context, ars hostarch.AddrRangeSeq, at hostarch.AccessType, ignorePermissions bool, f func(safemem.BlockSeq) (uint64, error)) (int64, error) {
 	// withInternalMappings is faster than withVecInternalMappings because of
 	// iterator plumbing (this isn't generally practical in the vector case due
@@ -799,7 +799,7 @@ func (mm *MemoryManager) withVecInternalMappings(ctx context.Context, ars hostar
 //
 // Postconditions: getIOMappingsLocked does not invalidate iterators into mm.pmas.
 //
-// +checklocks:mm.activeMu
+//checklocks:guard mm.activeMu
 func (mm *MemoryManager) getIOMappingsLocked(pseg pmaIterator, ar hostarch.AddrRange, at hostarch.AccessType) (safemem.BlockSeq, *ioBufTracker, error) {
 	if checkInvariants {
 		if !ar.WellFormed() || ar.Length() == 0 {
@@ -843,7 +843,7 @@ slowPath:
 // Postconditions: getVecIOMappingsLocked does not invalidate iterators into
 // mm.pmas
 //
-// +checklocks:mm.activeMu
+//checklocks:guard mm.activeMu
 func (mm *MemoryManager) getVecIOMappingsLocked(ars hostarch.AddrRangeSeq, at hostarch.AccessType) (safemem.BlockSeq, *ioBufTracker, error) {
 	if ars.NumRanges() == 1 {
 		ar := ars.Head()
@@ -893,7 +893,7 @@ func (mm *MemoryManager) getVecIOMappingsLocked(ars hostarch.AddrRangeSeq, at ho
 // Postconditions: getIOMappingsTrackedLocked does not invalidate iterators
 // into mm.pmas.
 //
-// +checklocks:mm.activeMu
+//checklocks:guard mm.activeMu
 func (mm *MemoryManager) getIOMappingsTrackedLocked(pseg pmaIterator, ar hostarch.AddrRange, at hostarch.AccessType, ims []safemem.Block, t *ioBufTracker, unbufBytes uint64) ([]safemem.Block, *ioBufTracker, uint64, error) {
 	for {
 		pmaAR := ar.Intersect(pseg.Range())

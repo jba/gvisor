@@ -25,7 +25,7 @@ func (m *MmapLayout) StateFields() []string {
 
 func (m *MmapLayout) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *MmapLayout) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.MinAddr)
@@ -38,7 +38,7 @@ func (m *MmapLayout) StateSave(stateSinkObject state.Sink) {
 
 func (m *MmapLayout) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *MmapLayout) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.MinAddr)
 	stateSourceObject.Load(1, &m.MaxAddr)
@@ -61,7 +61,7 @@ func (a *AuxEntry) StateFields() []string {
 
 func (a *AuxEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (a *AuxEntry) StateSave(stateSinkObject state.Sink) {
 	a.beforeSave()
 	stateSinkObject.SaveUint64(0, &a.Key)
@@ -70,7 +70,7 @@ func (a *AuxEntry) StateSave(stateSinkObject state.Sink) {
 
 func (a *AuxEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (a *AuxEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &a.Key)
 	stateSourceObject.Load(1, &a.Value)

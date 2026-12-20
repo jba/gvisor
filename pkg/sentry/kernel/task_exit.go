@@ -85,7 +85,7 @@ func (t TaskExitState) String() string {
 // killLocked marks t as killed by enqueueing a SIGKILL, without causing the
 // thread-group-affecting side effects SIGKILL usually has.
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) killLocked() {
 	// Clear killable stops.
 	if t.stop != nil && t.stop.Killable() {
@@ -183,7 +183,7 @@ func (t *Task) PrepareExit(ws linux.WaitStatus) {
 //
 // Preconditions: The caller must be running on the task goroutine.
 //
-// +checklocksexclude:t.tg.signalHandlers.mu
+//checklocks:exclude t.tg.signalHandlers.mu
 func (t *Task) PrepareGroupExit(ws linux.WaitStatus) {
 	t.tg.signalHandlers.mu.Lock()
 	defer t.tg.signalHandlers.mu.Unlock()
@@ -192,7 +192,7 @@ func (t *Task) PrepareGroupExit(ws linux.WaitStatus) {
 
 // Preconditions: The caller must be running on the task goroutine.
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) prepareGroupExitLocked(ws linux.WaitStatus) {
 	if t.tg.exiting || t.tg.execing != nil {
 		// Note that if t.tg.exiting is false but t.tg.execing is not nil, i.e.
@@ -215,7 +215,7 @@ func (t *Task) prepareGroupExitLocked(ws linux.WaitStatus) {
 		if sibling != t {
 			// The list contains tasks in t.tg; checklocks cannot infer
 			// that sibling uses the signal mutex required by this helper.
-			sibling.killLocked() // +checklocksignore
+			sibling.killLocked() //checklocks:ignore
 		}
 	}
 }
@@ -427,7 +427,7 @@ func (t *Task) exitThreadGroup() bool {
 	return last
 }
 
-// +checklocks:t.tg.pidns.owner.mu
+//checklocks:guard t.tg.pidns.owner.mu
 func (t *Task) exitChildrenLocked() {
 	newParent := t.findReparentTargetLocked()
 	if newParent == nil && !t.tg.pidns.noInit {
@@ -468,7 +468,7 @@ func (t *Task) exitChildrenLocked() {
 		}
 		// Children belong to t's locked TaskSet; checklocks cannot infer
 		// that relationship from membership in t.children.
-		c.reparentLocked(newParent) // +checklocksignore
+		c.reparentLocked(newParent) //checklocks:ignore
 		if newParent != nil {
 			newParent.children[c] = struct{}{}
 		}
@@ -545,7 +545,7 @@ func (tg *ThreadGroup) HasNonExitingTasks() bool {
 //
 // Preconditions: A nonnil parent belongs to t's TaskSet.
 //
-// +checklocks:t.tg.pidns.owner.mu
+//checklocks:guard t.tg.pidns.owner.mu
 func (t *Task) reparentLocked(parent *Task) {
 	oldParent := t.parent
 	t.parent = parent
@@ -708,8 +708,8 @@ func (*runExitNotify) execute(t *Task) taskRunState {
 // handling of SIGCHLD, regardless of what the exited task's thread group's
 // termination signal is.
 //
-// +checklocks:t.tg.pidns.owner.mu
-// +checklocksexclude:t.mu
+//checklocks:guard t.tg.pidns.owner.mu
+//checklocks:exclude t.mu
 func (t *Task) exitNotifyLocked(fromPtraceDetach bool) {
 	if t.exitStateLocked() != TaskExitZombie {
 		return
@@ -863,7 +863,7 @@ type TaskDestroyAction interface {
 // It returns true if the action was successfully registered.
 // If the task is already terminated, it returns false.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *Task) RegisterOnDestroyAction(act TaskDestroyAction) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -877,14 +877,14 @@ func (t *Task) RegisterOnDestroyAction(act TaskDestroyAction) bool {
 // UnregisterOnDestroyAction unregisters an action previously registered with
 // RegisterOnDestroyAction.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *Task) UnregisterOnDestroyAction(key TaskDestroyAction) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	delete(t.onDestroyAction, key)
 }
 
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *Task) execOnDestroyActions() {
 	t.mu.Lock()
 	actions := t.onDestroyAction
@@ -924,8 +924,8 @@ func (t *Task) exitNotificationSignal(sig linux.Signal, receiver *Task) *linux.S
 	return info
 }
 
-// +checklocks:t.tg.pidns.owner.mu
-// +checklocksexclude:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.pidns.owner.mu
+//checklocks:exclude t.tg.signalHandlers.mu
 func getExitNotifyParentSeccheckInfo(t *Task) (seccheck.FieldSet, *pb.ExitNotifyParentInfo) {
 	fields := seccheck.Global.GetFieldSet(seccheck.PointExitNotifyParent)
 
@@ -1061,7 +1061,7 @@ type WaitOptions struct {
 
 // Preconditions: pidns belongs to t's TaskSet.
 //
-// +checklocksread:t.tg.pidns.owner.mu
+//checklocks:read t.tg.pidns.owner.mu
 func (o *WaitOptions) matchesTask(t *Task, pidns *PIDNamespace, tracee bool) bool {
 	if o.SpecificTID != 0 && o.SpecificTID != pidns.tids[t] {
 		return false
@@ -1166,21 +1166,21 @@ func (t *Task) waitOnce(opts *WaitOptions) (*WaitResult, error) {
 
 // Preconditions: parent belongs to t's thread group.
 //
-// +checklocks:t.tg.pidns.owner.mu
+//checklocks:guard t.tg.pidns.owner.mu
 func (t *Task) waitParentLocked(opts *WaitOptions, parent *Task) (*WaitResult, bool) {
 	anyWaitableTasks := false
 
 	for child := range parent.children {
 		// parent is in t's thread group, so its children belong to t's
 		// locked TaskSet. checklocks cannot follow map membership.
-		if !opts.matchesTask(child, parent.tg.pidns, false) { // +checklocksignore
+		if !opts.matchesTask(child, parent.tg.pidns, false) { //checklocks:ignore
 			continue
 		}
 		// Non-leaders don't notify parents on exit and aren't eligible to
 		// be waited on.
 		if opts.Events&EventExit != 0 && child == child.tg.leader && !child.exitParentAcked {
 			anyWaitableTasks = true
-			if wr := t.waitCollectZombieLocked(child, opts, false); wr != nil { // +checklocksignore
+			if wr := t.waitCollectZombieLocked(child, opts, false); wr != nil { //checklocks:ignore
 				return wr, anyWaitableTasks
 			}
 		}
@@ -1218,13 +1218,13 @@ func (t *Task) waitParentLocked(opts *WaitOptions, parent *Task) (*WaitResult, b
 	for tracee := range parent.ptraceTracees {
 		// parent is in t's thread group, so its tracees belong to t's
 		// locked TaskSet. checklocks cannot follow map membership.
-		if !opts.matchesTask(tracee, parent.tg.pidns, true) { // +checklocksignore
+		if !opts.matchesTask(tracee, parent.tg.pidns, true) { //checklocks:ignore
 			continue
 		}
 		// Non-leaders do notify tracers on exit.
 		if opts.Events&EventExit != 0 && !tracee.exitTracerAcked {
 			anyWaitableTasks = true
-			if wr := t.waitCollectZombieLocked(tracee, opts, true); wr != nil { // +checklocksignore
+			if wr := t.waitCollectZombieLocked(tracee, opts, true); wr != nil { //checklocks:ignore
 				return wr, anyWaitableTasks
 			}
 		}
@@ -1252,7 +1252,7 @@ func (t *Task) waitParentLocked(opts *WaitOptions, parent *Task) (*WaitResult, b
 
 // Preconditions: t and target belong to the same TaskSet.
 //
-// +checklocks:target.tg.pidns.owner.mu
+//checklocks:guard target.tg.pidns.owner.mu
 func (t *Task) waitCollectZombieLocked(target *Task, opts *WaitOptions, asPtracer bool) *WaitResult {
 	if asPtracer && !target.exitTracerNotified {
 		return nil

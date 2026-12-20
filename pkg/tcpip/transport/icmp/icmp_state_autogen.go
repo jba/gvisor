@@ -26,7 +26,7 @@ func (i *icmpPacket) StateFields() []string {
 
 func (i *icmpPacket) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *icmpPacket) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.icmpPacketEntry)
@@ -40,7 +40,7 @@ func (i *icmpPacket) StateSave(stateSinkObject state.Sink) {
 
 func (i *icmpPacket) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *icmpPacket) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.icmpPacketEntry)
 	stateSourceObject.Load(1, &i.senderAddress)
@@ -73,7 +73,7 @@ func (e *endpoint) StateFields() []string {
 	}
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.DefaultSocketOptionsHandler)
@@ -91,7 +91,7 @@ func (e *endpoint) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.SaveUint16(12, &e.ident)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.DefaultSocketOptionsHandler)
 	stateSourceObject.Load(1, &e.stack)
@@ -109,7 +109,7 @@ func (e *endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source
 	stateSourceObject.AfterLoadTo(e)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateAfterLoad(ctx context.Context) {
 	e.afterLoad(ctx)
 }
@@ -127,7 +127,7 @@ func (l *icmpPacketList) StateFields() []string {
 
 func (l *icmpPacketList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *icmpPacketList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -136,7 +136,7 @@ func (l *icmpPacketList) StateSave(stateSinkObject state.Sink) {
 
 func (l *icmpPacketList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *icmpPacketList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -155,7 +155,7 @@ func (e *icmpPacketEntry) StateFields() []string {
 
 func (e *icmpPacketEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *icmpPacketEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -164,7 +164,7 @@ func (e *icmpPacketEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *icmpPacketEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *icmpPacketEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)
@@ -183,7 +183,7 @@ func (p *protocol) StateFields() []string {
 
 func (p *protocol) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocol) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.stack)
@@ -192,7 +192,7 @@ func (p *protocol) StateSave(stateSinkObject state.Sink) {
 
 func (p *protocol) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocol) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.stack)
 	stateSourceObject.Load(1, &p.number)

@@ -24,7 +24,7 @@ func (i *Int64) StateFields() []string {
 
 func (i *Int64) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *Int64) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveInt64(0, &i.value)
@@ -33,7 +33,7 @@ func (i *Int64) StateSave(stateSinkObject state.Sink) {
 
 func (i *Int64) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *Int64) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt64(0, &i.value)
 	stateSourceObject.LoadInt32(1, &i.value32)
@@ -52,7 +52,7 @@ func (u *Uint64) StateFields() []string {
 
 func (u *Uint64) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *Uint64) StateSave(stateSinkObject state.Sink) {
 	u.beforeSave()
 	stateSinkObject.SaveUint64(0, &u.value)
@@ -61,7 +61,7 @@ func (u *Uint64) StateSave(stateSinkObject state.Sink) {
 
 func (u *Uint64) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *Uint64) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &u.value)
 	stateSourceObject.LoadUint32(1, &u.value32)

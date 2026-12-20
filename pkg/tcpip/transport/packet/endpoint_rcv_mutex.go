@@ -28,41 +28,47 @@ type rcvlockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *rcvMutex) Lock() {
 	locking.AddGLock(rcvprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *rcvMutex) NestedLock(i rcvlockNameIndex) {
 	locking.AddGLock(rcvprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *rcvMutex) Unlock() {
 	locking.DelGLock(rcvprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *rcvMutex) NestedUnlock(i rcvlockNameIndex) {
 	locking.DelGLock(rcvprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *rcvMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *rcvMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

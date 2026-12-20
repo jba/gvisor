@@ -144,8 +144,8 @@ type TaskConfig struct {
 // Preconditions: cfg.Kernel.tasks must be ts. cfg.ThreadGroup and any
 // non-nil cfg.Parent or cfg.InheritParent must belong to ts.
 //
-// +checklocksexclude:ts.mu
-// +checklocksexclude:cfg.ThreadGroup.signalHandlers.mu
+//checklocks:exclude ts.mu
+//checklocks:exclude cfg.ThreadGroup.signalHandlers.mu
 func (ts *TaskSet) NewTask(ctx context.Context, cfg *TaskConfig) (*Task, error) {
 	var err error
 	cleanup := func() {
@@ -182,8 +182,8 @@ func (ts *TaskSet) NewTask(ctx context.Context, cfg *TaskConfig) (*Task, error) 
 //
 // Preconditions: As for NewTask.
 //
-// +checklocksexclude:ts.mu
-// +checklocksexclude:cfg.ThreadGroup.signalHandlers.mu
+//checklocks:exclude ts.mu
+//checklocks:exclude cfg.ThreadGroup.signalHandlers.mu
 func (ts *TaskSet) newTask(ctx context.Context, cfg *TaskConfig) (*Task, error) {
 	srcT := TaskFromContext(ctx)
 	tg := cfg.ThreadGroup
@@ -364,7 +364,7 @@ func (ts *TaskSet) newTask(ctx context.Context, cfg *TaskConfig) (*Task, error) 
 			// Direct exec into the sandbox.
 			cgroup2 = cfg.Kernel.Cgroup2FS().RootCgroup()
 		}
-		t.cgroup2 = cgroup2 // +checklocksignore: task not visible to anything yet
+		t.cgroup2 = cgroup2 //checklocks:ignore task not visible to anything yet
 
 		// This new task should not escape from a racing cgroup.kill.
 		// If here we cache the pre-kill seq no, we will either:
@@ -444,7 +444,7 @@ func (ts *TaskSet) newTask(ctx context.Context, cfg *TaskConfig) (*Task, error) 
 		// handle, analogous to Linux's SIGNAL_UNKILLABLE.
 		tg.signalUnkillable.Store(tg.isInitInLocked(tg.pidns))
 		if parentPG := tg.parentPG(); parentPG == nil {
-			tg.createSession() // +checklocksforce: ts.mu is tg.pidns.owner.mu.
+			tg.createSession() //checklocks:force ts.mu is tg.pidns.owner.mu.
 		} else {
 			// Inherit the process group and terminal.
 			parentPG.incRefWithParent(parentPG)

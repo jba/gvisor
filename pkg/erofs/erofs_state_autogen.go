@@ -38,7 +38,7 @@ func (sb *SuperBlock) StateFields() []string {
 
 func (sb *SuperBlock) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (sb *SuperBlock) StateSave(stateSinkObject state.Sink) {
 	sb.beforeSave()
 	stateSinkObject.SaveUint32(0, &sb.Magic)
@@ -64,7 +64,7 @@ func (sb *SuperBlock) StateSave(stateSinkObject state.Sink) {
 
 func (sb *SuperBlock) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (sb *SuperBlock) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &sb.Magic)
 	stateSourceObject.LoadUint32(1, &sb.Checksum)
@@ -99,7 +99,7 @@ func (i *Image) StateFields() []string {
 
 func (i *Image) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *Image) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.sb)
@@ -107,7 +107,7 @@ func (i *Image) StateSave(stateSinkObject state.Sink) {
 
 func (i *Image) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *Image) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.sb)
 }
@@ -137,7 +137,7 @@ func (i *Inode) StateFields() []string {
 
 func (i *Inode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *Inode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.image)
@@ -158,7 +158,7 @@ func (i *Inode) StateSave(stateSinkObject state.Sink) {
 
 func (i *Inode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *Inode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.image)
 	stateSourceObject.LoadUint64(1, &i.dataOff)

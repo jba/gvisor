@@ -28,41 +28,47 @@ type aioContextlockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *aioContextMutex) Lock() {
 	locking.AddGLock(aioContextprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *aioContextMutex) NestedLock(i aioContextlockNameIndex) {
 	locking.AddGLock(aioContextprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *aioContextMutex) Unlock() {
 	locking.DelGLock(aioContextprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *aioContextMutex) NestedUnlock(i aioContextlockNameIndex) {
 	locking.DelGLock(aioContextprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *aioContextMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *aioContextMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

@@ -179,13 +179,13 @@ var _ NDPEndpoint = (*endpoint)(nil)
 type endpointMu struct {
 	sync.RWMutex `state:"nosave"`
 
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	addressableEndpointState stack.AddressableEndpointState
 
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	ndp ndpState
 
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	mld mldState
 }
 
@@ -193,7 +193,7 @@ type endpointMu struct {
 type dadMu struct {
 	sync.Mutex `state:"nosave"`
 
-	// +checklocks:Mutex
+	//checklocks:guard Mutex
 	dad ip.DAD
 }
 
@@ -205,9 +205,10 @@ type endpointDAD struct {
 // NDP and MLD retain their containing endpoint after NewEndpoint initializes
 // them, so their lock paths refer to the same mutex.
 //
-// +checklocksalias:mu.ndp.ep.mu.RWMutex=mu.RWMutex
-// +checklocksalias:mu.mld.ep.mu.RWMutex=mu.RWMutex
 // +stateify savable
+//
+//checklocks:alias mu.ndp.ep.mu.RWMutex mu.RWMutex
+//checklocks:alias mu.mld.ep.mu.RWMutex mu.RWMutex
 type endpoint struct {
 	nic        stack.NetworkInterface
 	dispatcher stack.TransportDispatcher
@@ -252,7 +253,7 @@ func (e *endpoint) Restore() {
 		e.mu.addressableEndpointState.ForEachEndpoint(func(addressEndpoint stack.AddressEndpoint) bool {
 			addr := addressEndpoint.AddressWithPrefix().Addr()
 			if header.IsV6UnicastAddress(addr) && addressEndpoint.GetKind() == stack.PermanentTentative {
-				_ = e.mu.ndp.startDuplicateAddressDetection(addr, addressEndpoint) // +checklocksforce: ForEachEndpoint calls back synchronously with e.mu held.
+				_ = e.mu.ndp.startDuplicateAddressDetection(addr, addressEndpoint) //checklocks:force ForEachEndpoint calls back synchronously with e.mu held.
 			}
 			return true
 		})
@@ -346,7 +347,7 @@ func (e *endpoint) HandleLinkResolutionFailure(pkt *stack.PacketBuffer) {
 
 // onAddressAssignedLocked handles an address being assigned.
 //
-// +checklocks:e.mu.RWMutex
+//checklocks:guard e.mu.RWMutex
 func (e *endpoint) onAddressAssignedLocked(addr netip.Addr) {
 	// As per RFC 2710 section 3,
 	//
@@ -616,7 +617,7 @@ func (e *endpoint) Enable() tcpip.Error {
 			addressEndpoint.SetKind(stack.PermanentTentative)
 			fallthrough
 		case stack.PermanentTentative:
-			err = e.mu.ndp.startDuplicateAddressDetection(addr, addressEndpoint) // +checklocksforce: ForEachEndpoint calls back synchronously with e.mu held.
+			err = e.mu.ndp.startDuplicateAddressDetection(addr, addressEndpoint) //checklocks:force ForEachEndpoint calls back synchronously with e.mu held.
 			return err == nil
 		case stack.Temporary, stack.PermanentExpired:
 			return true
@@ -701,7 +702,7 @@ func (e *endpoint) Disable() {
 	e.disableLocked()
 }
 
-// +checklocks:e.mu.RWMutex
+//checklocks:guard e.mu.RWMutex
 func (e *endpoint) disableLocked() {
 	if !e.isEnabled() {
 		return
@@ -727,7 +728,7 @@ func (e *endpoint) disableLocked() {
 		switch kind := addressEndpoint.GetKind(); kind {
 		case stack.Permanent, stack.PermanentTentative:
 			if header.IsV6UnicastAddress(addrWithPrefix.Addr()) {
-				e.mu.ndp.stopDuplicateAddressDetection(addrWithPrefix.Addr(), &stack.DADAborted{}) // +checklocksforce: ForEachEndpoint calls back synchronously with e.mu held.
+				e.mu.ndp.stopDuplicateAddressDetection(addrWithPrefix.Addr(), &stack.DADAborted{}) //checklocks:force ForEachEndpoint calls back synchronously with e.mu held.
 			}
 		case stack.Temporary, stack.PermanentExpired:
 		default:
@@ -2143,7 +2144,7 @@ func (e *endpoint) AddAndAcquirePermanentAddress(addr netip.Prefix, properties s
 // addAndAcquirePermanentAddressLocked also joins the passed address's
 // solicited-node multicast group and start duplicate address detection.
 //
-// +checklocks:e.mu.RWMutex
+//checklocks:guard e.mu.RWMutex
 func (e *endpoint) addAndAcquirePermanentAddressLocked(addr netip.Prefix, properties stack.AddressProperties) (stack.AddressEndpoint, tcpip.Error) {
 	addressEndpoint, err := e.mu.addressableEndpointState.AddAndAcquireAddress(addr, properties, stack.PermanentTentative)
 	if err != nil {
@@ -2186,7 +2187,7 @@ func (e *endpoint) RemovePermanentAddress(addr netip.Addr) tcpip.Error {
 // removePermanentEndpointLocked is like removePermanentAddressLocked except
 // it works with a stack.AddressEndpoint.
 //
-// +checklocks:e.mu.RWMutex
+//checklocks:guard e.mu.RWMutex
 func (e *endpoint) removePermanentEndpointLocked(addressEndpoint stack.AddressEndpoint, allowSLAACInvalidation bool, reason stack.AddressRemovalReason, dadResult stack.DADResult) tcpip.Error {
 	addr := addressEndpoint.AddressWithPrefix()
 	// If we are removing an address generated via SLAAC, cleanup
@@ -2205,7 +2206,7 @@ func (e *endpoint) removePermanentEndpointLocked(addressEndpoint stack.AddressEn
 // removePermanentEndpointInnerLocked is like removePermanentEndpointLocked
 // except it does not cleanup SLAAC address state.
 //
-// +checklocks:e.mu.RWMutex
+//checklocks:guard e.mu.RWMutex
 func (e *endpoint) removePermanentEndpointInnerLocked(addressEndpoint stack.AddressEndpoint, reason stack.AddressRemovalReason, dadResult stack.DADResult) tcpip.Error {
 	addr := addressEndpoint.AddressWithPrefix()
 	e.mu.ndp.stopDuplicateAddressDetection(addr.Addr(), dadResult)
@@ -2226,7 +2227,7 @@ func (e *endpoint) removePermanentEndpointInnerLocked(addressEndpoint stack.Addr
 // hasPermanentAddressLocked returns true if the endpoint has a permanent
 // address equal to the passed address.
 //
-// +checklocksread:e.mu.RWMutex
+//checklocks:read e.mu.RWMutex
 func (e *endpoint) hasPermanentAddressRLocked(addr netip.Addr) bool {
 	addressEndpoint := e.getAddressRLocked(addr)
 	if addressEndpoint == nil {
@@ -2237,7 +2238,7 @@ func (e *endpoint) hasPermanentAddressRLocked(addr netip.Addr) bool {
 
 // getAddressRLocked returns the endpoint for the passed address.
 //
-// +checklocksread:e.mu.RWMutex
+//checklocks:read e.mu.RWMutex
 func (e *endpoint) getAddressRLocked(localAddr netip.Addr) stack.AddressEndpoint {
 	return e.mu.addressableEndpointState.GetAddress(localAddr)
 }
@@ -2273,7 +2274,7 @@ func (e *endpoint) AcquireAssignedAddress(localAddr netip.Addr, allowTemp bool, 
 // acquireAddressOrCreateTempLocked is like AcquireAssignedAddress but with
 // locking requirements.
 //
-// +checklocksread:e.mu.RWMutex
+//checklocks:read e.mu.RWMutex
 func (e *endpoint) acquireAddressOrCreateTempLocked(localAddr netip.Addr, allowTemp bool, tempPEB stack.PrimaryEndpointBehavior, readOnly bool) stack.AddressEndpoint {
 	return e.mu.addressableEndpointState.AcquireAssignedAddress(localAddr, allowTemp, tempPEB, readOnly)
 }
@@ -2290,7 +2291,7 @@ func (e *endpoint) AcquireOutgoingPrimaryAddress(remoteAddr, srcHint netip.Addr,
 //
 // See stack.PrimaryEndpointBehavior for more details about the primary list.
 //
-// +checklocksread:e.mu.RWMutex
+//checklocks:read e.mu.RWMutex
 func (e *endpoint) getLinkLocalAddressRLocked() netip.Addr {
 	var linkLocalAddr netip.Addr
 	e.mu.addressableEndpointState.ForEachPrimaryEndpoint(func(addressEndpoint stack.AddressEndpoint) bool {
@@ -2308,7 +2309,7 @@ func (e *endpoint) getLinkLocalAddressRLocked() netip.Addr {
 // acquireOutgoingPrimaryAddressRLocked is like AcquireOutgoingPrimaryAddress
 // but with locking requirements.
 //
-// +checklocksread:e.mu.RWMutex
+//checklocks:read e.mu.RWMutex
 func (e *endpoint) acquireOutgoingPrimaryAddressRLocked(remoteAddr, srcHint netip.Addr, allowExpired bool) stack.AddressEndpoint {
 	// TODO(b/309216156): Support IPv6 hints.
 
@@ -2461,7 +2462,7 @@ func (e *endpoint) JoinGroup(addr netip.Addr) tcpip.Error {
 
 // joinGroupLocked is like JoinGroup but with locking requirements.
 //
-// +checklocks:e.mu.RWMutex
+//checklocks:guard e.mu.RWMutex
 func (e *endpoint) joinGroupLocked(addr netip.Addr) tcpip.Error {
 	if !header.IsV6MulticastAddress(addr) {
 		return &tcpip.ErrBadAddress{}
@@ -2480,7 +2481,7 @@ func (e *endpoint) LeaveGroup(addr netip.Addr) tcpip.Error {
 
 // leaveGroupLocked is like LeaveGroup but with locking requirements.
 //
-// +checklocks:e.mu.RWMutex
+//checklocks:guard e.mu.RWMutex
 func (e *endpoint) leaveGroupLocked(addr netip.Addr) tcpip.Error {
 	return e.mu.mld.leaveGroup(addr)
 }
@@ -2509,25 +2510,25 @@ type protocolMu struct {
 	// eps is keyed by NICID to allow protocol methods to retrieve an endpoint
 	// when handling a packet, by looking at which NIC handled the packet.
 	//
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	eps map[tcpip.NICID]*endpoint `state:"nosave"`
 
 	// ICMP types for which the stack's global rate limiting must apply.
 	//
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	icmpRateLimitedTypes map[header.ICMPv6Type]struct{}
 
 	// multicastForwardingDisp is the multicast forwarding event dispatcher that
 	// an integrator can provide to receive multicast forwarding events. Note
 	// that multicast packets will only be forwarded if this is non-nil.
 	//
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	multicastForwardingDisp stack.MulticastForwardingEventDispatcher
 }
 
 // afterLoad is invoked by stateify.
 //
-// +checklocksexclude:p.RWMutex
+//checklocks:exclude p.RWMutex
 func (p *protocolMu) afterLoad(context.Context) {
 	p.Lock()
 	defer p.Unlock()

@@ -32,7 +32,7 @@ func testDeferInvalidAccess(tc *oneGuardStruct) {
 	tc.mu.Lock()
 	defer func() {
 		// N.B. Executed after tc.mu.Unlock().
-		tc.guardedField = 1 // +checklocksfail
+		tc.guardedField = 1 //checklocks:fail
 	}()
 	tc.mu.Unlock()
 }

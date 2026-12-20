@@ -23,7 +23,7 @@ func (e *Endpoint) StateFields() []string {
 
 func (e *Endpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Endpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.Endpoint)
@@ -34,7 +34,7 @@ func (e *Endpoint) StateSave(stateSinkObject state.Sink) {
 
 func (e *Endpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.Endpoint)
 	stateSourceObject.Load(1, &e.writer)

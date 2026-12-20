@@ -99,7 +99,7 @@ func (fs *filesystem) ReadInPages(ctx context.Context, fd *regularFileFD, off ui
 		pagesRead += pagesCanRead
 	}
 
-	defer fs.ReadCallback(ctx, fd.inode(), off, size, sizeRead, attributeVersion) // +checklocksforce: fd.inode() locks are held during fd operations.
+	defer fs.ReadCallback(ctx, fd.inode(), off, size, sizeRead, attributeVersion) //checklocks:force fd.inode() locks are held during fd operations.
 
 	// No bytes returned: offset >= EOF.
 	if len(outs) == 0 {
@@ -112,7 +112,7 @@ func (fs *filesystem) ReadInPages(ctx context.Context, fd *regularFileFD, off ui
 // ReadCallback updates several information after receiving a read response.
 // Due to readahead, sizeRead can be larger than size.
 //
-// +checklocks:i.attrMu
+//checklocks:guard i.attrMu
 func (fs *filesystem) ReadCallback(ctx context.Context, i *inode, off uint64, size uint32, sizeRead uint32, attributeVersion uint64) {
 	// TODO(gvisor.dev/issue/3247): support async read.
 	// If this is called by an async read, correctly process it.

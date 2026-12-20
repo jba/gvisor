@@ -34,7 +34,7 @@ func (m *Endpoint) StateFields() []string {
 
 func (m *Endpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *Endpoint) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.MappableNoHugepages)
@@ -56,7 +56,7 @@ func (m *Endpoint) StateSave(stateSinkObject state.Sink) {
 
 func (m *Endpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *Endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.MappableNoHugepages)
 	stateSourceObject.Load(1, &m.rxRingBuffer)
@@ -95,7 +95,7 @@ func (rb *ringBuffer) StateFields() []string {
 
 func (rb *ringBuffer) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rb *ringBuffer) StateSave(stateSinkObject state.Sink) {
 	rb.beforeSave()
 	stateSinkObject.SaveUint32(0, &rb.framesPerBlock)
@@ -109,7 +109,7 @@ func (rb *ringBuffer) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.Save(8, &rb.data)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (rb *ringBuffer) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &rb.framesPerBlock)
 	stateSourceObject.LoadUint32(1, &rb.frameSize)
@@ -123,7 +123,7 @@ func (rb *ringBuffer) StateLoad(ctx context.Context, stateSourceObject state.Sou
 	stateSourceObject.AfterLoadTo(rb)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (rb *ringBuffer) StateAfterLoad(ctx context.Context) {
 	rb.afterLoad(ctx)
 }

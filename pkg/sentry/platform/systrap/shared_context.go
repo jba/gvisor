@@ -353,11 +353,11 @@ type fastPathDispatcher struct {
 	mu sync.Mutex
 
 	// nr is the number of contexts in the queue.
-	// +checklocks:mu
+	//checklocks:guard mu
 	nr int
 
 	// entrants contains new contexts that haven't been added to `list` yet.
-	// +checklocks:mu
+	//checklocks:guard mu
 	entrants contextList
 }
 

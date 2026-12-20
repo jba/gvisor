@@ -20,7 +20,7 @@ func (s *MappingSet) StateFields() []string {
 
 func (s *MappingSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *MappingSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -30,12 +30,12 @@ func (s *MappingSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *MappingSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *MappingSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]MappingFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *MappingSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -62,7 +62,7 @@ func (n *Mappingnode) StateFields() []string {
 
 func (n *Mappingnode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *Mappingnode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -77,7 +77,7 @@ func (n *Mappingnode) StateSave(stateSinkObject state.Sink) {
 
 func (n *Mappingnode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *Mappingnode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -103,7 +103,7 @@ func (m *MappingFlatSegment) StateFields() []string {
 
 func (m *MappingFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *MappingFlatSegment) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.SaveUint64(0, &m.Start)
@@ -113,7 +113,7 @@ func (m *MappingFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (m *MappingFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *MappingFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &m.Start)
 	stateSourceObject.LoadUint64(1, &m.End)

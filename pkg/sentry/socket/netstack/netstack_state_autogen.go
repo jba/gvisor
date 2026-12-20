@@ -35,7 +35,7 @@ func (s *sock) StateFields() []string {
 
 func (s *sock) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *sock) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.vfsfd)
@@ -57,7 +57,7 @@ func (s *sock) StateSave(stateSinkObject state.Sink) {
 
 func (s *sock) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *sock) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.vfsfd)
 	stateSourceObject.Load(1, &s.FileDescriptionDefaultImpl)
@@ -91,7 +91,7 @@ func (s *Stack) StateFields() []string {
 
 func (s *Stack) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Stack) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	StackValue := s.saveStack()
@@ -104,7 +104,7 @@ func (s *Stack) StateSave(stateSinkObject state.Sink) {
 
 func (s *Stack) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Stack) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(1, &s.eventSubscriber)
 	stateSourceObject.LoadUint64(2, &s.id)
@@ -112,7 +112,7 @@ func (s *Stack) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (**stack.Stack)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Stack) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:

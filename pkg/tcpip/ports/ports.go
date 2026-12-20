@@ -218,15 +218,15 @@ type PortManager struct {
 	// helper receivers have no reference to this PortManager, so checklocks
 	// cannot express those helpers' owner-lock precondition.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	allocatedPorts map[portDescriptor]addrToDevice
 
 	ephemeralMu sync.RWMutex `state:"nosave"`
 
-	// +checklocks:ephemeralMu
+	//checklocks:guard ephemeralMu
 	firstEphemeral uint16
 
-	// +checklocks:ephemeralMu
+	//checklocks:guard ephemeralMu
 	numEphemeral uint16
 }
 
@@ -252,7 +252,7 @@ type PortTester func(port uint16) (good bool, err tcpip.Error)
 // testPort is called synchronously without ephemeralMu held. Locks held by
 // the caller remain held during the callback.
 //
-// +checklocksexclude:pm.ephemeralMu
+//checklocks:exclude pm.ephemeralMu
 func (pm *PortManager) PickEphemeralPort(rng rand.RNG, testPort PortTester) (port uint16, err tcpip.Error) {
 	pm.ephemeralMu.RLock()
 	firstEphemeral := pm.firstEphemeral
@@ -295,8 +295,8 @@ func pickEphemeralPort(offset uint32, first, count uint16, testPort PortTester) 
 // testPort is called synchronously with pm.mu held and must not call methods
 // that acquire the same pm.mu.
 //
-// +checklocksexclude:pm.mu
-// +checklocksexclude:pm.ephemeralMu
+//checklocks:exclude pm.mu
+//checklocks:exclude pm.ephemeralMu
 func (pm *PortManager) ReservePort(rng rand.RNG, res Reservation, testPort PortTester) (reservedPort uint16, err tcpip.Error) {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
@@ -326,17 +326,17 @@ func (pm *PortManager) ReservePort(rng rand.RNG, res Reservation, testPort PortT
 	// analyzes passed callbacks without the caller's lock state.
 	return pm.PickEphemeralPort(rng, func(p uint16) (bool, tcpip.Error) {
 		res.Local = netip.AddrPortFrom(res.Local.Addr(), p)
-		if !pm.reserveSpecificPortLocked(res, false /* portSpecified */) { // +checklocksignore
+		if !pm.reserveSpecificPortLocked(res, false /* portSpecified */) { //checklocks:ignore
 			return false, nil
 		}
 		if testPort != nil {
 			ok, err := testPort(p)
 			if err != nil {
-				pm.releasePortLocked(res) // +checklocksignore
+				pm.releasePortLocked(res) //checklocks:ignore
 				return false, err
 			}
 			if !ok {
-				pm.releasePortLocked(res) // +checklocksignore
+				pm.releasePortLocked(res) //checklocks:ignore
 				return false, nil
 			}
 		}
@@ -347,7 +347,7 @@ func (pm *PortManager) ReservePort(rng rand.RNG, res Reservation, testPort PortT
 // reserveSpecificPortLocked tries to reserve the given port on all given
 // protocols.
 //
-// +checklocks:pm.mu
+//checklocks:guard pm.mu
 func (pm *PortManager) reserveSpecificPortLocked(res Reservation, portSpecified bool) bool {
 	// Make sure the port is available.
 	for _, network := range res.Networks {
@@ -389,7 +389,7 @@ func (pm *PortManager) reserveSpecificPortLocked(res Reservation, portSpecified 
 
 // ReserveTuple adds a port reservation for the tuple on all given protocol.
 //
-// +checklocksexclude:pm.mu
+//checklocks:exclude pm.mu
 func (pm *PortManager) ReserveTuple(res Reservation) bool {
 	flagBits := res.Flags.Bits()
 	dst := res.Dest
@@ -443,7 +443,7 @@ func (pm *PortManager) ReserveTuple(res Reservation) bool {
 // ReleasePort releases the reservation on a port/IP combination so that it can
 // be reserved by other endpoints.
 //
-// +checklocksexclude:pm.mu
+//checklocks:exclude pm.mu
 func (pm *PortManager) ReleasePort(res Reservation) {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
@@ -453,7 +453,7 @@ func (pm *PortManager) ReleasePort(res Reservation) {
 
 // releasePortLocked releases a reservation without dropping the caller's lock.
 //
-// +checklocks:pm.mu
+//checklocks:guard pm.mu
 func (pm *PortManager) releasePortLocked(res Reservation) {
 	dst := res.Dest
 	for _, network := range res.Networks {
@@ -498,7 +498,7 @@ func (pm *PortManager) releasePortLocked(res Reservation) {
 // PortRange returns the UDP and TCP inclusive range of ephemeral ports used in
 // both IPv4 and IPv6.
 //
-// +checklocksexclude:pm.ephemeralMu
+//checklocks:exclude pm.ephemeralMu
 func (pm *PortManager) PortRange() (uint16, uint16) {
 	pm.ephemeralMu.RLock()
 	defer pm.ephemeralMu.RUnlock()
@@ -508,7 +508,7 @@ func (pm *PortManager) PortRange() (uint16, uint16) {
 // SetPortRange sets the UDP and TCP IPv4 and IPv6 ephemeral port range
 // (inclusive).
 //
-// +checklocksexclude:pm.ephemeralMu
+//checklocks:exclude pm.ephemeralMu
 func (pm *PortManager) SetPortRange(start uint16, end uint16) tcpip.Error {
 	if start > end {
 		return &tcpip.ErrInvalidPortRange{}

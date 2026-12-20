@@ -25,7 +25,7 @@ import (
 // The generated StateSave caller exempts this call: serialization supplies
 // quiescence instead of an actual held mutex.
 //
-// +checklocks:efd.mu
+//checklocks:guard efd.mu
 func (efd *EventFileDescription) beforeSave() {
 	if efd.hostfd < 0 {
 		return
@@ -44,13 +44,13 @@ func (efd *EventFileDescription) beforeSave() {
 // afterLoad runs before the restored graph is used, while fdnotifier remains
 // paused. checklocks does not model this framework-owned initialization phase.
 //
-// +checklocksexclude:efd.mu
-// +checklocksexclude:efd.queue.mu
+//checklocks:exclude efd.mu
+//checklocks:exclude efd.queue.mu
 func (efd *EventFileDescription) afterLoad(ctx context.Context) {
-	if efd.hostfd < 0 { // +checklocksignore
+	if efd.hostfd < 0 { //checklocks:ignore
 		return
 	}
-	efd.hostfd = -1 // +checklocksignore
+	efd.hostfd = -1 //checklocks:ignore
 	hostfd, err := efd.HostFD()
 	if err != nil {
 		log.Warningf("Failed to create host fd for eventfd: %v", err)

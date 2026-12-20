@@ -36,12 +36,12 @@ type protocolIDs struct {
 // +stateify savable
 type transportEndpoints struct {
 	mu transportEndpointsRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	endpoints map[TransportEndpointID]*endpointsByNIC
 	// rawEndpoints contains endpoints for raw sockets, which receive all
 	// traffic of a given protocol regardless of port.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	rawEndpoints []RawTransportEndpoint
 }
 
@@ -74,7 +74,7 @@ func (eps *transportEndpoints) transportEndpoints() []TransportEndpoint {
 // descending order of match quality. If a call to yield returns false,
 // iterEndpointsLocked stops iteration and returns immediately.
 //
-// +checklocksread:eps.mu
+//checklocks:read eps.mu
 func (eps *transportEndpoints) iterEndpointsLocked(id TransportEndpointID, yield func(*endpointsByNIC) bool) {
 	// Try to find a match with the id as provided.
 	if ep, ok := eps.endpoints[id]; ok {
@@ -114,7 +114,7 @@ func (eps *transportEndpoints) iterEndpointsLocked(id TransportEndpointID, yield
 // findAllEndpointsLocked returns all endpointsByNIC in eps that match id, in
 // descending order of match quality.
 //
-// +checklocksread:eps.mu
+//checklocks:read eps.mu
 func (eps *transportEndpoints) findAllEndpointsLocked(id TransportEndpointID) []*endpointsByNIC {
 	var matchedEPs []*endpointsByNIC
 	eps.iterEndpointsLocked(id, func(ep *endpointsByNIC) bool {
@@ -126,7 +126,7 @@ func (eps *transportEndpoints) findAllEndpointsLocked(id TransportEndpointID) []
 
 // findEndpointLocked returns the endpoint that most closely matches the given id.
 //
-// +checklocksread:eps.mu
+//checklocks:read eps.mu
 func (eps *transportEndpoints) findEndpointLocked(id TransportEndpointID) *endpointsByNIC {
 	var matchedEP *endpointsByNIC
 	eps.iterEndpointsLocked(id, func(ep *endpointsByNIC) bool {
@@ -142,7 +142,7 @@ type endpointsByNIC struct {
 	seed uint32
 
 	mu endpointsByNICRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	endpoints map[tcpip.NICID]*multiPortEndpoint
 }
 
@@ -355,7 +355,7 @@ type multiPortEndpoint struct {
 	// endpoints stores the transport endpoints in the order in which they
 	// were bound. This is required for UDP SO_REUSEADDR.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	endpoints []TransportEndpoint
 }
 

@@ -90,40 +90,40 @@ type inode struct {
 	// attrMu protects the attributes of this inode.
 	attrMu sync.Mutex `state:"nosave"`
 
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	ino atomicbitops.Uint64 // Stat data, not accessed for path walking.
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	uid atomicbitops.Uint32 // auth.KUID, but stored as raw uint32 for sync/atomic.
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	gid atomicbitops.Uint32 // auth.KGID, but...
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	mode atomicbitops.Uint32 // File type and mode.
 
 	// Timestamps in nanoseconds from the unix epoch.
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	atime atomicbitops.Int64
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	mtime atomicbitops.Int64
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	ctime atomicbitops.Int64
 
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	size atomicbitops.Uint64
 
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	blocks atomicbitops.Uint64
 
 	// nlink counts the number of hard links to this inode. It's updated and
 	// accessed used atomic operations but not protected by attrMu.
 	nlink atomicbitops.Uint32
 
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	blockSize atomicbitops.Uint32 // 0 if unknown.
 
 	// rdev is the device number of a device file, as encoded by
 	// linux.MakeDeviceID.
 	//
-	// +checklocks:attrMu
+	//checklocks:guard attrMu
 	rdev atomicbitops.Uint32
 }
 
@@ -145,7 +145,7 @@ func (i *inode) GID() auth.KGID {
 	return auth.KGID(i.gid.Load())
 }
 
-// +checklocks:i.attrMu
+//checklocks:guard i.attrMu
 func (i *inode) filemode() linux.FileMode {
 	return linux.FileMode(i.mode.Load())
 }
@@ -162,7 +162,7 @@ func (i *inode) LandlockFileType() linux.FileMode {
 
 // touchCMTime updates the ctime and mtime attributes to be the current time.
 //
-// +checklocks:i.attrMu
+//checklocks:guard i.attrMu
 func (i *inode) touchCMtime() {
 	now := i.fs.clock.Now().Nanoseconds()
 	i.mtime.Store(now)
@@ -171,13 +171,14 @@ func (i *inode) touchCMtime() {
 
 // touchAtime updates the atime attribute to be the current time.
 //
-// +checklocks:i.attrMu
+//checklocks:guard i.attrMu
 func (i *inode) touchAtime() {
 	i.atime.Store(i.fs.clock.Now().Nanoseconds())
 }
 
 // Precondition: isValidType(mode) == true.
-// +checklocks:i.attrMu
+//
+//checklocks:guard i.attrMu
 func (i *inode) init(creds *auth.Credentials, devMajor, devMinor uint32, nodeid uint64, mode linux.FileMode, nlink uint32) {
 	i.nodeID = nodeid
 	i.landlock = i.fs.landlock.Slot(landlockKey{nodeID: nodeid, generation: i.generation})
@@ -231,7 +232,7 @@ func umaskFromContext(ctx context.Context) uint32 {
 	return umask
 }
 
-// +checklocks:i.attrMu
+//checklocks:guard i.attrMu
 func (i *inode) updateEntryTime(entrySec, entryNSec int64) {
 	entryTime := ktime.FromTimespec(linux.Timespec{Sec: entrySec, Nsec: entryNSec})
 	SeqAtomicStoreTime(&i.entryTimeSeq, &i.entryTime, i.fs.clock.Now().AddTime(entryTime))
@@ -306,7 +307,7 @@ func (i *inode) newEntry(ctx context.Context, name string, fileType linux.FileMo
 
 // getFUSEAttr returns a linux.FUSEAttr of this inode stored in local cache.
 //
-// +checklocks:i.attrMu
+//checklocks:guard i.attrMu
 func (i *inode) getFUSEAttr() linux.FUSEAttr {
 	ns := time.Second.Nanoseconds()
 	return linux.FUSEAttr{
@@ -382,7 +383,7 @@ func statFromFUSEAttr(attr linux.FUSEAttr, mask, devMinor uint32) linux.Statx {
 // getAttr gets the attribute of this inode by issuing a FUSE_GETATTR request.
 // It updates the corresponding attributes if necessary.
 //
-// +checklocks:i.attrMu
+//checklocks:guard i.attrMu
 func (i *inode) getAttr(ctx context.Context, creds *auth.Credentials, fs *vfs.Filesystem, opts vfs.StatOptions, flags uint32, fh uint64) (linux.FUSEAttr, error) {
 	in := linux.FUSEGetAttrIn{
 		GetAttrFlags: flags,
@@ -409,7 +410,7 @@ func (i *inode) getAttr(ctx context.Context, creds *auth.Credentials, fs *vfs.Fi
 // by calling getAttr with a pre-specified mask.
 // Used by read, write, lseek.
 //
-// +checklocks:i.attrMu
+//checklocks:guard i.attrMu
 func (i *inode) reviseAttr(ctx context.Context, flags uint32, fh uint64) error {
 	// Never need atime for internal purposes.
 	_, err := i.getAttr(ctx, auth.CredentialsFromContext(ctx), i.fs.VFSFilesystem(), vfs.StatOptions{
@@ -444,7 +445,7 @@ type fhOptions struct {
 	fh    uint64
 }
 
-// +checklocks:i.attrMu
+//checklocks:guard i.attrMu
 func (i *inode) setAttr(ctx context.Context, fs *vfs.Filesystem, creds *auth.Credentials, opts vfs.SetStatOptions, fhOpts fhOptions) error {
 	// We should retain the original file type when assigning a new mode.
 	fattrMask := fattrMaskFromStats(opts.Stat.Mask)
@@ -479,7 +480,7 @@ func (i *inode) setAttr(ctx context.Context, fs *vfs.Filesystem, creds *auth.Cre
 	return nil
 }
 
-// +checklocks:i.attrMu
+//checklocks:guard i.attrMu
 func (i *inode) updateAttrs(attr linux.FUSEAttr, validSec, validNSec int64) {
 	i.fs.conn.mu.Lock()
 	i.attrVersion.Store(i.fs.conn.attributeVersion.Add(1))

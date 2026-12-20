@@ -28,41 +28,47 @@ type processorlockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *processorMutex) Lock() {
 	locking.AddGLock(processorprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *processorMutex) NestedLock(i processorlockNameIndex) {
 	locking.AddGLock(processorprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *processorMutex) Unlock() {
 	locking.DelGLock(processorprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *processorMutex) NestedUnlock(i processorlockNameIndex) {
 	locking.DelGLock(processorprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *processorMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *processorMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

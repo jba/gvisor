@@ -160,7 +160,7 @@ var (
 	// allMetrics' registration and metric maps are immutable; metric values
 	// and stage timing state continue to change.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	initialized atomicbitops.Bool
 
 	// allMetrics are the registered metrics.
@@ -1257,12 +1257,12 @@ type metricSet struct {
 	// is copied under mu; existing elements are immutable, so the copied prefix
 	// can be read after releasing mu.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	finished []stageTiming
 
 	// The current stage in progress.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	currentStage stageTiming
 }
 
@@ -1277,7 +1277,7 @@ func makeMetricSet() *metricSet {
 
 // Values returns a snapshot of all values in m.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *metricSet) Values() metricValues {
 	m.mu.Lock()
 	stages := m.finished[:]
@@ -1388,7 +1388,7 @@ var (
 
 	// metricsAtLastEmit contains the state of the metrics at the last emit event.
 	//
-	// +checklocks:emitMu
+	//checklocks:guard emitMu
 	metricsAtLastEmit metricValues
 )
 
@@ -1703,7 +1703,7 @@ func StartStage(stage InitStage) func() {
 // endStage marks m.currentStage as ended, adding it to the list of
 // finished stages.
 //
-// +checklocks:m.mu
+//checklocks:guard m.mu
 func (m *metricSet) endStage(when time.Time) {
 	m.currentStage.ended = when
 	m.finished = append(m.finished, m.currentStage)

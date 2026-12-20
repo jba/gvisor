@@ -26,75 +26,86 @@ type transportEndpointslockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) Lock() {
 	locking.AddGLock(transportEndpointsprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) NestedLock(i transportEndpointslockNameIndex) {
 	locking.AddGLock(transportEndpointsprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) Unlock() {
 	m.mu.Unlock()
 	locking.DelGLock(transportEndpointsprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) NestedUnlock(i transportEndpointslockNameIndex) {
 	m.mu.Unlock()
 	locking.DelGLock(transportEndpointsprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLock locks m for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) RLock() {
 	locking.AddGLock(transportEndpointsprefixIndex, -1) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // NestedRLock locks m for reading knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) NestedRLock(i transportEndpointslockNameIndex) {
 	locking.AddGLock(transportEndpointsprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // RUnlock undoes a single RLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) RUnlock() {
 	m.mu.RUnlock()
 	locking.DelGLock(transportEndpointsprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedRUnlock undoes a single NestedRLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) NestedRUnlock(i transportEndpointslockNameIndex) {
 	m.mu.RUnlock()
 	locking.DelGLock(transportEndpointsprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLockBypass locks m for reading without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) RLockBypass() {
 	m.mu.RLock()
 }
 
 // RUnlockBypass undoes a single RLockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) RUnlockBypass() {
 	m.mu.RUnlock()
 }
 
 // DowngradeLock atomically unlocks rw for writing and locks it for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *transportEndpointsRWMutex) DowngradeLock() {
 	m.mu.DowngradeLock()
 }

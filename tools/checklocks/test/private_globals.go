@@ -21,37 +21,37 @@ import (
 )
 
 func testPrivateGlobal(v *crosspkg.PrivateState) {
-	crosspkg.RequirePrivateField() // +checklocksfail=must hold privateFieldMu
-	crosspkg.PrivateValue = 1      // +checklocksfail=invalid field access
+	crosspkg.RequirePrivateField() //checklocks:fail must hold privateFieldMu
+	crosspkg.PrivateValue = 1      //checklocks:fail invalid field access
 	crosspkg.ExcludePrivateField()
 	crosspkg.LockPrivateField()
 	crosspkg.RequirePrivateField()
 	crosspkg.PrivateValue = 1
-	crosspkg.ExcludePrivateField() // +checklocksfail=must not hold privateFieldMu
+	crosspkg.ExcludePrivateField() //checklocks:fail must not hold privateFieldMu
 	crosspkg.UnlockPrivateField()
-	crosspkg.RequirePrivateField() // +checklocksfail=must hold privateFieldMu
+	crosspkg.RequirePrivateField() //checklocks:fail must hold privateFieldMu
 	crosspkg.ExcludePrivateField()
 
-	crosspkg.RequirePrivateStruct() // +checklocksfail=must hold privateFieldStruct.mu
-	v.Value = 1                     // +checklocksfail=invalid field access
+	crosspkg.RequirePrivateStruct() //checklocks:fail must hold privateFieldStruct.mu
+	v.Value = 1                     //checklocks:fail invalid field access
 	crosspkg.ExcludePrivateStruct()
 	crosspkg.LockPrivateStruct()
 	crosspkg.RequirePrivateStruct()
 	v.Value = 1
-	crosspkg.ExcludePrivateStruct() // +checklocksfail=must not hold privateFieldStruct.mu
+	crosspkg.ExcludePrivateStruct() //checklocks:fail must not hold privateFieldStruct.mu
 	crosspkg.UnlockPrivateStruct()
-	crosspkg.RequirePrivateStruct() // +checklocksfail=must hold privateFieldStruct.mu
+	crosspkg.RequirePrivateStruct() //checklocks:fail must hold privateFieldStruct.mu
 	crosspkg.ExcludePrivateStruct()
 }
 
 func testPrivateGlobalNamesArePackageQualified() {
 	privateFieldMu.Lock()
-	crosspkg.RequirePrivateField() // +checklocksfail=must hold privateFieldMu
+	crosspkg.RequirePrivateField() //checklocks:fail must hold privateFieldMu
 	crosspkg.ExcludePrivateField()
 	privateFieldMu.Unlock()
 
 	privateFieldStruct.mu.Lock()
-	crosspkg.RequirePrivateStruct() // +checklocksfail=must hold privateFieldStruct.mu
+	crosspkg.RequirePrivateStruct() //checklocks:fail must hold privateFieldStruct.mu
 	crosspkg.ExcludePrivateStruct()
 	privateFieldStruct.mu.Unlock()
 }

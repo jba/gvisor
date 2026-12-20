@@ -34,7 +34,7 @@ type InjectableEndpoint struct {
 	routes map[netip.Addr]stack.InjectableLinkEndpoint
 
 	mu endpointRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	dispatcher stack.NetworkDispatcher
 }
 

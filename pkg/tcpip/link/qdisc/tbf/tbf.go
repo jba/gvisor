@@ -59,7 +59,7 @@ type discipline struct {
 	closeWaker     sleep.Waker `state:"nosave"`
 
 	mu queueMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	queue qdisc.PacketBufferCircularList
 
 	// Dispatcher state: mutated only inside dispatchLoop and
@@ -151,7 +151,7 @@ func (d *discipline) dispatchLoop() {
 // packets of backlog before dropping. Note that queueLen counts packets,
 // not bytes as in Linux's sch_tbf.c, for consistency with the fifo qdisc.
 //
-// +checklocksignore: we don't have to hold locks during initialization.
+//checklocks:ignore we don't have to hold locks during initialization.
 func New(lower stack.LinkEndpoint, clock tcpip.Clock, rate uint64, burst, queueLen uint32) (stack.QueueingDiscipline, error) {
 	if rate == 0 {
 		return nil, fmt.Errorf("qdisc=tbf requires setting qdisc-tbf-rate")

@@ -29,7 +29,7 @@ func (e *endpoint) afterLoad(ctx context.Context) {
 
 // beforeSave is invoked by stateify.
 //
-// +checklocksexclude:e.rcvMu
+//checklocks:exclude e.rcvMu
 func (e *endpoint) beforeSave() {
 	e.freeze()
 	e.stack.RegisterResumableEndpoint(e)
@@ -37,8 +37,8 @@ func (e *endpoint) beforeSave() {
 
 // Restore implements stack.RestoredEndpoint.Restore.
 //
-// +checklocksexclude:e.rcvMu
-// +checklocksexclude:e.mu
+//checklocks:exclude e.rcvMu
+//checklocks:exclude e.mu
 func (e *endpoint) Restore(s *stack.Stack) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -55,7 +55,7 @@ func (e *endpoint) Restore(s *stack.Stack) {
 
 // Resume implements stack.ResumableEndpoint.Resume.
 //
-// +checklocksexclude:e.rcvMu
+//checklocks:exclude e.rcvMu
 func (e *endpoint) Resume() {
 	e.thaw()
 }

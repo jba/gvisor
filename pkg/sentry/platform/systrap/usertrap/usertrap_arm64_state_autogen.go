@@ -21,14 +21,14 @@ func (s *State) StateFields() []string {
 
 func (s *State) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *State) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 }
 
 func (s *State) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *State) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 

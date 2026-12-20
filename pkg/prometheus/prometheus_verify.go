@@ -126,31 +126,31 @@ func (m internedStringMap) Intern(s string) string {
 var (
 	globalInternMu sync.Mutex
 
-	// +checklocks:globalInternMu
+	//checklocks:guard globalInternMu
 	verifierCount uint64
 
-	// +checklocks:globalInternMu
+	//checklocks:guard globalInternMu
 	globalInternMap = make(internedStringMap)
 )
 
 // globalIntern returns the interned version of the given string.
 // If it is not already interned in the map, this function interns it.
 //
-// +checklocksexclude:globalInternMu
+//checklocks:exclude globalInternMu
 func globalIntern(s string) string {
 	globalInternMu.Lock()
 	defer globalInternMu.Unlock()
 	return globalInternMap.Intern(s)
 }
 
-// +checklocksexclude:globalInternMu
+//checklocks:exclude globalInternMu
 func globalInternVerifierCreated() {
 	globalInternMu.Lock()
 	defer globalInternMu.Unlock()
 	verifierCount++
 }
 
-// +checklocksexclude:globalInternMu
+//checklocks:exclude globalInternMu
 func globalInternVerifierReleased() {
 	globalInternMu.Lock()
 	defer globalInternMu.Unlock()
@@ -438,19 +438,19 @@ type verifiableMetric struct {
 
 	// lastCounterValue is used for counter metrics.
 	//
-	// +checklocks:verifier.mu
+	//checklocks:guard verifier.mu
 	lastCounterValue map[string]packedNumber
 
 	// lastDistributionSnapshot is used for distribution ("histogram") metrics.
 	//
-	// +checklocks:verifier.mu
+	//checklocks:guard verifier.mu
 	lastDistributionSnapshot map[string]*distributionSnapshot
 }
 
 // newVerifiableMetric creates a new verifiableMetric that can verify the
 // values of a metric with the given metadata.
 //
-// +checklocksexclude:globalInternMu
+//checklocks:exclude globalInternMu
 func newVerifiableMetric(metadata *pb.MetricMetadata, verifier *Verifier) (*verifiableMetric, error) {
 	promName := metadata.GetPrometheusName()
 	if metadata.GetName() == "" || promName == "" {
@@ -542,7 +542,7 @@ func (v *verifiableMetric) numFieldCombinations() int {
 // `dataToFieldsSeen` is passed across calls to `verify` and other methods of `verifiableMetric`.
 // It is used to store the canonical representation of the field values seen for each *Data.
 //
-// +checklocks:v.verifier.mu
+//checklocks:guard v.verifier.mu
 func (v *verifiableMetric) verify(data *Data, metricFieldsSeen map[string]struct{}, dataToFieldsSeen map[*Data]string) error {
 	if *data.Metric != v.wantMetric {
 		return fmt.Errorf("invalid metric definition: got %+v want %+v", data.Metric, v.wantMetric)
@@ -625,7 +625,7 @@ func (v *verifiableMetric) verify(data *Data, metricFieldsSeen map[string]struct
 //
 // Precondition: verify has succeeded on the given data.
 //
-// +checklocks:v.verifier.mu
+//checklocks:guard v.verifier.mu
 func (v *verifiableMetric) verifyIncrement(data *Data, fieldValues string, packer *numberPacker) error {
 	switch v.wantMetric.Type {
 	case TypeCounter:
@@ -710,7 +710,7 @@ func (v *verifiableMetric) packerCapacityNeededForData(data *Data, fieldValues s
 // store the last snapshot's data that was not seen in the current snapshot
 // (aka not in metricFieldsSeen).
 //
-// +checklocks:v.verifier.mu
+//checklocks:guard v.verifier.mu
 func (v *verifiableMetric) packerCapacityNeededForLast(metricFieldsSeen map[string]struct{}) uint64 {
 	var capacity uint64
 	switch v.wantMetric.Type {
@@ -745,7 +745,7 @@ func (v *verifiableMetric) packerCapacityNeededForLast(metricFieldsSeen map[stri
 //   - verifyIncrement has succeeded on the given data.
 //   - packer has enough room to store all numbers.
 //
-// +checklocks:v.verifier.mu
+//checklocks:guard v.verifier.mu
 func (v *verifiableMetric) update(data *Data, fieldValues string, packer *numberPacker) {
 	switch v.wantMetric.Type {
 	case TypeCounter:
@@ -775,7 +775,7 @@ func (v *verifiableMetric) update(data *Data, fieldValues string, packer *number
 //   - All current-snapshot data has passed verifyIncrement.
 //   - newPacker has enough room for the retained numbers.
 //
-// +checklocks:v.verifier.mu
+//checklocks:guard v.verifier.mu
 func (v *verifiableMetric) repackUnseen(metricFieldsSeen map[string]struct{}, oldPacker, newPacker *numberPacker) {
 	switch v.wantMetric.Type {
 	case TypeCounter:
@@ -817,18 +817,18 @@ type Verifier struct {
 	// internMap is used to intern strings relevant to this verifier only.
 	// Globally-relevant strings should be interned in globalInternMap.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	internMap internedStringMap
 
 	// lastPacker is a reference to the numberPacker used to pack numbers in the last successful
 	// verification round.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	lastPacker *numberPacker
 
 	// lastTimestamp is the snapshot timestamp of the last successfully-verified snapshot.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	lastTimestamp time.Time
 }
 
@@ -860,7 +860,7 @@ func NewVerifier(registration *pb.MetricRegistration) (*Verifier, func(), error)
 // Verify verifies the integrity of a snapshot against the metric registration data of the Verifier.
 // It assumes that it will be called on snapshots obtained chronologically over time.
 //
-// +checklocksexclude:v.mu
+//checklocks:exclude v.mu
 func (v *Verifier) Verify(snapshot *Snapshot) error {
 	var err error
 
@@ -896,7 +896,7 @@ func (v *Verifier) Verify(snapshot *Snapshot) error {
 			metricFieldsSeen = make(map[string]struct{}, verifiableM.numFieldCombinations())
 			fieldsSeen[metricName] = metricFieldsSeen
 		}
-		if err = verifiableM.verify(data, metricFieldsSeen, dataToFieldsSeen); err != nil { // +checklocksignore
+		if err = verifiableM.verify(data, metricFieldsSeen, dataToFieldsSeen); err != nil { //checklocks:ignore
 			return fmt.Errorf("metric %q: %v", metricName, err)
 		}
 	}
@@ -907,7 +907,7 @@ func (v *Verifier) Verify(snapshot *Snapshot) error {
 
 	lastPacker := v.lastPacker
 	for _, data := range snapshot.Data {
-		if err := v.knownMetrics[data.Metric.Name].verifyIncrement(data, dataToFieldsSeen[data], lastPacker); err != nil { // +checklocksignore
+		if err := v.knownMetrics[data.Metric.Name].verifyIncrement(data, dataToFieldsSeen[data], lastPacker); err != nil { //checklocks:ignore
 			return fmt.Errorf("metric %q: %v", data.Metric.Name, err)
 		}
 	}
@@ -916,7 +916,7 @@ func (v *Verifier) Verify(snapshot *Snapshot) error {
 		neededPackerCapacity += v.knownMetrics[data.Metric.Name].packerCapacityNeededForData(data, dataToFieldsSeen[data])
 	}
 	for name, metric := range v.knownMetrics {
-		neededPackerCapacity += metric.packerCapacityNeededForLast(fieldsSeen[name]) // +checklocksignore
+		neededPackerCapacity += metric.packerCapacityNeededForLast(fieldsSeen[name]) //checklocks:ignore
 	}
 	if neededPackerCapacity > uint64(valueField) {
 		return fmt.Errorf("snapshot contains too many large numbers to fit into packer memory (%d numbers needing indirection)", neededPackerCapacity)
@@ -932,11 +932,11 @@ func (v *Verifier) Verify(snapshot *Snapshot) error {
 	for _, data := range snapshot.Data {
 		metric := v.knownMetrics[globalIntern(data.Metric.Name)]
 		fieldValues := v.internMap.Intern(dataToFieldsSeen[data])
-		metric.update(data, fieldValues, newPacker) // +checklocksignore
+		metric.update(data, fieldValues, newPacker) //checklocks:ignore
 	}
 	if uint64(len(newPacker.data)) != neededPackerCapacity {
 		for name, metric := range v.knownMetrics {
-			metric.repackUnseen(fieldsSeen[name], lastPacker, newPacker) // +checklocksignore
+			metric.repackUnseen(fieldsSeen[name], lastPacker, newPacker) //checklocks:ignore
 		}
 	}
 	if uint64(len(newPacker.data)) != neededPackerCapacity {

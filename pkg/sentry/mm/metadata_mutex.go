@@ -28,41 +28,47 @@ type metadatalockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *metadataMutex) Lock() {
 	locking.AddGLock(metadataprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *metadataMutex) NestedLock(i metadatalockNameIndex) {
 	locking.AddGLock(metadataprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *metadataMutex) Unlock() {
 	locking.DelGLock(metadataprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *metadataMutex) NestedUnlock(i metadatalockNameIndex) {
 	locking.DelGLock(metadataprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *metadataMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *metadataMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

@@ -20,7 +20,7 @@ func (n *NotificationHandle) StateFields() []string {
 
 func (n *NotificationHandle) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *NotificationHandle) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.Save(0, &n.n)
@@ -28,7 +28,7 @@ func (n *NotificationHandle) StateSave(stateSinkObject state.Sink) {
 
 func (n *NotificationHandle) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *NotificationHandle) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &n.n)
 }
@@ -46,7 +46,7 @@ func (s *savedQueue) StateFields() []string {
 
 func (s *savedQueue) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *savedQueue) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.packets)
@@ -55,7 +55,7 @@ func (s *savedQueue) StateSave(stateSinkObject state.Sink) {
 
 func (s *savedQueue) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *savedQueue) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.packets)
 	stateSourceObject.LoadInt(1, &s.capacity)
@@ -75,7 +75,7 @@ func (q *queue) StateFields() []string {
 
 func (q *queue) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (q *queue) StateSave(stateSinkObject state.Sink) {
 	q.beforeSave()
 	cValue := q.saveC()
@@ -85,7 +85,7 @@ func (q *queue) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.SaveValue(0, cValue)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (q *queue) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(1, &q.notify)
 	stateSourceObject.LoadBool(2, &q.closed)
@@ -93,7 +93,7 @@ func (q *queue) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.AfterLoadTo(q)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (q *queue) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -101,7 +101,7 @@ func (q *queue) StateLoadValue(ctx context.Context, stateSlot int, stateValue an
 	}
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (q *queue) StateAfterLoad(ctx context.Context) {
 	q.afterLoad(ctx)
 }
@@ -123,7 +123,7 @@ func (e *Endpoint) StateFields() []string {
 
 func (e *Endpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Endpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.LinkEPCapabilities)
@@ -136,7 +136,7 @@ func (e *Endpoint) StateSave(stateSinkObject state.Sink) {
 
 func (e *Endpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.LinkEPCapabilities)
 	stateSourceObject.Load(1, &e.SupportedGSOKind)

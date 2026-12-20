@@ -214,12 +214,12 @@ type composeNode struct {
 
 	// If parent is non-nil, it is the branch that obj will be composed into.
 	//
-	// +checklocks:readyMu
+	//checklocks:guard readyMu
 	parent *composeBranch
 
 	// If ready is true, obj has been created.
 	//
-	// +checklocks:readyMu
+	//checklocks:guard readyMu
 	ready bool
 
 	// impl is the containing composeLeaf or composeBranch. impl is immutable.

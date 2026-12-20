@@ -214,7 +214,7 @@ type cloneEntry struct {
 	parentMount *Mount
 }
 
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) updateRootAndCWD(ctx context.Context, root *VirtualDentry, cwd *VirtualDentry, src *Mount, dst *Mount) {
 	if root.mount == src {
 		vfs.delayDecRef(root.mount)
@@ -256,7 +256,7 @@ func (vfs *VirtualFilesystem) CloneMountNamespace(
 	}
 	newRoot, err := vfs.cloneMountTree(ctx, ns.root, ns.root.root, cloneType,
 		func(ctx context.Context, src, dst *Mount) {
-			vfs.updateRootAndCWD(ctx, root, cwd, src, dst) // +checklocksforce: vfs.mountMu is locked.
+			vfs.updateRootAndCWD(ctx, root, cwd, src, dst) //checklocks:force vfs.mountMu is locked.
 		})
 	if err != nil {
 		newns.DecRef(ctx)

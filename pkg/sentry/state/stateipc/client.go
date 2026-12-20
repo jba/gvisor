@@ -37,7 +37,7 @@ type AsyncFileClient struct {
 
 	// files contains the endpoints to shut down if the server disconnects.
 	//
-	// +checklocks:filesMu
+	//checklocks:guard filesMu
 	files map[*asyncReadWriter]struct{}
 
 	uc           *urpc.Client

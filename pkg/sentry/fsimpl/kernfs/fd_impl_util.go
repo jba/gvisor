@@ -75,7 +75,7 @@ type GenericDirectoryFD struct {
 
 	// off is the current directory offset.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	off int64
 }
 
@@ -157,8 +157,8 @@ func (fd *GenericDirectoryFD) inode() Inode {
 // walk. They must not seek or iterate this FD, or mutate or iterate its children.
 // checklocks does not propagate these lock states through cb.Handle.
 //
-// +checklocksexclude:fd.mu
-// +checklocksexclude:fd.children.mu
+//checklocks:exclude fd.mu
+//checklocks:exclude fd.children.mu
 func (fd *GenericDirectoryFD) IterDirents(ctx context.Context, cb vfs.IterDirentsCallback) error {
 	fd.mu.Lock()
 	defer fd.mu.Unlock()
@@ -232,8 +232,8 @@ func (fd *GenericDirectoryFD) IterDirents(ctx context.Context, cb vfs.IterDirent
 
 // Seek implements vfs.FileDescriptionImpl.Seek.
 //
-// +checklocksexclude:fd.mu
-// +checklocksexclude:fd.children.mu
+//checklocks:exclude fd.mu
+//checklocks:exclude fd.children.mu
 func (fd *GenericDirectoryFD) Seek(ctx context.Context, offset int64, whence int32) (int64, error) {
 	fd.mu.Lock()
 	defer fd.mu.Unlock()

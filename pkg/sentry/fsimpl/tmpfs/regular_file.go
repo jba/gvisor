@@ -114,8 +114,8 @@ type regularFile struct {
 	// pages is the number of pages allocated in data. It must be equal to the
 	// number of pages reported by data.Span().
 	//
-	// +checkatomic
-	// +checklocks:dataMu
+	//checklocks:atomic
+	//checklocks:guard dataMu
 	pages atomicbitops.Uint64
 }
 
@@ -715,14 +715,14 @@ func (fd *regularFileFD) Seek(ctx context.Context, offset int64, whence int32) (
 	return offset, nil
 }
 
-// +checklocks:rf.dataMu
+//checklocks:guard rf.dataMu
 func (rf *regularFile) addPagesLocked(n uint64) {
 	if n > 0 {
 		rf.pages.Store(rf.pages.RacyLoad() + n)
 	}
 }
 
-// +checklocks:rf.dataMu
+//checklocks:guard rf.dataMu
 func (rf *regularFile) subPagesLocked(n uint64) {
 	if n > 0 {
 		cur := rf.pages.RacyLoad()

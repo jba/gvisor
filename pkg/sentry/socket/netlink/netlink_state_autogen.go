@@ -35,7 +35,7 @@ func (s *Socket) StateFields() []string {
 
 func (s *Socket) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Socket) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.vfsfd)
@@ -58,7 +58,7 @@ func (s *Socket) StateSave(stateSinkObject state.Sink) {
 
 func (s *Socket) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Socket) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.vfsfd)
 	stateSourceObject.Load(1, &s.FileDescriptionDefaultImpl)
@@ -88,14 +88,14 @@ func (k *kernelSCM) StateFields() []string {
 
 func (k *kernelSCM) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (k *kernelSCM) StateSave(stateSinkObject state.Sink) {
 	k.beforeSave()
 }
 
 func (k *kernelSCM) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (k *kernelSCM) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 

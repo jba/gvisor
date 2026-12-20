@@ -47,8 +47,8 @@ func (d *dentry) isDir() bool {
 //   - child must be a newly-created dentry that has never had a parent.
 //   - d.children[name] must be unset or nil (a "negative child")
 //
-// +checklocksread:d.opMu
-// +checklocks:d.childrenMu
+//checklocks:read d.opMu
+//checklocks:guard d.childrenMu
 func (d *dentry) cacheNewChildLocked(child *dentry, name string) {
 	d.IncRef() // reference held by child on its parent
 	genericSetParentAndName(d.inode.fs, child, d, name)
@@ -71,7 +71,7 @@ func (d *dentry) cacheNewChildLocked(child *dentry, name string) {
 //   - d.isDir().
 //   - name is not already a negative entry.
 //
-// +checklocks:d.childrenMu
+//checklocks:guard d.childrenMu
 func (d *dentry) cacheNegativeLookupLocked(name string) {
 	// Don't cache negative lookups if InteropModeShared is in effect (since
 	// this makes remote lookup unavoidable), or if d.inode.isSynthetic() (in which
@@ -165,7 +165,7 @@ func (fs *filesystem) newSyntheticDentry(opts *createSyntheticOpts) *dentry {
 // Preconditions:
 //   - d.childrenMu must be locked.
 //
-// +checklocks:d.childrenMu
+//checklocks:guard d.childrenMu
 func (d *dentry) clearDirentsLocked() {
 	d.dirents = nil
 	d.childrenSet = nil

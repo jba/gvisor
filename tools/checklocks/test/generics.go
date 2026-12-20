@@ -24,7 +24,7 @@ var genericGlobalMu sync.Mutex
 
 type genericValueStruct[T any] struct {
 	mu sync.Mutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	value T
 }
 
@@ -35,10 +35,10 @@ func (g *genericValueStruct[T]) set(v T) {
 }
 
 func (g *genericValueStruct[T]) setUnlocked(v T) {
-	g.value = v // +checklocksfail
+	g.value = v //checklocks:fail
 }
 
-// +checklocks:g.mu
+//checklocks:guard g.mu
 func (g *genericValueStruct[T]) setLocked(v T) {
 	g.value = v
 }
@@ -47,7 +47,7 @@ func (g *genericValueStruct[T]) setLocked(v T) {
 // See https://github.com/gvisor/gvisor/issues/10372 and #11671.
 type genericMapStruct[K comparable] struct {
 	mu sync.Mutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	m map[K]struct{}
 }
 
@@ -59,16 +59,16 @@ func (g *genericMapStruct[K]) add(k K) {
 
 // genericUnlockedWrite should fail: writing without holding the guard.
 func genericUnlockedWrite[K comparable](g *genericMapStruct[K], k K) {
-	g.m[k] = struct{}{} // +checklocksfail
+	g.m[k] = struct{}{} //checklocks:fail
 }
 
-// +checklocks:genericGlobalMu
+//checklocks:guard genericGlobalMu
 func genericNeedsGlobalLock[T any](v T) {
 	_ = v
 }
 
 func genericCallsWithoutLock[T any](v T) {
-	genericNeedsGlobalLock(v) // +checklocksfail
+	genericNeedsGlobalLock(v) //checklocks:fail
 }
 
 func genericCallsWithLock[T any](v T) {
@@ -87,5 +87,5 @@ func crossPkgGenericValid[T any](g *crosspkg.GenericGuard[T], v T) {
 
 // crossPkgGenericInvalidWrite should fail: writing without holding the guard.
 func crossPkgGenericInvalidWrite[T any](g *crosspkg.GenericGuard[T], v T) {
-	g.Value = v // +checklocksfail
+	g.Value = v //checklocks:fail
 }

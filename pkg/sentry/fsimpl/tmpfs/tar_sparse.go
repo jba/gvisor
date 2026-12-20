@@ -55,7 +55,7 @@ func (e sparseExtent) end() uint64 {
 	return e.offset + e.length
 }
 
-// +checklocks:rf.inode.mu
+//checklocks:guard rf.inode.mu
 func (cb *tarDefaultWriterCallbacks) tryWriteSparseRegularFile(ctx context.Context, rf *regularFile, hdr *tar.Header, tw *tar.Writer, dst io.Writer) (bool, error) {
 	if hdr.Mode < 0 || hdr.Mode >= tarOctalFieldLimit {
 		return false, nil
@@ -150,7 +150,7 @@ func (cb *tarDefaultWriterCallbacks) tryWriteSparseRegularFile(ctx context.Conte
 // collectSparseExtents returns coalesced non-hole byte ranges of rf and whether
 // rf has at least one page worth of unallocated holes.
 //
-// +checklocks:rf.inode.mu
+//checklocks:guard rf.inode.mu
 func collectSparseExtents(rf *regularFile) (uint64, []sparseExtent, uint64, bool) {
 	size := rf.size.RacyLoad()
 	if size < uint64(hostarch.PageSize) || size > math.MaxInt64 {

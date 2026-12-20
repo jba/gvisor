@@ -56,7 +56,7 @@ type pciDeviceFD struct {
 	// save/restore, so this is unnecessary, and we can use
 	// memmap.MappableNoTrackMappings instead.
 	mapsMu sync.Mutex `state:"nosave"`
-	// +checklocks:mapsMu
+	//checklocks:guard mapsMu
 	mappings   memmap.MappingSet
 	memmapFile fsutil.MmapPreciseFile
 	tpuproxy   *tpuproxy

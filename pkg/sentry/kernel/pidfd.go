@@ -236,7 +236,7 @@ type pid struct {
 	notifier waiter.Queue
 }
 
-// +checklocks:t.tg.pidns.owner.mu
+//checklocks:guard t.tg.pidns.owner.mu
 func (t *Task) pidStructFromTIDLocked(tid ThreadID, isThread bool) (*pid, error) {
 	target := t.tg.pidns.tasks[tid]
 	if target == nil {
@@ -270,7 +270,7 @@ func (t *Task) pidStructFromTIDLocked(tid ThreadID, isThread bool) (*pid, error)
 // notifyPIDFDsOnDeathLocked invalidates PIDFD references to t when it is reaped
 // or gives up its old PID identity while becoming the thread group leader on exec.
 //
-// +checklocks:t.tg.pidns.owner.mu
+//checklocks:guard t.tg.pidns.owner.mu
 func (t *Task) notifyPIDFDsOnDeathLocked() {
 	if pid := t.pid; pid != nil {
 		// Stop referring to t from the pid struct, so that the presence of pidfds does not
@@ -287,7 +287,7 @@ func (t *Task) notifyPIDFDsOnDeathLocked() {
 // - If t is a non leader, as soon as it becomes a zombie.
 // - If t is a leader, when it becomes a zombie and it is the last task in the thread group.
 //
-// +checklocks:t.tg.pidns.owner.mu
+//checklocks:guard t.tg.pidns.owner.mu
 func (t *Task) notifyPIDFDsLocked() {
 	if pid := t.pid; pid != nil {
 		if pid.ready.Swap(true) {

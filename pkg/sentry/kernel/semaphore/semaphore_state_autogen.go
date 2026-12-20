@@ -21,7 +21,7 @@ func (r *Registry) StateFields() []string {
 
 func (r *Registry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Registry) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.reg)
@@ -30,7 +30,7 @@ func (r *Registry) StateSave(stateSinkObject state.Sink) {
 
 func (r *Registry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Registry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.reg)
 	stateSourceObject.Load(1, &r.indexes)
@@ -53,7 +53,7 @@ func (s *Set) StateFields() []string {
 
 func (s *Set) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Set) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.registry)
@@ -66,7 +66,7 @@ func (s *Set) StateSave(stateSinkObject state.Sink) {
 
 func (s *Set) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Set) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.registry)
 	stateSourceObject.Load(1, &s.obj)
@@ -89,7 +89,7 @@ func (s *sem) StateFields() []string {
 
 func (s *sem) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *sem) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	if !state.IsZeroValue(&s.waiters) {
@@ -101,7 +101,7 @@ func (s *sem) StateSave(stateSinkObject state.Sink) {
 
 func (s *sem) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *sem) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt16(0, &s.value)
 	stateSourceObject.LoadInt32(1, &s.pid)
@@ -121,7 +121,7 @@ func (w *waiter) StateFields() []string {
 
 func (w *waiter) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (w *waiter) StateSave(stateSinkObject state.Sink) {
 	w.beforeSave()
 	stateSinkObject.Save(0, &w.waiterEntry)
@@ -131,7 +131,7 @@ func (w *waiter) StateSave(stateSinkObject state.Sink) {
 
 func (w *waiter) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (w *waiter) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &w.waiterEntry)
 	stateSourceObject.LoadInt16(1, &w.value)
@@ -151,7 +151,7 @@ func (l *waiterList) StateFields() []string {
 
 func (l *waiterList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *waiterList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -160,7 +160,7 @@ func (l *waiterList) StateSave(stateSinkObject state.Sink) {
 
 func (l *waiterList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *waiterList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -179,7 +179,7 @@ func (e *waiterEntry) StateFields() []string {
 
 func (e *waiterEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *waiterEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -188,7 +188,7 @@ func (e *waiterEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *waiterEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *waiterEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)

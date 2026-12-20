@@ -14,22 +14,22 @@
 
 package test
 
-// +checklocks:tc.mu
-func testReturnInvalidGuard() (tc *oneGuardStruct) { // +checklocksfail
+//checklocks:guard tc.mu
+func testReturnInvalidGuard() (tc *oneGuardStruct) { //checklocks:fail
 	return new(oneGuardStruct)
 }
 
-// +checklocksrelease:tc.mu
-func testReturnInvalidRelease() (tc *oneGuardStruct) { // +checklocksfail
+//checklocks:release tc.mu
+func testReturnInvalidRelease() (tc *oneGuardStruct) { //checklocks:fail
 	return new(oneGuardStruct)
 }
 
-// +checklocksacquire:tc.mu
+//checklocks:acquire tc.mu
 func testReturnInvalidAcquire() (tc *oneGuardStruct) {
-	return new(oneGuardStruct) // +checklocksfail
+	return new(oneGuardStruct) //checklocks:fail
 }
 
-// +checklocksacquire:tc.mu
+//checklocks:acquire tc.mu
 func testReturnValidAcquire() (tc *oneGuardStruct) {
 	tc = new(oneGuardStruct)
 	tc.mu.Lock()
@@ -42,8 +42,8 @@ func testReturnAcquireCall() {
 	tc.mu.Unlock()
 }
 
-// +checklocksacquire:tc.val.mu
-// +checklocksacquire:tc.ptr.mu
+//checklocks:acquire tc.val.mu
+//checklocks:acquire tc.ptr.mu
 func testReturnValidNestedAcquire() (tc *nestedGuardStruct) {
 	tc = new(nestedGuardStruct)
 	tc.ptr = new(oneGuardStruct)
@@ -61,20 +61,20 @@ func testReturnNestedAcquireCall() {
 }
 
 // Locks held at an implicit return are attributed to the function declaration.
-func testLeakedExclusiveImplicit(tc *oneGuardStruct) { // +checklocksfail
+func testLeakedExclusiveImplicit(tc *oneGuardStruct) { //checklocks:fail
 	tc.mu.Lock()
 }
 
-func testLeakedReadImplicit(tc *oneReadGuardStruct) { // +checklocksfail
+func testLeakedReadImplicit(tc *oneReadGuardStruct) { //checklocks:fail
 	tc.mu.RLock()
 }
 
 func testLeakedExclusiveExplicit(tc *oneGuardStruct) int {
 	tc.mu.Lock()
-	return tc.guardedField // +checklocksfail
+	return tc.guardedField //checklocks:fail
 }
 
 func testLeakedReadExplicit(tc *oneReadGuardStruct) int {
 	tc.mu.RLock()
-	return tc.guardedField // +checklocksfail
+	return tc.guardedField //checklocks:fail
 }

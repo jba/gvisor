@@ -94,17 +94,17 @@ type IPTables struct {
 	// tables only, not user tables.
 	//
 	// mu protects the array of tables, but not the tables themselves.
-	// +checklocks:mu
+	//checklocks:guard mu
 	v4Tables [NumTables]Table
 	//
 	// mu protects the array of tables, but not the tables themselves.
-	// +checklocks:mu
+	//checklocks:guard mu
 	v6Tables [NumTables]Table
 	// modified is whether tables have been modified at least once. It is
 	// used to elide the iptables performance overhead for workloads that
 	// don't utilize iptables.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	modified bool
 }
 

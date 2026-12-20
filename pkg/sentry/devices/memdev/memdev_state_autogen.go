@@ -18,14 +18,14 @@ func (f *fullDevice) StateFields() []string {
 
 func (f *fullDevice) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *fullDevice) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 }
 
 func (f *fullDevice) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *fullDevice) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -44,7 +44,7 @@ func (fd *fullFD) StateFields() []string {
 
 func (fd *fullFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *fullFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -55,7 +55,7 @@ func (fd *fullFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *fullFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *fullFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)
@@ -73,14 +73,14 @@ func (n *nullDevice) StateFields() []string {
 
 func (n *nullDevice) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *nullDevice) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 }
 
 func (n *nullDevice) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *nullDevice) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -99,7 +99,7 @@ func (fd *nullFD) StateFields() []string {
 
 func (fd *nullFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *nullFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -110,7 +110,7 @@ func (fd *nullFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *nullFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *nullFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)
@@ -128,14 +128,14 @@ func (r *randomDevice) StateFields() []string {
 
 func (r *randomDevice) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *randomDevice) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 }
 
 func (r *randomDevice) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *randomDevice) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -155,7 +155,7 @@ func (fd *randomFD) StateFields() []string {
 
 func (fd *randomFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *randomFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -167,7 +167,7 @@ func (fd *randomFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *randomFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *randomFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)
@@ -186,14 +186,14 @@ func (z *zeroDevice) StateFields() []string {
 
 func (z *zeroDevice) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (z *zeroDevice) StateSave(stateSinkObject state.Sink) {
 	z.beforeSave()
 }
 
 func (z *zeroDevice) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (z *zeroDevice) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -212,7 +212,7 @@ func (fd *zeroFD) StateFields() []string {
 
 func (fd *zeroFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *zeroFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -223,7 +223,7 @@ func (fd *zeroFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *zeroFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *zeroFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)

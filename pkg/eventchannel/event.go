@@ -88,13 +88,13 @@ type multiEmitter struct {
 
 	// emitters is initialized lazily in AddEmitter.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	emitters map[Emitter]struct{}
 }
 
 // Emit emits a message using all added emitters.
 //
-// +checklocksexclude:me.mu
+//checklocks:exclude me.mu
 func (me *multiEmitter) Emit(msg proto.Message) (bool, error) {
 	me.mu.Lock()
 	defer me.mu.Unlock()
@@ -123,7 +123,7 @@ func (me *multiEmitter) Emit(msg proto.Message) (bool, error) {
 
 // AddEmitter adds a new emitter.
 //
-// +checklocksexclude:me.mu
+//checklocks:exclude me.mu
 func (me *multiEmitter) AddEmitter(e Emitter) {
 	me.mu.Lock()
 	defer me.mu.Unlock()
@@ -136,7 +136,7 @@ func (me *multiEmitter) AddEmitter(e Emitter) {
 // Close closes all emitters. If any Close call errors, it returns the first
 // one encountered.
 //
-// +checklocksexclude:me.mu
+//checklocks:exclude me.mu
 func (me *multiEmitter) Close() error {
 	me.mu.Lock()
 	defer me.mu.Unlock()

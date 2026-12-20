@@ -136,10 +136,10 @@ type devicesController struct {
 
 	// Allow or deny the device rules below.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	defaultAllow bool
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	deviceRules map[deviceID]permission
 }
 
@@ -155,7 +155,7 @@ func (d *allowedDevicesData) Generate(ctx context.Context, buf *bytes.Buffer) er
 
 // Write implements vfs.WritableDynamicBytesSource.Write.
 //
-// +checklocksexclude:d.c.mu
+//checklocks:exclude d.c.mu
 func (d *allowedDevicesData) Write(ctx context.Context, _ *vfs.FileDescription, src usermem.IOSequence, offset int64) (int64, error) {
 	return d.c.write(ctx, src, offset, true)
 }
@@ -172,7 +172,7 @@ func (d *deniedDevicesData) Generate(ctx context.Context, buf *bytes.Buffer) err
 
 // Write implements vfs.WritableDynamicBytesSource.Write.
 //
-// +checklocksexclude:d.c.mu
+//checklocks:exclude d.c.mu
 func (d *deniedDevicesData) Write(ctx context.Context, _ *vfs.FileDescription, src usermem.IOSequence, offset int64) (int64, error) {
 	return d.c.write(ctx, src, offset, false)
 }
@@ -186,19 +186,19 @@ type controlledDevicesData struct {
 //
 // The corresponding devices.list shows devices for which access control is set.
 //
-// +checklocksexclude:d.c.mu
+//checklocks:exclude d.c.mu
 func (d *controlledDevicesData) Generate(ctx context.Context, buf *bytes.Buffer) error {
 	return d.c.generate(ctx, buf)
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *devicesController) addRule(id deviceID, newPermission permission) error {
 	existingPermission := c.deviceRules[id]
 	c.deviceRules[id] = existingPermission.union(newPermission)
 	return nil
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *devicesController) removeRule(id deviceID, p permission) error {
 	// cgroupv1 ignores silently requests to remove a partially-matching wildcard rule,
 	// which are {majorDevice:wildcardDevice}, {wildcardDevice:minorDevice}, and {wildcardDevice:wildcardDevice}
@@ -225,7 +225,7 @@ func (c *devicesController) removeRule(id deviceID, p permission) error {
 	return nil
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *devicesController) applyRule(id deviceID, p permission, allow bool) error {
 	if !id.controllerType.valid() {
 		return linuxerr.EINVAL
@@ -249,7 +249,7 @@ func (c *devicesController) applyRule(id deviceID, p permission, allow bool) err
 	return c.removeRule(id, p)
 }
 
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *devicesController) generate(ctx context.Context, buf *bytes.Buffer) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -272,7 +272,7 @@ func (c *devicesController) generate(ctx context.Context, buf *bytes.Buffer) err
 	return nil
 }
 
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *devicesController) write(ctx context.Context, src usermem.IOSequence, offset int64, allow bool) (int64, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -341,7 +341,7 @@ func newDevicesController(fs *filesystem) *devicesController {
 
 // Clone implements controller.Clone.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *devicesController) Clone() controller {
 	c.mu.Lock()
 	defer c.mu.Unlock()

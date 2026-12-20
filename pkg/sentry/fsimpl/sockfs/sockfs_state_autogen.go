@@ -18,14 +18,14 @@ func (fsType *filesystemType) StateFields() []string {
 
 func (fsType *filesystemType) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fsType *filesystemType) StateSave(stateSinkObject state.Sink) {
 	fsType.beforeSave()
 }
 
 func (fsType *filesystemType) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fsType *filesystemType) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -42,7 +42,7 @@ func (fs *filesystem) StateFields() []string {
 
 func (fs *filesystem) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *filesystem) StateSave(stateSinkObject state.Sink) {
 	fs.beforeSave()
 	stateSinkObject.Save(0, &fs.Filesystem)
@@ -51,7 +51,7 @@ func (fs *filesystem) StateSave(stateSinkObject state.Sink) {
 
 func (fs *filesystem) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *filesystem) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fs.Filesystem)
 	stateSourceObject.LoadUint32(1, &fs.devMinor)
@@ -75,7 +75,7 @@ func (i *inode) StateFields() []string {
 
 func (i *inode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *inode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.InodeAnonymous)
@@ -89,7 +89,7 @@ func (i *inode) StateSave(stateSinkObject state.Sink) {
 
 func (i *inode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *inode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.InodeAnonymous)
 	stateSourceObject.Load(1, &i.InodeAttrs)

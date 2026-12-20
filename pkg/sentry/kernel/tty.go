@@ -54,7 +54,7 @@ type TTY struct {
 
 	mu sync.Mutex `state:"nosave"`
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	tg *ThreadGroup
 }
 
@@ -84,7 +84,7 @@ func (tty *TTY) SetDeviceID(major uint16, minor uint32) {
 
 // ThreadGroup returns the ThreadGroup this TTY is associated with.
 //
-// +checklocksexclude:tty.mu
+//checklocks:exclude tty.mu
 func (tty *TTY) ThreadGroup() *ThreadGroup {
 	tty.mu.Lock()
 	defer tty.mu.Unlock()
@@ -94,7 +94,7 @@ func (tty *TTY) ThreadGroup() *ThreadGroup {
 // SignalForegroundProcessGroup sends the signal to the foreground process
 // group of the TTY.
 //
-// +checklocksexclude:tty.mu
+//checklocks:exclude tty.mu
 func (tty *TTY) SignalForegroundProcessGroup(info *linux.SignalInfo) {
 	tty.mu.Lock()
 	defer tty.mu.Unlock()
@@ -127,7 +127,7 @@ func (tty *TTY) SignalForegroundProcessGroup(info *linux.SignalInfo) {
 //
 // This corresponds to Linux drivers/tty/tty_io.c:tty_check_change().
 //
-// +checklocksexclude:tty.mu
+//checklocks:exclude tty.mu
 func (tty *TTY) CheckChange(ctx context.Context, sig linux.Signal) error {
 	task := TaskFromContext(ctx)
 	if task == nil {
@@ -192,7 +192,7 @@ func (tty *TTY) CheckChange(ctx context.Context, sig linux.Signal) error {
 // when the PTY master is closed, corresponding to Linux's pty_close()
 // calling tty_vhangup(tty->link).
 //
-// +checklocksexclude:tty.mu
+//checklocks:exclude tty.mu
 func (tty *TTY) Hangup(ctx context.Context) {
 	tty.mu.Lock()
 	tg := tty.tg

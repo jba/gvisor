@@ -21,7 +21,7 @@ func (l *Limit) StateFields() []string {
 
 func (l *Limit) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *Limit) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.SaveUint64(0, &l.Cur)
@@ -30,7 +30,7 @@ func (l *Limit) StateSave(stateSinkObject state.Sink) {
 
 func (l *Limit) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *Limit) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &l.Cur)
 	stateSourceObject.LoadUint64(1, &l.Max)
@@ -48,7 +48,7 @@ func (l *LimitSet) StateFields() []string {
 
 func (l *LimitSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *LimitSet) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.data)
@@ -56,7 +56,7 @@ func (l *LimitSet) StateSave(stateSinkObject state.Sink) {
 
 func (l *LimitSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *LimitSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.data)
 }

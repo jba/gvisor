@@ -17,7 +17,7 @@ package test
 import (
 	"sync"
 
-	"gvisor.dev/gvisor/tools/checklocks/testnew/crosspkg"
+	"gvisor.dev/gvisor/tools/checklocks/test/crosspkg"
 )
 
 // Tests of //checklocks:guard EXPR on struct fields, which is

@@ -290,65 +290,65 @@ type Loader struct {
 	// mu guards the fields below.
 	mu sync.Mutex
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	state loaderState
 
 	// sharedMounts holds VFS mounts that may be shared between containers within
 	// the same pod. It is mapped by mount source.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	sharedMounts map[string]*vfs.Mount
 
 	// cgroup2Mount is an internal mount of the cgroup2fs singleton used to
 	// manage per-container cgroups. It is only set when InSandboxCgroup is
 	// InSandboxCgroupV2.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	cgroup2Mount *vfs.Mount
 
 	// processes maps containers init process and invocation of exec. Root
 	// processes are keyed with container ID and pid=0, while exec invocations
 	// have the corresponding pid set.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	processes map[execID]*execProcess
 
 	// containerIDs store container names and IDs to assist with restore and container
 	// naming when user didn't provide one.
 	//
 	// Mapping: name -> cid.
-	// +checklocks:mu
+	//checklocks:guard mu
 	containerIDs map[string]string
 
 	// containerSpecs stores container specs for each container in sandbox.
 	//
 	// Mapping: name -> spec.
-	// +checklocks:mu
+	//checklocks:guard mu
 	containerSpecs map[string]*specs.Spec
 
 	// nextUnnamed is the number added to the name of the next container
 	// registered without a name.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	nextUnnamed int
 
 	// failedToStart is a set of container IDs that failed to start.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	failedToStart map[string]struct{}
 
 	// hostFS is the access to the host filesystem that the seccomp filters
 	// allow.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	hostFS filter.HostFSAccess
 
 	// portForwardProxies is a list of active port forwarding connections.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	portForwardProxies []*pf.Proxy
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	saveFDs []*fd.FD
 
 	// saveCheckpointGofer is true if saveFDs contains only one FD, which
@@ -357,21 +357,21 @@ type Loader struct {
 
 	// restoreErr is the error that occurred during restore.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	restoreErr error
 
 	// resumeOp tracks the active or most recent checkpoint resume attempt.
 	// While holding saveMu, each save waits for the previous resume to finish,
 	// so at most one resumeOp is active.
-	// +checklocks:mu
+	//checklocks:guard mu
 	resumeOp *resumeOp
 	// resumeDisabled stops new checkpoint resume work during Destroy.
-	// +checklocks:mu
+	//checklocks:guard mu
 	resumeDisabled bool
 
 	// savings contains the restore savings (eg CPU and wall time saved).
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	savings sentryapi.Savings
 
 	fsRestore *fsRestore
@@ -379,7 +379,7 @@ type Loader struct {
 	// networkArgs contains the routes and links which were scraped from the
 	// host network namespace during sandbox creation.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	networkArgs *sentryapi.CreateLinksAndRoutesArgs
 
 	// parkedFDs accumulates host FDs to send to the FD parking sidecar before
@@ -388,7 +388,7 @@ type Loader struct {
 
 	// fsSaveFDs are FDs used for user-triggered filesystem checkpoint saving.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	fsSaveFDs []*fd.FD
 
 	// fsSaveCheckpointGofer is true if fsSaveFDs contains only one FD, which
@@ -1076,7 +1076,7 @@ func (l *Loader) StartControlServer() {
 // Both callers hold l.mu, but the restore interface call cannot convey this
 // concrete lock contract to checklocks.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) ConfigureNetwork(s inet.Stack) error {
 	if h, ok := s.(*hostinet.Stack); ok {
 		if l.hostinetPortRange != nil {
@@ -1176,8 +1176,8 @@ func createProcessArgs(id string, spec *specs.Spec, conf *config.Config, creds *
 // been closed. For that reason, this should NOT be called in a defer, because
 // a panic in a control server rpc would then hang forever.
 //
-// +checklocksexclude:l.mu
-// +checklocksexclude:l.k.fsSaveMu
+//checklocks:exclude l.mu
+//checklocks:exclude l.k.fsSaveMu
 func (l *Loader) Destroy() {
 	l.noRootContainer.stop()
 	if l.stopSignalForwarding != nil {
@@ -1427,7 +1427,7 @@ func savedHostFSAccess(metadata map[string]string) (filter.HostFSAccess, error) 
 // checkpoint metadata. It returns an error if the sandbox has not yet installed
 // seccomp filters.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) hostFSAccessForSave() (filter.HostFSAccess, error) {
 	l.mu.Lock()
 	state := l.state
@@ -1444,7 +1444,7 @@ func (l *Loader) hostFSAccessForSave() (filter.HostFSAccess, error) {
 	return hostFS, nil
 }
 
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) checkDirectFSMount() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -1485,7 +1485,7 @@ func containerHostFSAccess(conf *config.Config, spec *specs.Spec, mountConfs []s
 	return need, nil
 }
 
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) checkSubcontainerHostFSAccess(conf *config.Config, spec *specs.Spec, mountConfs []specutils.GoferMountConf, hasDevGofer bool, cid string) error {
 	if l.root.conf.DisableSeccomp {
 		return nil
@@ -1587,7 +1587,7 @@ func (l *Loader) installSeccompFilters(hostFS filter.HostFSAccess) error {
 
 // Run runs the root container.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) Run() error {
 	err := l.run()
 	if err == nil && l.PostStartCallback != nil {
@@ -1624,7 +1624,7 @@ func (l *Loader) releaseStartupHeapWhenIdle() {
 	}()
 }
 
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) run() error {
 	if l.root.conf.Network == config.NetworkHost {
 		// Delay host network configuration to this point because network namespace
@@ -1787,7 +1787,7 @@ func (l *Loader) run() error {
 
 // createSubcontainer creates a new container inside the sandbox.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) createSubcontainer(cid string, tty *fd.FD) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -1804,13 +1804,13 @@ func (l *Loader) createSubcontainer(cid string, tty *fd.FD) error {
 // the newly created process. Used FDs are either closed or released. It's safe
 // for the caller to close any remaining files upon return.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) startSubcontainer(spec *specs.Spec, conf *config.Config, cid string, stdioFDs, goferFDs, goferFilestoreFDs []*fd.FD, devGoferFD *fd.FD, goferMountConfs []specutils.GoferMountConf, rootfsUpperTarFD *fd.FD) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	cu := cleanup.Make(func() {
-		l.failedToStart[cid] = struct{}{} // +checklocksignore: l.mu is locked above
+		l.failedToStart[cid] = struct{}{} //checklocks:ignore l.mu is locked above
 	})
 	defer cu.Clean()
 
@@ -1941,7 +1941,7 @@ func (l *Loader) startSubcontainer(spec *specs.Spec, conf *config.Config, cid st
 	return nil
 }
 
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) createContainerProcess(info *containerInfo) (*kernel.ThreadGroup, *host.TTYFileDescription, error) {
 	// Create the FD map, which will set stdin, stdout, and stderr.
 	ctx := info.procArgs.NewContext(l.k)
@@ -2121,7 +2121,7 @@ func (l *Loader) monitorGofer(cid string, goferFD int) bool {
 // destroySubcontainer stops a container if it is still running and cleans up
 // its filesystem.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) destroySubcontainer(cid string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -2167,7 +2167,7 @@ func (l *Loader) destroySubcontainer(cid string) error {
 	return nil
 }
 
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) executeAsync(args *control.ExecArgs) (kernel.ThreadID, error) {
 	// Hold the lock for the entire operation to ensure that exec'd process is
 	// added to 'processes' in case it races with destroyContainer().
@@ -2254,7 +2254,7 @@ func (l *Loader) executeAsync(args *control.ExecArgs) (kernel.ThreadID, error) {
 
 // waitContainer waits for the init process of a container to exit.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) waitContainer(cid string, waitStatus *uint32) error {
 	l.mu.Lock()
 	state := l.state
@@ -2324,7 +2324,7 @@ func (l *Loader) waitContainer(cid string, waitStatus *uint32) error {
 	return nil
 }
 
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) waitRestore() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -2337,7 +2337,7 @@ func (l *Loader) waitRestore() error {
 // waitRestoreLocked waits until no restore is in progress and returns the
 // restore error, if any.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) waitRestoreLocked() error {
 	for l.state == restoringUnstarted || l.state == restoringStarted {
 		log.Infof("Waiting for the sandbox to restore")
@@ -2362,7 +2362,8 @@ func (op *resumeOp) finish(err error) {
 }
 
 // waitRestoreIfInProgress waits for an active restore or returns its failure.
-// +checklocksexclude:l.mu
+//
+//checklocks:exclude l.mu
 func (l *Loader) waitRestoreIfInProgress() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -2377,8 +2378,8 @@ func (l *Loader) waitRestoreIfInProgress() error {
 //
 // Preconditions: The previous resume, if any, has finished.
 //
-// +checklocks:l.saveMu
-// +checklocksexclude:l.mu
+//checklocks:guard l.saveMu
+//checklocks:exclude l.mu
 func (l *Loader) startAsyncResume() error {
 	l.mu.Lock()
 	if l.resumeDisabled {
@@ -2393,7 +2394,8 @@ func (l *Loader) startAsyncResume() error {
 }
 
 // waitResumeForSave waits for an active checkpoint resume before saving.
-// +checklocksexclude:l.mu
+//
+//checklocks:exclude l.mu
 func (l *Loader) waitResumeForSave() error {
 	l.mu.Lock()
 	op := l.resumeOp
@@ -2416,7 +2418,8 @@ func (l *Loader) waitResumeForSave() error {
 }
 
 // waitResume waits for the latest checkpoint resume at call time to finish.
-// +checklocksexclude:l.mu
+//
+//checklocks:exclude l.mu
 func (l *Loader) waitResume() error {
 	l.mu.Lock()
 	op := l.resumeOp
@@ -2428,7 +2431,7 @@ func (l *Loader) waitResume() error {
 	return op.err
 }
 
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) waitPID(tgid kernel.ThreadID, cid string, waitStatus *uint32) error {
 	if tgid <= 0 {
 		return fmt.Errorf("PID (%d) must be positive", tgid)
@@ -2695,7 +2698,7 @@ func (c *sandboxNetstackCreator) createStack(loopbackUp bool) (inet.Stack, error
 // processes in the container, or to the foreground process group. pid is
 // relative to the root PID namespace, not the container's.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) signal(cid string, pid, signo int32, mode sentryapi.SignalDeliveryMode) error {
 	if pid < 0 {
 		return fmt.Errorf("PID (%d) must be positive", pid)
@@ -2744,7 +2747,7 @@ func (l *Loader) signal(cid string, pid, signo int32, mode sentryapi.SignalDeliv
 // signalProcess sends signal to process in the given container. tgid is
 // relative to the root PID namespace, not the container's.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) signalProcess(cid string, tgid kernel.ThreadID, signo int32) error {
 	execTG, err := l.threadGroupFromID(execID{cid: cid, pid: tgid})
 	if err == nil {
@@ -2768,7 +2771,7 @@ func (l *Loader) signalProcess(cid string, tgid kernel.ThreadID, signo int32) er
 // signalForegrondProcessGroup looks up foreground process group from the TTY
 // for the given "tgid" inside container "cid", and send the signal to it.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) signalForegrondProcessGroup(cid string, tgid kernel.ThreadID, signo int32) error {
 	l.mu.Lock()
 	tg, err := l.tryThreadGroupFromIDLocked(execID{cid: cid, pid: tgid})
@@ -2846,7 +2849,7 @@ func (l *Loader) signalProcessGroup(cid string, pgid kernel.ProcessGroupID, sign
 // acquires mutex before calling it and fails in case container hasn't started
 // yet.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) threadGroupFromID(key execID) (*kernel.ThreadGroup, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -2864,7 +2867,8 @@ func (l *Loader) threadGroupFromID(key execID) (*kernel.ThreadGroup, error) {
 // ID. It may return nil in case the container has not started yet. Returns
 // error if execution ID is invalid or if the container cannot be found (maybe
 // it has been deleted).
-// +checklocks:l.mu
+//
+//checklocks:guard l.mu
 func (l *Loader) tryThreadGroupFromIDLocked(key execID) (*kernel.ThreadGroup, error) {
 	ep, err := l.findProcessLocked(key)
 	if err != nil {
@@ -2877,7 +2881,8 @@ func (l *Loader) tryThreadGroupFromIDLocked(key execID) (*kernel.ThreadGroup, er
 // return nil in case the container has not started yet. Returns error if
 // execution ID is invalid or if the container cannot be found (maybe it has
 // been deleted).
-// +checklocks:l.mu
+//
+//checklocks:guard l.mu
 func (l *Loader) ttyFromIDLocked(key execID) (*host.TTYFileDescription, error) {
 	ep, err := l.findProcessLocked(key)
 	if err != nil {
@@ -2927,7 +2932,7 @@ func createFDTable(ctx context.Context, console bool, stdioFDs []*fd.FD, passFDs
 // The proxies are stored and can be cleaned up, or clean up after themselves if the connection
 // is broken.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) portForward(opts *sentryapi.PortForwardOpts) error {
 	// Validate that we have a stream FD to write to. If this happens then
 	// it means there is a misbehaved urpc client or a bug has occurred.
@@ -3021,7 +3026,7 @@ func (l *Loader) importFD(ctx context.Context, f *os.File) (*vfs.FileDescription
 	return fd, nil
 }
 
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) containerCount() int {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -3037,7 +3042,7 @@ func (l *Loader) containerCount() int {
 	return containers
 }
 
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) pidsCount(cid string) (int, error) {
 	l.mu.Lock()
 	_, err := l.tryThreadGroupFromIDLocked(execID{cid: cid})
@@ -3072,7 +3077,7 @@ func (l *Loader) networkStats() ([]*sentryapi.NetworkInterface, error) {
 	return stats, nil
 }
 
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) findProcessLocked(key execID) (*execProcess, error) {
 	ep := l.processes[key]
 	if ep == nil {
@@ -3081,7 +3086,7 @@ func (l *Loader) findProcessLocked(key execID) (*execProcess, error) {
 	return ep, nil
 }
 
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) registerContainer(spec *specs.Spec, cid string) string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -3093,7 +3098,7 @@ func (l *Loader) registerContainer(spec *specs.Spec, cid string) string {
 // Such containers must be restored in the order they were created.
 const unnamedContainerPrefix = "__no_name_"
 
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) registerContainerLocked(spec *specs.Spec, cid string) string {
 	containerName := specutils.ContainerName(spec)
 	if len(containerName) == 0 {
@@ -3105,7 +3110,7 @@ func (l *Loader) registerContainerLocked(spec *specs.Spec, cid string) string {
 
 // registerContainerNameLocked registers container cid under containerName.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) registerContainerNameLocked(spec *specs.Spec, cid, containerName string) {
 	if n, ok := unnamedContainerNumber(containerName); ok && n >= l.nextUnnamed {
 		l.nextUnnamed = n + 1
@@ -3117,7 +3122,7 @@ func (l *Loader) registerContainerNameLocked(spec *specs.Spec, cid, containerNam
 // unregisterContainerLocked forgets container cid, unless its name already
 // belongs to another container.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) unregisterContainerLocked(cid string) {
 	containerName := l.k.ContainerName(cid)
 	if l.containerIDs[containerName] == cid {
@@ -3137,7 +3142,7 @@ func unnamedContainerNumber(containerName string) (int, bool) {
 	return n, err == nil
 }
 
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) containerRuntimeState(cid string) sentryapi.ContainerRuntimeState {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -3167,7 +3172,7 @@ func (l *Loader) containerRuntimeState(cid string) sentryapi.ContainerRuntimeSta
 
 // GetContainerSpecs returns a copy of the container specs map.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Loader) GetContainerSpecs() map[string]*specs.Spec {
 	l.mu.Lock()
 	defer l.mu.Unlock()

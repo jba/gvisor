@@ -22,7 +22,7 @@ func (fst *FilesystemType) StateFields() []string {
 
 func (fst *FilesystemType) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fst *FilesystemType) StateSave(stateSinkObject state.Sink) {
 	fst.beforeSave()
 	stateSinkObject.Save(0, &fst.initErr)
@@ -30,7 +30,7 @@ func (fst *FilesystemType) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.Save(2, &fst.root)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fst *FilesystemType) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fst.initErr)
 	stateSourceObject.Load(1, &fst.fs)
@@ -38,7 +38,7 @@ func (fst *FilesystemType) StateLoad(ctx context.Context, stateSourceObject stat
 	stateSourceObject.AfterLoadTo(fst)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fst *FilesystemType) StateAfterLoad(ctx context.Context) {
 	fst.afterLoad(ctx)
 }

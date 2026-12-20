@@ -284,7 +284,7 @@ func (mnt *Mount) coveringMount() *Mount {
 // checking if has previously been unmounted. It is analogous to fs/namespace.c:check_mnt() in
 // Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) validInMountNS(ctx context.Context, mnt *Mount) bool {
 	if mntns := MountNamespaceFromContext(ctx); mntns != nil {
 		vfs.delayDecRef(mntns)
@@ -339,10 +339,10 @@ func (vfs *VirtualFilesystem) MountDisconnected(ctx context.Context, creds *auth
 // If tryMove is set to true, mnt is detached from its parent mount before performing the attach
 // operation.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) attachTreeLocked(ctx context.Context, mnt *Mount, mp VirtualDentry, tryMove bool) error {
 	cleanup := cleanup.Make(func() {
-		vfs.cleanupGroupIDs(mnt.submountsLocked()) // +checklocksforce
+		vfs.cleanupGroupIDs(mnt.submountsLocked()) //checklocks:force
 		mp.dentry.mu.Unlock()
 		vfs.delayDecRef(mp)
 	})
@@ -423,7 +423,7 @@ func (vfs *VirtualFilesystem) attachTreeLocked(ctx context.Context, mnt *Mount, 
 	return nil
 }
 
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) lockMountTree(mnt *Mount) {
 	for _, m := range mnt.submountsLocked() {
 		// TODO(b/315839347): Add equivalents for MNT_LOCK_ATIME.
@@ -435,7 +435,7 @@ func (vfs *VirtualFilesystem) lockMountTree(mnt *Mount) {
 	}
 }
 
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) mountHasLockedChildren(mnt *Mount, vd VirtualDentry) bool {
 	for child := range mnt.children {
 		mp := child.getKey()
@@ -575,7 +575,7 @@ func (vfs *VirtualFilesystem) MoveMountAt(ctx context.Context, creds *auth.Crede
 	}
 	mpCleanup := cleanup.Make(func() {
 		mp.dentry.mu.Unlock()
-		vfs.delayDecRef(mp) // +checklocksforce
+		vfs.delayDecRef(mp) //checklocks:force
 	})
 	defer mpCleanup.Clean()
 
@@ -629,7 +629,7 @@ func (vfs *VirtualFilesystem) MoveMountAt(ctx context.Context, creds *auth.Crede
 // on vd and returns a VirtualDentry with an extra reference. It is analogous to
 // fs/namespace.c:do_lock_mount() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) lockMountpoint(vd VirtualDentry) (VirtualDentry, error) {
 	vd.dentry.mu.Lock()
 	for {
@@ -682,7 +682,7 @@ func (vfs *VirtualFilesystem) CloneMountAt(mnt *Mount, root *Dentry, mopts *Moun
 // an extra reference. If mopts is nil, use the options found in mnt.
 // This method is analogous to fs/namespace.c:clone_mnt() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) cloneMount(mnt *Mount, root *Dentry, mopts *MountOptions, cloneType int) (*Mount, error) {
 	opts := mopts
 	if opts == nil {
@@ -751,7 +751,7 @@ type cloneTreeNode struct {
 // cloneMountTree returns EINVAL if a descendant is a mount of a mount
 // namespace file that ctx's mount namespace cannot contain.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) cloneMountTree(ctx context.Context, mnt *Mount, root *Dentry, cloneType int, cloneFunc func(ctx context.Context, oldmnt, newMnt *Mount)) (*Mount, error) {
 	var ctxNS *MountNamespace
 	if cloneType&copyMntNSFile == 0 {
@@ -867,7 +867,7 @@ func (vfs *VirtualFilesystem) BindAt(ctx context.Context, creds *auth.Credential
 	}
 	cleanup := cleanup.Make(func() {
 		mp.dentry.mu.Unlock()
-		vfs.delayDecRef(mp) // +checklocksforce
+		vfs.delayDecRef(mp) //checklocks:force
 	})
 	defer cleanup.Clean()
 	// sourceVd.mount must not be umounted, regardless of the filesystem type
@@ -1023,7 +1023,7 @@ func (vfs *VirtualFilesystem) MountTooRevealing(ctx context.Context, fsTypeName 
 	return true
 }
 
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) mountHidesContent(mnt *Mount) bool {
 	for child := range mnt.children {
 		if !child.locked {
@@ -1090,7 +1090,7 @@ func (vfs *VirtualFilesystem) UmountAt(ctx context.Context, creds *auth.Credenti
 // mountHasExpectedRefs checks that mnt has the correct number of references
 // before a umount. It is analogous to fs/pnode.c:do_refcount_check().
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) mountHasExpectedRefs(mnt *Mount) bool {
 	expectedRefs := int64(1)
 	if !mnt.umounted {
@@ -1130,7 +1130,7 @@ type umountRecursiveOptions struct {
 // shouldUmount returns if this mount should be disconnected from its parent.
 // It is analogous to fs/namespace.c:disconnect_mount() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) shouldUmount(mnt *Mount, opts *umountRecursiveOptions) bool {
 	// Always disconnect when it's not a lazy unmount.
 	if opts.eager {
@@ -1159,7 +1159,8 @@ func (vfs *VirtualFilesystem) shouldUmount(mnt *Mount, opts *umountRecursiveOpti
 // umountTreeLocked marks mnt and its descendants as umounted.
 //
 // umountTreeLocked is analogous to Linux's fs/namespace.c:umount_tree().
-// +checklocks:vfs.mountMu
+//
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) umountTreeLocked(mnt *Mount, opts *umountRecursiveOptions) {
 	if opts.propagate {
 		vfs.unlockPropagationMounts(mnt)
@@ -1220,7 +1221,7 @@ func (vfs *VirtualFilesystem) umountTreeLocked(mnt *Mount, opts *umountRecursive
 	}
 }
 
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) umount(mnt *Mount) {
 	if !mnt.umounted {
 		mnt.umounted = true
@@ -1234,7 +1235,7 @@ func (vfs *VirtualFilesystem) umount(mnt *Mount) {
 // changeMountpoint disconnects mnt from its current mount point and connects
 // it to mp. It must be called from a vfs.mounts.seq writer critical section.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) changeMountpoint(mnt *Mount, mp VirtualDentry) {
 	mp.dentry.mu.Lock()
 	vfs.delayDecRef(vfs.disconnectLocked(mnt))

@@ -20,7 +20,7 @@ func (p *descriptorBucketSliceAtomicPtr) StateFields() []string {
 
 func (p *descriptorBucketSliceAtomicPtr) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *descriptorBucketSliceAtomicPtr) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	ptrValue := p.savePtr()
@@ -30,12 +30,12 @@ func (p *descriptorBucketSliceAtomicPtr) StateSave(stateSinkObject state.Sink) {
 
 func (p *descriptorBucketSliceAtomicPtr) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *descriptorBucketSliceAtomicPtr) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (**descriptorBucketSlice)(nil), p)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (p *descriptorBucketSliceAtomicPtr) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -55,7 +55,7 @@ func (p *descriptorBucketAtomicPtr) StateFields() []string {
 
 func (p *descriptorBucketAtomicPtr) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *descriptorBucketAtomicPtr) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	ptrValue := p.savePtr()
@@ -65,12 +65,12 @@ func (p *descriptorBucketAtomicPtr) StateSave(stateSinkObject state.Sink) {
 
 func (p *descriptorBucketAtomicPtr) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *descriptorBucketAtomicPtr) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (**descriptorBucket)(nil), p)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (p *descriptorBucketAtomicPtr) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -90,7 +90,7 @@ func (p *descriptorAtomicPtr) StateFields() []string {
 
 func (p *descriptorAtomicPtr) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *descriptorAtomicPtr) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	ptrValue := p.savePtr()
@@ -100,12 +100,12 @@ func (p *descriptorAtomicPtr) StateSave(stateSinkObject state.Sink) {
 
 func (p *descriptorAtomicPtr) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *descriptorAtomicPtr) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (**descriptor)(nil), p)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (p *descriptorAtomicPtr) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:

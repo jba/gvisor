@@ -24,7 +24,7 @@ func (fd *ProgramFD) StateFields() []string {
 
 func (fd *ProgramFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *ProgramFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -36,7 +36,7 @@ func (fd *ProgramFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *ProgramFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *ProgramFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)

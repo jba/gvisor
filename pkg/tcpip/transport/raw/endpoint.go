@@ -84,13 +84,13 @@ type endpoint struct {
 	ops   tcpip.SocketOptions
 
 	rcvMu sync.Mutex `state:"nosave"`
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvList rawPacketList
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvBufSize int
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvClosed bool
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvDisabled bool
 
 	mu sync.RWMutex `state:"nosave"`
@@ -99,11 +99,11 @@ type endpoint struct {
 	//
 	// A negative value indicates no checksum should be calculated.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	ipv6ChecksumOffset int
 	// icmp6Filter holds the filter for ICMPv6 packets.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	icmpv6Filter tcpip.ICMPv6Filter
 }
 

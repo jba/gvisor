@@ -265,7 +265,7 @@ type CgroupNamespace struct {
 
 	// inode is the nsfs inode backing /proc/<pid>/ns/cgroup for this
 	// namespace. It also holds this namespace's reference count.
-	// +checklocks:mu
+	//checklocks:guard mu
 	inode *nsfs.Inode
 }
 

@@ -67,15 +67,15 @@ type Endpoint struct {
 	rxRingBuffer ringBuffer
 	txRingBuffer ringBuffer
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	mappedBytes uint64
-	// +checklocks:mu
+	//checklocks:guard mu
 	closing bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	mode ringBufferMode
-	// +checklocks:mu
+	//checklocks:guard mu
 	cooked bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	stack *stack.Stack
 
 	packetEP  stack.MappablePacketEndpoint

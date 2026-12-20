@@ -43,18 +43,18 @@ var (
 	// request in the common case where a single metric scraper is scraping the sandbox
 	// metrics using the same filter in each request.
 	//
-	// +checklocks:lastOnlyMetricsMu
+	//checklocks:guard lastOnlyMetricsMu
 	lastOnlyMetricsStr string
 
 	// lastOnlyMetrics is the compiled version of lastOnlyMetricsStr.
 	//
-	// +checklocks:lastOnlyMetricsMu
+	//checklocks:guard lastOnlyMetricsMu
 	lastOnlyMetrics *regexp.Regexp
 )
 
 // FilterFunc returns a filter function to filter relevant Prometheus metric names.
 //
-// +checklocksexclude:lastOnlyMetricsMu
+//checklocks:exclude lastOnlyMetricsMu
 func (m *MetricsExportOpts) FilterFunc() (func(*prometheus.Metric) bool, error) {
 	if m.OnlyMetrics == "" {
 		return nil, nil

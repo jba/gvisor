@@ -33,11 +33,11 @@ type aioManager struct {
 
 	// contexts is the set of asynchronous I/O contexts.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	contexts map[uint64]*AIOContext
 }
 
-// +checklocksexclude:mm.aioManager.mu
+//checklocks:exclude mm.aioManager.mu
 func (mm *MemoryManager) destroyAIOManager(ctx context.Context) {
 	mm.aioManager.mu.Lock()
 	defer mm.aioManager.mu.Unlock()
@@ -51,7 +51,7 @@ func (mm *MemoryManager) destroyAIOManager(ctx context.Context) {
 //
 // Returns false if 'id' is currently in use.
 //
-// +checklocksexclude:a.mu
+//checklocks:exclude a.mu
 func (a *aioManager) newAIOContext(events uint32, id uint64) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -76,7 +76,7 @@ func (a *aioManager) newAIOContext(events uint32, id uint64) bool {
 // The caller must not hold the target context's mu. checklocks cannot name
 // that mutex in this contract because the context comes from the map.
 //
-// +checklocks:mm.aioManager.mu
+//checklocks:guard mm.aioManager.mu
 func (mm *MemoryManager) destroyAIOContextLocked(ctx context.Context, id uint64) *AIOContext {
 	aioCtx, ok := mm.aioManager.contexts[id]
 	if !ok {
@@ -92,7 +92,7 @@ func (mm *MemoryManager) destroyAIOContextLocked(ctx context.Context, id uint64)
 //
 // Returns false if context does not exist.
 //
-// +checklocksexclude:a.mu
+//checklocks:exclude a.mu
 func (a *aioManager) lookupAIOContext(id uint64) (*AIOContext, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -114,14 +114,14 @@ type ioResult struct {
 type AIOContext struct {
 	// requestReady is the notification channel used for all requests.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	requestReady chan struct{} `state:"nosave"`
 
 	mu aioContextMutex `state:"nosave"`
 
 	// results is the set of completed requests.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	results ioList
 
 	// maxOutstanding is the maximum number of outstanding entries; this value
@@ -132,18 +132,18 @@ type AIOContext struct {
 	// be the number of entries in the result list or that are expected to be
 	// added to the result list.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	outstanding uint32
 
 	// dead is set when the context is destroyed.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	dead bool `state:"zerovalue"`
 }
 
 // destroy marks the context dead.
 //
-// +checklocksexclude:aio.mu
+//checklocks:exclude aio.mu
 func (aio *AIOContext) destroy() {
 	aio.mu.Lock()
 	defer aio.mu.Unlock()
@@ -151,7 +151,7 @@ func (aio *AIOContext) destroy() {
 	aio.checkForDone()
 }
 
-// +checklocks:aio.mu
+//checklocks:guard aio.mu
 func (aio *AIOContext) checkForDone() {
 	if aio.dead && aio.outstanding == 0 {
 		close(aio.requestReady)
@@ -162,7 +162,7 @@ func (aio *AIOContext) checkForDone() {
 // Prepare reserves space for a new request, returning nil if available.
 // Returns EAGAIN if the context is busy and EINVAL if the context is dead.
 //
-// +checklocksexclude:aio.mu
+//checklocks:exclude aio.mu
 func (aio *AIOContext) Prepare() error {
 	aio.mu.Lock()
 	defer aio.mu.Unlock()
@@ -181,7 +181,7 @@ func (aio *AIOContext) Prepare() error {
 // PopRequest pops a completed request if available, this function does not do
 // any blocking. Returns false if no request is available.
 //
-// +checklocksexclude:aio.mu
+//checklocks:exclude aio.mu
 func (aio *AIOContext) PopRequest() (any, bool) {
 	aio.mu.Lock()
 	defer aio.mu.Unlock()
@@ -202,7 +202,7 @@ func (aio *AIOContext) PopRequest() (any, bool) {
 // FinishRequest finishes a pending request. It queues up the data
 // and notifies listeners.
 //
-// +checklocksexclude:aio.mu
+//checklocks:exclude aio.mu
 func (aio *AIOContext) FinishRequest(data any) {
 	aio.mu.Lock()
 	defer aio.mu.Unlock()
@@ -222,7 +222,7 @@ func (aio *AIOContext) FinishRequest(data any) {
 // completed. Returns nil if the context is destroyed and there are no more
 // outstanding requests.
 //
-// +checklocksexclude:aio.mu
+//checklocks:exclude aio.mu
 func (aio *AIOContext) WaitChannel() chan struct{} {
 	aio.mu.Lock()
 	defer aio.mu.Unlock()
@@ -231,7 +231,7 @@ func (aio *AIOContext) WaitChannel() chan struct{} {
 
 // Dead returns true if the context has been destroyed.
 //
-// +checklocksexclude:aio.mu
+//checklocks:exclude aio.mu
 func (aio *AIOContext) Dead() bool {
 	aio.mu.Lock()
 	defer aio.mu.Unlock()
@@ -240,7 +240,7 @@ func (aio *AIOContext) Dead() bool {
 
 // CancelPendingRequest forgets about a request that hasn't yet completed.
 //
-// +checklocksexclude:aio.mu
+//checklocks:exclude aio.mu
 func (aio *AIOContext) CancelPendingRequest() {
 	aio.mu.Lock()
 	defer aio.mu.Unlock()
@@ -254,7 +254,7 @@ func (aio *AIOContext) CancelPendingRequest() {
 
 // Drain drops all completed requests. Pending requests remain untouched.
 //
-// +checklocksexclude:aio.mu
+//checklocks:exclude aio.mu
 func (aio *AIOContext) Drain() {
 	aio.mu.Lock()
 	defer aio.mu.Unlock()
@@ -402,9 +402,9 @@ func (m *aioMappable) InvalidateUnsavable(ctx context.Context) error {
 //
 // NewAIOContext is analogous to Linux's fs/aio.c:ioctx_alloc().
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
-// +checklocksexclude:mm.aioManager.mu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
+//checklocks:exclude mm.aioManager.mu
 func (mm *MemoryManager) NewAIOContext(ctx context.Context, events uint32) (uint64, error) {
 	// libaio get_ioevents() expects context "handle" to be a valid address.
 	// libaio peeks inside looking for a magic number. This function allocates
@@ -439,9 +439,9 @@ func (mm *MemoryManager) NewAIOContext(ctx context.Context, events uint32) (uint
 // DestroyAIOContext destroys an asynchronous I/O context. It returns the
 // destroyed context. nil if the context does not exist.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
-// +checklocksexclude:mm.aioManager.mu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
+//checklocks:exclude mm.aioManager.mu
 func (mm *MemoryManager) DestroyAIOContext(ctx context.Context, id uint64) *AIOContext {
 	if !mm.isValidAddr(ctx, id) {
 		return nil
@@ -464,9 +464,9 @@ func (mm *MemoryManager) DestroyAIOContext(ctx context.Context, id uint64) *AIOC
 // LookupAIOContext looks up the given context. It returns false if the context
 // does not exist.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
-// +checklocksexclude:mm.aioManager.mu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
+//checklocks:exclude mm.aioManager.mu
 func (mm *MemoryManager) LookupAIOContext(ctx context.Context, id uint64) (*AIOContext, bool) {
 	aioCtx, ok := mm.aioManager.lookupAIOContext(id)
 	if !ok {
@@ -484,8 +484,8 @@ func (mm *MemoryManager) LookupAIOContext(ctx context.Context, id uint64) (*AIOC
 // isValidAddr determines if the address `id` is valid. (Linux also reads 4
 // bytes from id).
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) isValidAddr(ctx context.Context, id uint64) bool {
 	var buf [4]byte
 	_, err := mm.CopyIn(ctx, hostarch.Addr(id), buf[:], usermem.IOOpts{})

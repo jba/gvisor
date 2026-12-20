@@ -70,7 +70,7 @@ type Queue struct {
 	// not be used. Operations on the queue should check dead, and return
 	// EIDRM if set to true.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	dead bool
 
 	// obj defines basic fields that should be included in all SysV IPC objects.
@@ -89,48 +89,48 @@ type Queue struct {
 
 	// messages is a list of sent messages.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	messages msgList
 
 	// sendTime is the last time a msgsnd was performed.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	sendTime ktime.Time
 
 	// receiveTime is the last time a msgrcv was performed.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	receiveTime ktime.Time
 
 	// changeTime is the last time the queue was modified using msgctl.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	changeTime ktime.Time
 
 	// byteCount is the current number of message bytes in the queue.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	byteCount uint64
 
 	// messageCount is the current number of messages in the queue.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	messageCount uint64
 
 	// maxBytes is the maximum allowed number of bytes in the queue, and is also
 	// used as a limit for the number of total possible messages.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	maxBytes uint64
 
 	// sendPID is the PID of the process that performed the last msgsnd.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	sendPID int32
 
 	// receivePID is the PID of the process that performed the last msgrcv.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	receivePID int32
 }
 
@@ -167,7 +167,7 @@ func (m *Message) makeCopy() *Message {
 // FindOrCreate creates a new message queue or returns an existing one. See
 // msgget(2).
 //
-// +checklocksexclude:r.reg.Mu
+//checklocks:exclude r.reg.Mu
 func (r *Registry) FindOrCreate(ctx context.Context, key ipc.Key, mode linux.FileMode, private, create, exclusive bool) (*Queue, error) {
 	r.reg.Mu.Lock()
 	defer r.reg.Mu.Unlock()
@@ -194,7 +194,7 @@ func (r *Registry) FindOrCreate(ctx context.Context, key ipc.Key, mode linux.Fil
 // newQueueLocked creates a new queue using the given fields. An error is
 // returned if there're no more available identifiers.
 //
-// +checklocks:r.reg.Mu
+//checklocks:guard r.reg.Mu
 func (r *Registry) newQueueLocked(ctx context.Context, key ipc.Key, creds *auth.Credentials, mode linux.FileMode) (*Queue, error) {
 	q := &Queue{
 		registry:    r,
@@ -216,7 +216,7 @@ func (r *Registry) newQueueLocked(ctx context.Context, key ipc.Key, creds *auth.
 // writers) and writers will be awakened and fail. Remove will return an error
 // if the ID is invalid, or the user doesn't have privileges.
 //
-// +checklocksexclude:r.reg.Mu
+//checklocks:exclude r.reg.Mu
 func (r *Registry) Remove(id ipc.ID, creds *auth.Credentials) error {
 	r.reg.Mu.Lock()
 	defer r.reg.Mu.Unlock()
@@ -227,7 +227,7 @@ func (r *Registry) Remove(id ipc.ID, creds *auth.Credentials) error {
 // FindByID returns the queue with the specified ID and an error if the ID
 // doesn't exist.
 //
-// +checklocksexclude:r.reg.Mu
+//checklocks:exclude r.reg.Mu
 func (r *Registry) FindByID(id ipc.ID) (*Queue, error) {
 	r.reg.Mu.Lock()
 	defer r.reg.Mu.Unlock()
@@ -255,7 +255,7 @@ func (r *Registry) IPCInfo(ctx context.Context) *linux.MsgInfo {
 
 // MsgInfo reports global parameters for message queues. See msgctl(MSG_INFO).
 //
-// +checklocksexclude:r.reg.Mu
+//checklocks:exclude r.reg.Mu
 func (r *Registry) MsgInfo(ctx context.Context) *linux.MsgInfo {
 	r.reg.Mu.Lock()
 	defer r.reg.Mu.Unlock()
@@ -286,9 +286,9 @@ func (r *Registry) MsgInfo(ctx context.Context) *linux.MsgInfo {
 // Send appends a message to the message queue, and returns an error if sending
 // fails. See msgsnd(2).
 //
-// +checklocksexclude:q.mu
-// +checklocksexclude:q.receivers.mu
-// +checklocksexclude:q.senders.mu
+//checklocks:exclude q.mu
+//checklocks:exclude q.receivers.mu
+//checklocks:exclude q.senders.mu
 func (q *Queue) Send(ctx context.Context, m Message, wait bool, pid int32) error {
 	// Try to perform a non-blocking send using queue.append. If EWOULDBLOCK
 	// is returned, start the blocking procedure. Otherwise, return normally.
@@ -327,8 +327,8 @@ func (q *Queue) Send(ctx context.Context, m Message, wait bool, pid int32) error
 // the message would cause the queue to exceed its maximum capacity, which can
 // be used as a signal to block the task. Other errors should be returned as is.
 //
-// +checklocksexclude:q.mu
-// +checklocksexclude:q.receivers.mu
+//checklocks:exclude q.mu
+//checklocks:exclude q.receivers.mu
 func (q *Queue) push(ctx context.Context, m Message, creds *auth.Credentials, pid int32) error {
 	if m.Type <= 0 {
 		return linuxerr.EINVAL
@@ -391,9 +391,9 @@ func (q *Queue) push(ctx context.Context, m Message, creds *auth.Credentials, pi
 // Callers must preserve the payload immutability described by Message, since
 // returned aliases may survive removal. See msgrcv(2).
 //
-// +checklocksexclude:q.mu
-// +checklocksexclude:q.receivers.mu
-// +checklocksexclude:q.senders.mu
+//checklocks:exclude q.mu
+//checklocks:exclude q.receivers.mu
+//checklocks:exclude q.senders.mu
 func (q *Queue) Receive(ctx context.Context, mType int64, maxSize uint64, flags, pid int32) (*Message, error) {
 	if maxSize > math.MaxInt64 {
 		return nil, linuxerr.EINVAL
@@ -433,8 +433,8 @@ func (q *Queue) Receive(ctx context.Context, mType int64, maxSize uint64, flags,
 // empty or no message of the specified type is available, a EWOULDBLOCK error
 // is returned, which can then be used as a signal to block the process or fail.
 //
-// +checklocksexclude:q.mu
-// +checklocksexclude:q.senders.mu
+//checklocks:exclude q.mu
+//checklocks:exclude q.senders.mu
 func (q *Queue) pop(ctx context.Context, creds *auth.Credentials, mType int64, maxSize uint64, flags, pid int32) (*Message, error) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -504,7 +504,7 @@ func (q *Queue) pop(ctx context.Context, creds *auth.Credentials, mType int64, m
 // message is found. If except is true, the first message of a type not equal
 // to mType will be returned.
 //
-// +checklocks:q.mu
+//checklocks:guard q.mu
 func (q *Queue) msgOfType(mType int64, except bool) *Message {
 	if except {
 		for msg := q.messages.Front(); msg != nil; msg = msg.Next() {
@@ -526,7 +526,7 @@ func (q *Queue) msgOfType(mType int64, except bool) *Message {
 // msgOfTypeLessThan return the first message with the lowest type less
 // than or equal to mType, nil if no such message exists.
 //
-// +checklocks:q.mu
+//checklocks:guard q.mu
 func (q *Queue) msgOfTypeLessThan(mType int64) (m *Message) {
 	min := mType
 	for msg := q.messages.Front(); msg != nil; msg = msg.Next() {
@@ -540,7 +540,7 @@ func (q *Queue) msgOfTypeLessThan(mType int64) (m *Message) {
 
 // msgAtIndex returns a pointer to a message at given index, nil if non exits.
 //
-// +checklocks:q.mu
+//checklocks:guard q.mu
 func (q *Queue) msgAtIndex(mType int64) *Message {
 	msg := q.messages.Front()
 	for ; mType != 0 && msg != nil; mType-- {
@@ -551,7 +551,7 @@ func (q *Queue) msgAtIndex(mType int64) *Message {
 
 // Set modifies some values of the queue. See msgctl(IPC_SET).
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *Queue) Set(ctx context.Context, ds *linux.MsqidDS) error {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -576,7 +576,7 @@ func (q *Queue) Set(ctx context.Context, ds *linux.MsqidDS) error {
 // Stat returns a MsqidDS object filled with information about the queue. See
 // msgctl(IPC_STAT) and msgctl(MSG_STAT).
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *Queue) Stat(ctx context.Context) (*linux.MsqidDS, error) {
 	return q.stat(ctx, vfs.MayRead)
 }
@@ -584,7 +584,7 @@ func (q *Queue) Stat(ctx context.Context) (*linux.MsqidDS, error) {
 // StatAny is similar to Queue.Stat, but doesn't require read permission. See
 // msgctl(MSG_STAT_ANY).
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *Queue) StatAny(ctx context.Context) (*linux.MsqidDS, error) {
 	return q.stat(ctx, 0)
 }
@@ -592,7 +592,7 @@ func (q *Queue) StatAny(ctx context.Context) (*linux.MsqidDS, error) {
 // stat returns a MsqidDS object filled with information about the queue. An
 // error is returned if the user doesn't have the specified permissions.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *Queue) stat(ctx context.Context, ats vfs.AccessTypes) (*linux.MsqidDS, error) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -626,14 +626,14 @@ func (q *Queue) stat(ctx context.Context, ats vfs.AccessTypes) (*linux.MsqidDS, 
 
 // Lock implements ipc.Mechanism.Lock.
 //
-// +checklocksacquire:q.mu
+//checklocks:acquire q.mu
 func (q *Queue) Lock() {
 	q.mu.Lock()
 }
 
 // Unlock implements ipc.Mechanism.Unlock.
 //
-// +checklocksrelease:q.mu
+//checklocks:release q.mu
 func (q *Queue) Unlock() {
 	q.mu.Unlock()
 }
@@ -645,9 +645,9 @@ func (q *Queue) Object() *ipc.Object {
 
 // Destroy implements ipc.Mechanism.Destroy.
 //
-// +checklocks:q.mu
-// +checklocksexclude:q.receivers.mu
-// +checklocksexclude:q.senders.mu
+//checklocks:guard q.mu
+//checklocks:exclude q.receivers.mu
+//checklocks:exclude q.senders.mu
 func (q *Queue) Destroy() {
 	q.dead = true
 

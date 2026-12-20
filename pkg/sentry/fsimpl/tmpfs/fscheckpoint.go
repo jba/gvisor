@@ -64,7 +64,7 @@ type fsckptRegularFileSegment struct {
 	Value uint64
 }
 
-// +checklocks:rf.inode.mu
+//checklocks:guard rf.inode.mu
 func (fsckptTarWriterCallbacks) writeRegularFile(ctx context.Context, rf *regularFile, hdr *tar.Header, tw *tar.Writer, _ io.Writer) error {
 	rf.dataMu.RLock()
 	size := rf.size.RacyLoad()

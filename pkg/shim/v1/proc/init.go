@@ -317,12 +317,12 @@ func lockRuntimeFor(mu *runtimeMutex, parent context.Context, timeout time.Durat
 		return nil, nil, cause
 	}
 	if err := context.Cause(ctx); err != nil {
-		mu.Unlock() // +checklocksforce: semaphore acquisition succeeded above.
+		mu.Unlock() //checklocks:force semaphore acquisition succeeded above.
 		cancel()
 		return nil, nil, err
 	}
 	return ctx, func() {
-		mu.Unlock() // +checklocksforce: releases the successful semaphore acquisition.
+		mu.Unlock() //checklocks:force releases the successful semaphore acquisition.
 		cancel()
 	}, nil
 }

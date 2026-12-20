@@ -28,41 +28,47 @@ type keepalivelockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keepaliveMutex) Lock() {
 	locking.AddGLock(keepaliveprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keepaliveMutex) NestedLock(i keepalivelockNameIndex) {
 	locking.AddGLock(keepaliveprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keepaliveMutex) Unlock() {
 	locking.DelGLock(keepaliveprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keepaliveMutex) NestedUnlock(i keepalivelockNameIndex) {
 	locking.DelGLock(keepaliveprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keepaliveMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keepaliveMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

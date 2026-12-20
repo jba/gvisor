@@ -63,9 +63,9 @@ func failCloneAfterTaskCreation(nt *Task) {
 // Preconditions: The caller must be running Task.doSyscallInvoke on the task
 // goroutine.
 //
-// +checklocksexclude:t.mu
-// +checklocksexclude:t.tg.pidns.owner.mu
-// +checklocksexclude:t.tg.signalHandlers.mu
+//checklocks:exclude t.mu
+//checklocks:exclude t.tg.pidns.owner.mu
+//checklocks:exclude t.tg.signalHandlers.mu
 func (t *Task) Clone(args *linux.CloneArgs) (ThreadID, *SyscallControl, error) {
 	if args.Flags&^SupportedCloneFlags != 0 {
 		return 0, nil, linuxerr.EINVAL
@@ -258,8 +258,8 @@ func (t *Task) Clone(args *linux.CloneArgs) (ThreadID, *SyscallControl, error) {
 	if args.Flags&linux.CLONE_NEWNS != 0 {
 		// CLONE_NEWNS forced a private Fork above. checklocks cannot infer
 		// ownership of the returned context before the child is created.
-		root := &fsContext.root // +checklocksignore
-		cwd := &fsContext.cwd   // +checklocksignore
+		root := &fsContext.root //checklocks:ignore
+		cwd := &fsContext.cwd   //checklocks:ignore
 		var err error
 		mntns, err = t.k.vfs.CloneMountNamespace(t, userns, mntns, root, cwd, t.k)
 		if err != nil {
@@ -600,7 +600,7 @@ func (nss *namespaceSet) release(t *Task) {
 	}
 }
 
-// +checklocksexclude:target.mu
+//checklocks:exclude target.mu
 func (nss *namespaceSet) initFromTask(t *Task, target *Task, flags int32) error {
 	supported := uint32(linux.CLONE_NEWPID | linux.CLONE_NEWNET | linux.CLONE_NEWUTS | linux.CLONE_NEWIPC | linux.CLONE_NEWNS | linux.CLONE_NEWUSER)
 	if target.k.Cgroup2FS().EverMounted() {
@@ -847,14 +847,14 @@ func (t *Task) Setns(fd *vfs.FileDescription, flags int32) error {
 		nss.fsContext = oldFSContext.Fork()
 		// This Fork remains private until the namespace swap below.
 		// checklocks cannot infer ownership of the returned context.
-		oldRoot := nss.fsContext.root // +checklocksignore
-		oldCwd := nss.fsContext.cwd   // +checklocksignore
+		oldRoot := nss.fsContext.root //checklocks:ignore
+		oldCwd := nss.fsContext.cwd   //checklocks:ignore
 		oldRoot.DecRef(t)
 		oldCwd.DecRef(t)
 		vd := nss.mountNS.Root(t)
-		nss.fsContext.root = vd // +checklocksignore
+		nss.fsContext.root = vd //checklocks:ignore
 		vd.IncRef()
-		nss.fsContext.cwd = vd // +checklocksignore
+		nss.fsContext.cwd = vd //checklocks:ignore
 	}
 
 	// Swap to new namespaces.
@@ -1023,8 +1023,8 @@ func (t *Task) Unshare(flags int32) error {
 	if flags&linux.CLONE_NEWNS != 0 {
 		// CLONE_NEWNS forced a private Fork above, not published until
 		// unshareFromTask below. checklocks cannot infer that ownership.
-		root := &newFSContext.root // +checklocksignore
-		cwd := &newFSContext.cwd   // +checklocksignore
+		root := &newFSContext.root //checklocks:ignore
+		cwd := &newFSContext.cwd   //checklocks:ignore
 		var err error
 		newMountNS, err = t.k.vfs.CloneMountNamespace(t, creds.UserNamespace, t.mountNamespace, root, cwd, t.k)
 		if err != nil {

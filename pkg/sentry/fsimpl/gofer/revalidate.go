@@ -45,7 +45,7 @@ func (errRevalidationStepDone) Error() string {
 // Preconditions:
 //   - fs.renameMu must be locked.
 //
-// +checklocksread:fs.renameMu
+//checklocks:read fs.renameMu
 func (fs *filesystem) revalidatePath(ctx context.Context, rpOrig resolvingPath, start *dentry, ds **[]*dentry) error {
 	// Revalidation is done even if start is synthetic in case the path is
 	// something like: ../non_synthetic_file.
@@ -66,7 +66,7 @@ func (fs *filesystem) revalidatePath(ctx context.Context, rpOrig resolvingPath, 
 //   - fs.renameMu must be locked.
 //   - parent must have up to date metadata.
 //
-// +checklocksread:fs.renameMu
+//checklocks:read fs.renameMu
 func (fs *filesystem) revalidateOne(ctx context.Context, vfsObj *vfs.VirtualFilesystem, parent *dentry, name string, ds **[]*dentry) error {
 	// Skip revalidation for interop mode different than InteropModeShared or
 	// if the parent is synthetic (child must be synthetic too, but it cannot be
@@ -87,7 +87,7 @@ func (fs *filesystem) revalidateOne(ctx context.Context, vfsObj *vfs.VirtualFile
 	// Note that child can not be nil, because we don't cache negative entries
 	// when InteropModeShared is in effect.
 	state.add(child)
-	return state.doRevalidation(ctx, vfsObj, ds) // +checklocksforce: fs.renameMu is locked; parent belongs to fs.
+	return state.doRevalidation(ctx, vfsObj, ds) //checklocks:force fs.renameMu is locked; parent belongs to fs.
 }
 
 // revalidate revalidates path components in rp until done returns true, or
@@ -98,7 +98,7 @@ func (fs *filesystem) revalidateOne(ctx context.Context, vfsObj *vfs.VirtualFile
 //   - fs.renameMu must be locked.
 //   - InteropModeShared is in effect.
 //
-// +checklocksread:fs.renameMu
+//checklocks:read fs.renameMu
 func (fs *filesystem) revalidate(ctx context.Context, rp resolvingPath, start *dentry, ds **[]*dentry) error {
 	state := makeRevalidateState(start, true /* refreshStart */)
 	defer state.release()
@@ -110,7 +110,7 @@ done:
 		if err != nil {
 			switch err.(type) {
 			case errPartialRevalidation:
-				if err := state.doRevalidation(ctx, rp.VirtualFilesystem(), ds); err != nil { // +checklocksforce: fs.renameMu is locked; state.start belongs to fs.
+				if err := state.doRevalidation(ctx, rp.VirtualFilesystem(), ds); err != nil { //checklocks:force fs.renameMu is locked; state.start belongs to fs.
 					return err
 				}
 
@@ -126,7 +126,7 @@ done:
 			}
 		}
 	}
-	return state.doRevalidation(ctx, rp.VirtualFilesystem(), ds) // +checklocksforce: fs.renameMu is locked; state.start belongs to fs.
+	return state.doRevalidation(ctx, rp.VirtualFilesystem(), ds) //checklocks:force fs.renameMu is locked; state.start belongs to fs.
 }
 
 // revalidateStep walks one element of the path and updates revalidationState
@@ -204,7 +204,7 @@ func (fs *filesystem) revalidateStep(ctx context.Context, rp resolvingPath, d *d
 
 // Precondition: fs.renameMu must be locked.
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) invalidate(ctx context.Context, vfsObj *vfs.VirtualFilesystem, ds **[]*dentry) {
 	// Remove d from its parent.
 	name := d.name
@@ -271,7 +271,7 @@ func (d *dentry) invalidate(ctx context.Context, vfsObj *vfs.VirtualFilesystem, 
 	}
 }
 
-// +checklocks:parent.childrenMu
+//checklocks:guard parent.childrenMu
 func (d *dentry) deleteSynthetic(parent *dentry, ds **[]*dentry) {
 	d.setDeleted()
 	*ds = appendDentry(*ds, d)
@@ -353,7 +353,8 @@ func (r *revalidateState) add(d *dentry) {
 
 // reset releases all metadata locks and resets all fields to allow this
 // instance to be reused.
-// +checklocksignore
+//
+//checklocks:ignore
 func (r *revalidateState) reset(start *dentry, refreshStart bool) {
 	r.start = start
 	r.refreshStart = refreshStart

@@ -26,7 +26,7 @@ func (t *TCPSynOptions) StateFields() []string {
 
 func (t *TCPSynOptions) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *TCPSynOptions) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.SaveUint16(0, &t.MSS)
@@ -40,7 +40,7 @@ func (t *TCPSynOptions) StateSave(stateSinkObject state.Sink) {
 
 func (t *TCPSynOptions) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *TCPSynOptions) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint16(0, &t.MSS)
 	stateSourceObject.LoadInt(1, &t.WS)
@@ -64,7 +64,7 @@ func (r *SACKBlock) StateFields() []string {
 
 func (r *SACKBlock) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *SACKBlock) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.Start)
@@ -73,7 +73,7 @@ func (r *SACKBlock) StateSave(stateSinkObject state.Sink) {
 
 func (r *SACKBlock) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *SACKBlock) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.Start)
 	stateSourceObject.Load(1, &r.End)
@@ -94,7 +94,7 @@ func (t *TCPOptions) StateFields() []string {
 
 func (t *TCPOptions) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *TCPOptions) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.SaveBool(0, &t.TS)
@@ -105,7 +105,7 @@ func (t *TCPOptions) StateSave(stateSinkObject state.Sink) {
 
 func (t *TCPOptions) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *TCPOptions) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &t.TS)
 	stateSourceObject.LoadUint32(1, &t.TSVal)

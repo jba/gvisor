@@ -519,7 +519,7 @@ type containerMounter struct {
 	hostFS filter.HostFSAccess
 }
 
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) newContainerMounter(info *containerInfo) *containerMounter {
 	return &containerMounter{
 		l:                 l,
@@ -1511,7 +1511,7 @@ func (c *containerMounter) getSharedMount(ctx context.Context, spec *specs.Spec,
 // system-wide nsdelegate flag, and controller enablement for per-container
 // child cgroups.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) setupCgroup2() error {
 	cg2Mount, err := cgroup2fs.InitHierarchy(l.k.SupervisorContext(), l.k)
 	if err != nil {
@@ -1542,7 +1542,7 @@ func specHasCgroupMount(spec *specs.Spec) bool {
 // call it (typically via defer) once the container's process has been
 // created, or once creation has failed.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) setupContainerCgroup2(info *containerInfo) (func(), error) {
 	ctx := l.k.SupervisorContext()
 	creds := auth.NewRootCredentials(l.k.RootUserNamespace())
@@ -1621,7 +1621,7 @@ func (l *Loader) setupContainerCgroup2(info *containerInfo) (func(), error) {
 // spec declared the given cgroup namespace path, or nil if no such container
 // exists. A non-nil return holds a reference for the caller.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) findCgroupNamespace(path string) *kernel.CgroupNamespace {
 	for _, p := range l.processes {
 		if p.cgroupnsPath != path || p.tg == nil {
@@ -1639,7 +1639,7 @@ func (l *Loader) findCgroupNamespace(path string) *kernel.CgroupNamespace {
 // created. It may legitimately fail, e.g. if another container migrated a
 // task into the subtree.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) removeContainerCgroup2(cid string) {
 	if l.cgroup2Mount == nil {
 		return

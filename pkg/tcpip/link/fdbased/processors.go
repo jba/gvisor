@@ -34,7 +34,7 @@ import (
 // +stateify savable
 type processor struct {
 	mu processorMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	pkts stack.PacketBufferList
 
 	e           *endpoint

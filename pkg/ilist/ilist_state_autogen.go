@@ -21,7 +21,7 @@ func (l *List) StateFields() []string {
 
 func (l *List) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *List) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -30,7 +30,7 @@ func (l *List) StateSave(stateSinkObject state.Sink) {
 
 func (l *List) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *List) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -49,7 +49,7 @@ func (e *Entry) StateFields() []string {
 
 func (e *Entry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Entry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -58,7 +58,7 @@ func (e *Entry) StateSave(stateSinkObject state.Sink) {
 
 func (e *Entry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Entry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)

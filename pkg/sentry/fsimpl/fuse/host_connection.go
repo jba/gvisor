@@ -51,7 +51,7 @@ type hostConnection struct {
 
 	// closed is true once hostFD has been closed by release.
 	//
-	// +checklocks:writeMu
+	//checklocks:guard writeMu
 	closed bool
 }
 

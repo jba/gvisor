@@ -28,41 +28,47 @@ type streamQueueReceiverlockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *streamQueueReceiverMutex) Lock() {
 	locking.AddGLock(streamQueueReceiverprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *streamQueueReceiverMutex) NestedLock(i streamQueueReceiverlockNameIndex) {
 	locking.AddGLock(streamQueueReceiverprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *streamQueueReceiverMutex) Unlock() {
 	locking.DelGLock(streamQueueReceiverprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *streamQueueReceiverMutex) NestedUnlock(i streamQueueReceiverlockNameIndex) {
 	locking.DelGLock(streamQueueReceiverprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *streamQueueReceiverMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *streamQueueReceiverMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

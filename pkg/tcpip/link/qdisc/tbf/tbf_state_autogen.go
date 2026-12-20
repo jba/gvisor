@@ -27,7 +27,7 @@ func (d *discipline) StateFields() []string {
 
 func (d *discipline) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *discipline) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.lower)
@@ -42,7 +42,7 @@ func (d *discipline) StateSave(stateSinkObject state.Sink) {
 
 func (d *discipline) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *discipline) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.lower)
 	stateSourceObject.LoadUint64(1, &d.rate)

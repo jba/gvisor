@@ -62,18 +62,18 @@ var (
 	// warnedSet records call sites already reported by BugTracebackOnce and
 	// BugTracebackfOnce.
 	//
-	// +checklocks:warnedMu
+	//checklocks:guard warnedMu
 	warnedSet = make(map[string]struct{})
 )
 
-// +checklocksexclude:warnedMu
 //
+//checklocks:exclude warnedMu
 //go:noinline
 func reportBugErrOnce(caller int, err error) {
 	reportBugOnce(caller+1, err.Error(), nil)
 }
 
-// +checklocksexclude:warnedMu
+//checklocks:exclude warnedMu
 func reportBugOnce(caller int, msg string, vars []any) {
 	var b strings.Builder
 	if _, file, line, ok := runtime.Caller(caller); ok {

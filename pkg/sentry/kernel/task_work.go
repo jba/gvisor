@@ -29,7 +29,7 @@ type TaskWorker interface {
 // performed prior to returning to user space. See TaskWorker.TaskWork for
 // semantics regarding registration.
 //
-// +checklocksexclude:t.taskWorkMu
+//checklocks:exclude t.taskWorkMu
 func (t *Task) RegisterWork(work TaskWorker) {
 	t.taskWorkMu.Lock()
 	defer t.taskWorkMu.Unlock()

@@ -24,7 +24,7 @@ func (f *futexWaitRestartBlock) StateFields() []string {
 
 func (f *futexWaitRestartBlock) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *futexWaitRestartBlock) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.Save(0, &f.duration)
@@ -36,7 +36,7 @@ func (f *futexWaitRestartBlock) StateSave(stateSinkObject state.Sink) {
 
 func (f *futexWaitRestartBlock) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *futexWaitRestartBlock) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &f.duration)
 	stateSourceObject.LoadUint64(1, &f.addr)
@@ -59,7 +59,7 @@ func (p *pollRestartBlock) StateFields() []string {
 
 func (p *pollRestartBlock) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *pollRestartBlock) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.pfdAddr)
@@ -69,7 +69,7 @@ func (p *pollRestartBlock) StateSave(stateSinkObject state.Sink) {
 
 func (p *pollRestartBlock) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *pollRestartBlock) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.pfdAddr)
 	stateSourceObject.LoadUint(1, &p.nfds)
@@ -90,7 +90,7 @@ func (n *clockNanosleepRestartBlock) StateFields() []string {
 
 func (n *clockNanosleepRestartBlock) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *clockNanosleepRestartBlock) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.Save(0, &n.c)
@@ -100,7 +100,7 @@ func (n *clockNanosleepRestartBlock) StateSave(stateSinkObject state.Sink) {
 
 func (n *clockNanosleepRestartBlock) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *clockNanosleepRestartBlock) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &n.c)
 	stateSourceObject.Load(1, &n.end)

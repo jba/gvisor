@@ -31,41 +31,47 @@ const (
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *regularFileFDMutex) Lock() {
 	locking.AddGLock(regularFileFDprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *regularFileFDMutex) NestedLock(i regularFileFDlockNameIndex) {
 	locking.AddGLock(regularFileFDprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *regularFileFDMutex) Unlock() {
 	locking.DelGLock(regularFileFDprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *regularFileFDMutex) NestedUnlock(i regularFileFDlockNameIndex) {
 	locking.DelGLock(regularFileFDprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *regularFileFDMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *regularFileFDMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

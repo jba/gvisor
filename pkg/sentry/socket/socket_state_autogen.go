@@ -37,7 +37,7 @@ func (i *IPControlMessages) StateFields() []string {
 
 func (i *IPControlMessages) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IPControlMessages) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveBool(0, &i.HasTimestamp)
@@ -62,7 +62,7 @@ func (i *IPControlMessages) StateSave(stateSinkObject state.Sink) {
 
 func (i *IPControlMessages) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IPControlMessages) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &i.HasTimestamp)
 	stateSourceObject.Load(1, &i.Timestamp)
@@ -97,7 +97,7 @@ func (to *SendReceiveTimeout) StateFields() []string {
 
 func (to *SendReceiveTimeout) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (to *SendReceiveTimeout) StateSave(stateSinkObject state.Sink) {
 	to.beforeSave()
 	stateSinkObject.Save(0, &to.send)
@@ -106,7 +106,7 @@ func (to *SendReceiveTimeout) StateSave(stateSinkObject state.Sink) {
 
 func (to *SendReceiveTimeout) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (to *SendReceiveTimeout) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &to.send)
 	stateSourceObject.Load(1, &to.recv)

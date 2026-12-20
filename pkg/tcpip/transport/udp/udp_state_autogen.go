@@ -28,7 +28,7 @@ func (u *udpPacket) StateFields() []string {
 
 func (u *udpPacket) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *udpPacket) StateSave(stateSinkObject state.Sink) {
 	u.beforeSave()
 	stateSinkObject.Save(0, &u.udpPacketEntry)
@@ -44,7 +44,7 @@ func (u *udpPacket) StateSave(stateSinkObject state.Sink) {
 
 func (u *udpPacket) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *udpPacket) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &u.udpPacketEntry)
 	stateSourceObject.Load(1, &u.netProto)
@@ -85,7 +85,7 @@ func (e *endpoint) StateFields() []string {
 	}
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.DefaultSocketOptionsHandler)
@@ -109,7 +109,7 @@ func (e *endpoint) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.SaveUint16(18, &e.remotePort)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.DefaultSocketOptionsHandler)
 	stateSourceObject.Load(1, &e.stack)
@@ -133,7 +133,7 @@ func (e *endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source
 	stateSourceObject.AfterLoadTo(e)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateAfterLoad(ctx context.Context) {
 	e.afterLoad(ctx)
 }
@@ -150,7 +150,7 @@ func (p *protocol) StateFields() []string {
 
 func (p *protocol) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocol) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.stack)
@@ -158,7 +158,7 @@ func (p *protocol) StateSave(stateSinkObject state.Sink) {
 
 func (p *protocol) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocol) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.stack)
 }
@@ -176,7 +176,7 @@ func (l *udpPacketList) StateFields() []string {
 
 func (l *udpPacketList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *udpPacketList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -185,7 +185,7 @@ func (l *udpPacketList) StateSave(stateSinkObject state.Sink) {
 
 func (l *udpPacketList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *udpPacketList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -204,7 +204,7 @@ func (e *udpPacketEntry) StateFields() []string {
 
 func (e *udpPacketEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *udpPacketEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -213,7 +213,7 @@ func (e *udpPacketEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *udpPacketEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *udpPacketEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)

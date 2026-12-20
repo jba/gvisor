@@ -35,7 +35,7 @@ type Forwarder struct {
 	handler     func(*ForwarderRequest)
 
 	mu forwarderMutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	inFlight map[stack.TransportEndpointID]struct{}
 	listen   *listenContext
 }
@@ -111,7 +111,7 @@ func (f *Forwarder) HandlePacket(id stack.TransportEndpointID, pkt *stack.Packet
 // ForwardedPacketExperimentOption must finish before Complete begins.
 type ForwarderRequest struct {
 	mu forwarderRequestMutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	forwarder  *Forwarder
 	segment    *segment
 	synOptions header.TCPSynOptions

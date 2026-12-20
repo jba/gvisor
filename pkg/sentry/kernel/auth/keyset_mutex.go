@@ -26,75 +26,86 @@ type keysetlockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) Lock() {
 	locking.AddGLock(keysetprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) NestedLock(i keysetlockNameIndex) {
 	locking.AddGLock(keysetprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) Unlock() {
 	m.mu.Unlock()
 	locking.DelGLock(keysetprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) NestedUnlock(i keysetlockNameIndex) {
 	m.mu.Unlock()
 	locking.DelGLock(keysetprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLock locks m for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) RLock() {
 	locking.AddGLock(keysetprefixIndex, -1) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // NestedRLock locks m for reading knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) NestedRLock(i keysetlockNameIndex) {
 	locking.AddGLock(keysetprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // RUnlock undoes a single RLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) RUnlock() {
 	m.mu.RUnlock()
 	locking.DelGLock(keysetprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedRUnlock undoes a single NestedRLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) NestedRUnlock(i keysetlockNameIndex) {
 	m.mu.RUnlock()
 	locking.DelGLock(keysetprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLockBypass locks m for reading without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) RLockBypass() {
 	m.mu.RLock()
 }
 
 // RUnlockBypass undoes a single RLockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) RUnlockBypass() {
 	m.mu.RUnlock()
 }
 
 // DowngradeLock atomically unlocks rw for writing and locks it for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *keysetRWMutex) DowngradeLock() {
 	m.mu.DowngradeLock()
 }

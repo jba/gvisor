@@ -61,7 +61,7 @@ func (l *Loader) setTPUDeviceRemapMetadata(saveOpts *state.SaveOpts) error {
 	return nil
 }
 
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (r *restorer) prepareTPURestoreContextLocked(ctx context.Context, l *Loader) (context.Context, error) {
 	if idsJSON, ok := r.metadata[tpuDeviceRemapIDsKey]; ok {
 		var oldIDs []vfio.TPUDeviceRemapID

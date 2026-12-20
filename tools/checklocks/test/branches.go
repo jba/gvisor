@@ -18,7 +18,7 @@ import (
 	"math/rand"
 )
 
-func testInconsistentReturn(tc *oneGuardStruct) { // +checklocksfail=unexpected locks held|incompatible return states
+func testInconsistentReturn(tc *oneGuardStruct) { //checklocks:fail unexpected locks held|incompatible return states
 	if x := rand.Intn(10); x%2 == 1 {
 		tc.mu.Lock()
 	}
@@ -39,7 +39,7 @@ func testConsistentBranching(tc *oneGuardStruct) {
 	}
 }
 
-func testInconsistentBranching(tc *oneGuardStruct) { // +checklocksfail=incompatible return states|unexpected locks held
+func testInconsistentBranching(tc *oneGuardStruct) { //checklocks:fail incompatible return states|unexpected locks held
 	// We traverse the control flow graph in all consistent ways. We cannot
 	// determine however, that the first if block and second if block will
 	// evaluate to the same condition. Therefore, there are two consistent
@@ -49,9 +49,9 @@ func testInconsistentBranching(tc *oneGuardStruct) { // +checklocksfail=incompat
 	if x%2 == 1 {
 		tc.mu.Lock()
 	}
-	tc.guardedField = 1 // +checklocksfail
+	tc.guardedField = 1 //checklocks:fail
 	if x%2 == 1 {
-		tc.mu.Unlock() // +checklocksforce
+		tc.mu.Unlock() //checklocks:force
 	}
 }
 
@@ -64,9 +64,9 @@ func testUnboundedLocks(tc []*oneGuardStruct) {
 	// expect the next loop to actually fail, and we force the unlock
 	// loop to succeed in exactly the same way.
 	for _, l := range tc {
-		l.guardedField = 1 // +checklocksfail=invalid field access|invalid field access
+		l.guardedField = 1 //checklocks:fail invalid field access|invalid field access
 	}
 	for _, l := range tc {
-		l.mu.Unlock() // +checklocksforce
+		l.mu.Unlock() //checklocks:force
 	}
 }

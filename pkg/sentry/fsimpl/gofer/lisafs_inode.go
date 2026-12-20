@@ -276,7 +276,7 @@ func (i *lisafsInode) updateHandles(ctx context.Context, h handle, readable, wri
 	}
 }
 
-// +checklocks:i.metadataMu
+//checklocks:guard i.metadataMu
 func (i *lisafsInode) updateMetadataLocked(ctx context.Context, h handle) error {
 	handleMuRLocked := false
 	if !h.fdLisa.Ok() {
@@ -303,7 +303,7 @@ func (i *lisafsInode) updateMetadataLocked(ctx context.Context, h handle) error 
 	err := h.fdLisa.StatTo(ctx, &stat)
 	if handleMuRLocked {
 		// handleMu must be released before updateMetadataFromStatxLocked().
-		i.handleMu.RUnlock() // +checklocksforce: complex case.
+		i.handleMu.RUnlock() //checklocks:force complex case.
 	}
 	if err != nil {
 		return err
@@ -314,7 +314,8 @@ func (i *lisafsInode) updateMetadataLocked(ctx context.Context, h handle) error 
 
 // updateMetadataFromStatxLocked is called to update d's metadata after an update
 // from the remote filesystem.
-// +checklocks:i.inode.metadataMu
+//
+//checklocks:guard i.inode.metadataMu
 func (i *lisafsInode) updateMetadataFromStatxLocked(stat *lisafs.Statx) {
 	if stat.Mask&linux.STATX_TYPE != 0 {
 		if got, want := stat.Mode&linux.FileTypeMask, i.inode.fileType(); uint32(got) != want {
@@ -446,7 +447,7 @@ func (i *lisafsInode) getRemoteChildAndWalkPathLocked(ctx context.Context, rp re
 	curParentUnlock := func() {
 		curParent.childrenMu.Unlock()
 		if curParent != startParent {
-			curParent.opMu.RUnlock() // +checklocksforce: locked via curParentLock().
+			curParent.opMu.RUnlock() //checklocks:force locked via curParentLock().
 		}
 	}
 	var ret *dentry
@@ -459,7 +460,7 @@ func (i *lisafsInode) getRemoteChildAndWalkPathLocked(ctx context.Context, rp re
 
 		curParentLock()
 		// Did we race with another walk + cache operation?
-		child, ok := curParent.children[names[i]] // +checklocksforce: locked via curParentLock()
+		child, ok := curParent.children[names[i]] //checklocks:force locked via curParentLock()
 		if ok && child != nil {
 			// We raced. Clean up the new inode and proceed with
 			// the cached child.
@@ -473,7 +474,7 @@ func (i *lisafsInode) getRemoteChildAndWalkPathLocked(ctx context.Context, rp re
 				curParentUnlock()
 				continue
 			}
-			curParent.cacheNewChildLocked(child, names[i]) // +checklocksforce: locked via curParentLock().
+			curParent.cacheNewChildLocked(child, names[i]) //checklocks:force locked via curParentLock().
 		}
 		curParentUnlock()
 
@@ -710,7 +711,7 @@ func (i *lisafsInode) restoreInode(ctx context.Context, inode *lisafs.Inode, opt
 //   - fs.renameMu must be locked.
 //   - InteropModeShared is in effect.
 //
-// +checklocksread:state.start.inode.fs.renameMu
+//checklocks:read state.start.inode.fs.renameMu
 func doRevalidationLisafs(ctx context.Context, vfsObj *vfs.VirtualFilesystem, state *revalidateState, ds **[]*dentry) error {
 	start := state.start.inode.impl.(*lisafsInode)
 
@@ -720,7 +721,7 @@ func doRevalidationLisafs(ctx context.Context, vfsObj *vfs.VirtualFilesystem, st
 		state.names = append(state.names, "")
 	}
 	for _, d := range state.dentries {
-		state.names = append(state.names, d.name) // +checklocksforce: state.start.inode.fs.renameMu is locked; d shares fs.
+		state.names = append(state.names, d.name) //checklocks:force state.start.inode.fs.renameMu is locked; d shares fs.
 	}
 
 	// Lock metadata on all dentries *before* getting attributes for them.
@@ -753,7 +754,7 @@ func doRevalidationLisafs(ctx context.Context, vfsObj *vfs.VirtualFilesystem, st
 		if len(stats) > 0 {
 			// First dentry is where the search is starting, just update attributes
 			// since it cannot be replaced.
-			start.updateMetadataFromStatxLocked(&stats[0]) // +checklocksforce: see above.
+			start.updateMetadataFromStatxLocked(&stats[0]) //checklocks:force see above.
 			stats = stats[1:]
 		}
 	}
@@ -776,12 +777,12 @@ func doRevalidationLisafs(ctx context.Context, vfsObj *vfs.VirtualFilesystem, st
 			}
 			// The file at this path has changed or no longer exists. Mark the
 			// dentry invalidated.
-			d.invalidate(ctx, vfsObj, ds) // +checklocksforce: state.start.inode.fs.renameMu is locked; d shares fs.
+			d.invalidate(ctx, vfsObj, ds) //checklocks:force state.start.inode.fs.renameMu is locked; d shares fs.
 			return nil
 		}
 
 		// The file at this path hasn't changed. Just update cached metadata.
-		d.inode.impl.(*lisafsInode).updateMetadataFromStatxLocked(&stats[i]) // +checklocksforce: see above.
+		d.inode.impl.(*lisafsInode).updateMetadataFromStatxLocked(&stats[i]) //checklocks:force see above.
 		d.inode.metadataMu.Unlock()
 		lastUnlockedDentry = i
 	}

@@ -2175,7 +2175,7 @@ type NICPacketStats struct {
 // +stateify savable
 type IntegralStatCounterMap struct {
 	mu sync.RWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	counterMap map[uint64]*StatCounter
 }
 
@@ -2535,7 +2535,7 @@ var (
 
 	// danglingEndpoints tracks all dangling endpoints no longer owned by the app.
 	//
-	// +checklocks:danglingEndpointsMu
+	//checklocks:guard danglingEndpointsMu
 	danglingEndpoints = make(map[Endpoint]struct{})
 )
 

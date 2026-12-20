@@ -24,19 +24,19 @@ import (
 type atomicStruct struct {
 	accessedNormally int32
 
-	// +checkatomic
+	//checklocks:atomic
 	accessedAtomically int32
 
-	// +checklocksignore
+	//checklocks:ignore
 	ignored int32
 
 	wrapper atomic.Int32 // safe without any annotations
 	bitops  atomicbitops.Int32
 
-	// +checkatomic
+	//checklocks:atomic
 	atomicBitops atomicbitops.Int32
 
-	// +checkatomic
+	//checklocks:atomic
 	pointer atomic.Pointer[int32]
 }
 
@@ -55,22 +55,22 @@ func testAtomicAccess(tc *atomicStruct, v chan int32) {
 }
 
 func testAtomicAccessInvalid(tc *atomicStruct, v chan int32) {
-	v <- atomic.LoadInt32(&tc.accessedNormally)      // +checklocksfail
-	defer atomic.StoreInt32(&tc.accessedNormally, 1) // +checklocksfail=unexpected call to atomic function
-	go atomic.StoreInt32(&tc.accessedNormally, 1)    // +checklocksfail=unexpected call to atomic function
+	v <- atomic.LoadInt32(&tc.accessedNormally)      //checklocks:fail
+	defer atomic.StoreInt32(&tc.accessedNormally, 1) //checklocks:fail unexpected call to atomic function
+	go atomic.StoreInt32(&tc.accessedNormally, 1)    //checklocks:fail unexpected call to atomic function
 }
 
 func testNormalAccessInvalid(tc *atomicStruct, v chan int32, p chan *int32) {
-	v <- tc.accessedAtomically              // +checklocksfail
-	p <- &tc.accessedAtomically             // +checklocksfail
-	_ = genericLoad(&tc.accessedAtomically) // +checklocksfail=non-atomic function
+	v <- tc.accessedAtomically              //checklocks:fail
+	p <- &tc.accessedAtomically             //checklocks:fail
+	_ = genericLoad(&tc.accessedAtomically) //checklocks:fail non-atomic function
 	// Keep this return-valued call directly deferred: a wrapper discarding
 	// its result would test a closure instead of the operation's SSA Defer.
-	defer genericLoad(&tc.accessedAtomically) // +checklocksforce
+	defer genericLoad(&tc.accessedAtomically) //checklocks:force
 	// An atomic pointer payload is not the atomic location being accessed.
 	var sink atomic.Pointer[int32]
-	sink.Store(&tc.accessedAtomically)       // +checklocksfail=illegal use
-	defer sink.Store(&tc.accessedAtomically) // +checklocksfail=illegal use
+	sink.Store(&tc.accessedAtomically)       //checklocks:fail illegal use
+	defer sink.Store(&tc.accessedAtomically) //checklocks:fail illegal use
 	*sink.Load() = 1
 }
 
@@ -87,20 +87,20 @@ func testIgnored(tc *atomicStruct, v chan int32, p chan *int32) {
 type atomicMixedStruct struct {
 	mu sync.RWMutex
 
-	// +checkatomic
-	// +checklocks:mu
+	//checklocks:atomic
+	//checklocks:guard mu
 	accessedMixed int32
 
-	// +checkatomic
-	// +checklocks:mu
+	//checklocks:atomic
+	//checklocks:guard mu
 	wrapper atomic.Int32
 
-	// +checkatomic
-	// +checklocks:mu
+	//checklocks:atomic
+	//checklocks:guard mu
 	bitops atomicbitops.Int32
 
-	// +checkatomic
-	// +checklocks:mu
+	//checklocks:atomic
+	//checklocks:guard mu
 	pointer atomic.Pointer[int32]
 }
 
@@ -111,8 +111,8 @@ func testAtomicMixedValidRead(tc *atomicMixedStruct, v chan int32) {
 }
 
 func testAtomicMixedInvalidRead(tc *atomicMixedStruct, v chan int32, p chan *int32) {
-	v <- tc.accessedMixed  // +checklocksfail
-	p <- &tc.accessedMixed // +checklocksfail
+	v <- tc.accessedMixed  //checklocks:fail
+	p <- &tc.accessedMixed //checklocks:fail
 }
 
 func testAtomicMixedValidLockedWrite(tc *atomicMixedStruct, v chan int32, p chan *int32) {
@@ -125,18 +125,18 @@ func testAtomicMixedValidLockedWrite(tc *atomicMixedStruct, v chan int32, p chan
 
 func testAtomicMixedReadLocked(tc *atomicMixedStruct) {
 	tc.mu.RLock()
-	defer tc.pointer.Store(nil) // +checklocksfail=illegal use
-	go tc.pointer.Store(nil)    // +checklocksfail=illegal use
+	defer tc.pointer.Store(nil) //checklocks:fail illegal use
+	go tc.pointer.Store(nil)    //checklocks:fail illegal use
 	_ = atomic.LoadInt32(&tc.accessedMixed)
 	_ = tc.accessedMixed
 	_ = tc.wrapper.Load()
 	_ = tc.bitops.RacyLoad()
 	_ = tc.pointer.Load()
-	atomic.StoreInt32(&tc.accessedMixed, 1) // +checklocksfail=write function
-	tc.wrapper.Store(1)                     // +checklocksfail=write function
-	tc.bitops.Store(1)                      // +checklocksfail=write function
-	tc.bitops.RacyStore(1)                  // +checklocksfail=operation RacyStore
-	tc.pointer.Store(nil)                   // +checklocksfail=write function
+	atomic.StoreInt32(&tc.accessedMixed, 1) //checklocks:fail write function
+	tc.wrapper.Store(1)                     //checklocks:fail write function
+	tc.bitops.Store(1)                      //checklocks:fail write function
+	tc.bitops.RacyStore(1)                  //checklocks:fail operation RacyStore
+	tc.pointer.Store(nil)                   //checklocks:fail write function
 	tc.mu.RUnlock()
 }
 
@@ -144,29 +144,29 @@ func testAtomicMixedReadLocked(tc *atomicMixedStruct) {
 func testAtomicMixedDeferred(tc *atomicMixedStruct, unlockFirst bool) {
 	tc.mu.Lock()
 	if unlockFirst {
-		defer tc.pointer.Store(nil) // +checklocksfail=illegal use
+		defer tc.pointer.Store(nil) //checklocks:fail illegal use
 		defer tc.mu.Unlock()
 	} else {
 		defer tc.mu.Unlock()
-		defer tc.pointer.Store(nil) // +checklocksfail=illegal use
+		defer tc.pointer.Store(nil) //checklocks:fail illegal use
 	}
 }
 
 func testAtomicMixedInvalidLockedWrite(tc *atomicMixedStruct, v chan int32, p chan *int32) {
 	tc.mu.Lock()
-	tc.accessedMixed = 1 // +checklocksfail=illegal use of atomic-only field|non-atomic write of field accessedMixed
+	tc.accessedMixed = 1 //checklocks:fail illegal use of atomic-only field|non-atomic write of field accessedMixed
 	tc.mu.Unlock()
 }
 
 func testAtomicMixedInvalidAtomicWrite(tc *atomicMixedStruct, v chan int32, p chan *int32) {
-	atomic.StoreInt32(&tc.accessedMixed, 1) // +checklocksfail
-	tc.wrapper.Store(1)                     // +checklocksfail
-	tc.pointer.Store(nil)                   // +checklocksfail=write function
+	atomic.StoreInt32(&tc.accessedMixed, 1) //checklocks:fail
+	tc.wrapper.Store(1)                     //checklocks:fail
+	tc.pointer.Store(nil)                   //checklocks:fail write function
 }
 
 func testAtomicMixedInvalidWrite(tc *atomicMixedStruct, v chan int32, p chan *int32) {
-	tc.accessedMixed = 1 // +checklocksfail=illegal use of atomic-only field|non-atomic write of field accessedMixed
-	tc.wrapper.Store(1)  // +checklocksfail
+	tc.accessedMixed = 1 //checklocks:fail illegal use of atomic-only field|non-atomic write of field accessedMixed
+	tc.wrapper.Store(1)  //checklocks:fail
 }
 
 func testAtomicWrapper(tc *atomicStruct, v chan int32) {
@@ -182,31 +182,31 @@ func testAtomicWrapper(tc *atomicStruct, v chan int32) {
 func testAtomicBitops(tc *atomicStruct) {
 	// Keep direct defers, including the unused result, to check the SSA Defer
 	// path rather than a closure that invokes the operation later.
-	defer tc.atomicBitops.RacyLoad()   // +checklocksfail=non-atomic operation
-	defer tc.atomicBitops.RacyStore(1) // +checklocksfail=non-atomic operation
+	defer tc.atomicBitops.RacyLoad()   //checklocks:fail non-atomic operation
+	defer tc.atomicBitops.RacyStore(1) //checklocks:fail non-atomic operation
 	_ = tc.atomicBitops.Load()
 	tc.atomicBitops.Store(1)
 	_ = tc.atomicBitops.Add(1)
-	_ = tc.atomicBitops.RacyLoad() // +checklocksfail=non-atomic operation
-	tc.atomicBitops.RacyStore(1)   // +checklocksfail=non-atomic operation
-	_ = tc.atomicBitops.RacyAdd(1) // +checklocksfail=non-atomic operation
+	_ = tc.atomicBitops.RacyLoad() //checklocks:fail non-atomic operation
+	tc.atomicBitops.RacyStore(1)   //checklocks:fail non-atomic operation
+	_ = tc.atomicBitops.RacyAdd(1) //checklocks:fail non-atomic operation
 }
 
 func testAtomicMixedBitops(tc *atomicMixedStruct) {
 	_ = tc.bitops.Load()
-	tc.bitops.Store(1)       // +checklocksfail=unexpected call to atomic write function
-	_ = tc.bitops.Add(1)     // +checklocksfail=unexpected call to atomic write function
-	_ = tc.bitops.RacyLoad() // +checklocksfail=non-atomic operation
-	tc.bitops.RacyStore(1)   // +checklocksfail=non-atomic operation
-	_ = tc.bitops.RacyAdd(1) // +checklocksfail=non-atomic operation
+	tc.bitops.Store(1)       //checklocks:fail unexpected call to atomic write function
+	_ = tc.bitops.Add(1)     //checklocks:fail unexpected call to atomic write function
+	_ = tc.bitops.RacyLoad() //checklocks:fail non-atomic operation
+	tc.bitops.RacyStore(1)   //checklocks:fail non-atomic operation
+	_ = tc.bitops.RacyAdd(1) //checklocks:fail non-atomic operation
 
 	tc.mu.Lock()
 	_ = tc.bitops.Load()
 	tc.bitops.Store(1)
 	_ = tc.bitops.Add(1)
 	_ = tc.bitops.RacyLoad()
-	tc.bitops.RacyStore(1)   // +checklocksfail=non-atomic operation
-	_ = tc.bitops.RacyAdd(1) // +checklocksfail=non-atomic operation
+	tc.bitops.RacyStore(1)   //checklocks:fail non-atomic operation
+	_ = tc.bitops.RacyAdd(1) //checklocks:fail non-atomic operation
 	tc.mu.Unlock()
 }
 
@@ -216,42 +216,42 @@ type atomicReadAnyStruct struct {
 	mu      sync.Mutex
 	otherMu sync.RWMutex
 
-	// +checklocks:mu
-	// +checklocks:otherMu
-	// +checklocksreadany
-	// +checkatomic
+	//checklocks:guard mu
+	//checklocks:guard otherMu
+	//checklocks:readany
+	//checklocks:atomic
 	wrapper atomicbitops.Int32
 
-	// +checklocks:mu
-	// +checklocks:otherMu
-	// +checklocksreadany
-	// +checkatomic
+	//checklocks:guard mu
+	//checklocks:guard otherMu
+	//checklocks:readany
+	//checklocks:atomic
 	value int32
 }
 
 func testAtomicReadAny(tc *atomicReadAnyStruct) {
 	_ = tc.wrapper.Load()
-	_ = tc.wrapper.RacyLoad() // +checklocksfail=non-atomic operation
-	_ = tc.value              // +checklocksfail=illegal use
+	_ = tc.wrapper.RacyLoad() //checklocks:fail non-atomic operation
+	_ = tc.value              //checklocks:fail illegal use
 
 	tc.mu.Lock()
 	_ = tc.wrapper.RacyLoad()
 	_ = tc.value
-	tc.wrapper.Store(1)    // +checklocksfail=write function
-	_ = tc.wrapper.Swap(1) // +checklocksfail=write function
+	tc.wrapper.Store(1)    //checklocks:fail write function
+	_ = tc.wrapper.Swap(1) //checklocks:fail write function
 	tc.mu.Unlock()
 
 	tc.otherMu.RLock()
 	_ = tc.wrapper.RacyLoad()
 	_ = tc.value
-	_ = tc.wrapper.Add(1) // +checklocksfail=write function
+	_ = tc.wrapper.Add(1) //checklocks:fail write function
 	tc.mu.Lock()
-	tc.wrapper.Store(1) // +checklocksfail=write function
+	tc.wrapper.Store(1) //checklocks:fail write function
 	tc.otherMu.RUnlock()
 	tc.otherMu.Lock()
 	tc.wrapper.Store(1)
 	_ = tc.wrapper.Add(1)
-	tc.wrapper.RacyStore(1) // +checklocksfail=non-atomic operation
+	tc.wrapper.RacyStore(1) //checklocks:fail non-atomic operation
 	tc.otherMu.Unlock()
 	tc.mu.Unlock()
 }
@@ -260,19 +260,19 @@ func testAtomicReadAnyRetained(tc *atomicReadAnyStruct, read bool) {
 	tc.mu.Lock()
 	p := &tc.wrapper
 	tc.mu.Unlock()
-	_ = p.RacyLoad() // +checklocksfail=non-atomic operation
+	_ = p.RacyLoad() //checklocks:fail non-atomic operation
 
 	tc.mu.Lock()
 	p = &tc.wrapper
-	_ = p.RacyLoad() // +checklocksfail=non-atomic operation
+	_ = p.RacyLoad() //checklocks:fail non-atomic operation
 	tc.mu.Unlock()
-	_ = p.RacyLoad() // +checklocksfail=non-atomic operation
+	_ = p.RacyLoad() //checklocks:fail non-atomic operation
 
 	// Even when the lock remains held, only immediate uses are supported.
 	tc.mu.Lock()
 	p = &tc.wrapper
 	if read {
-		_ = p.RacyLoad() // +checklocksfail=non-atomic operation
+		_ = p.RacyLoad() //checklocks:fail non-atomic operation
 	}
 	tc.mu.Unlock()
 }

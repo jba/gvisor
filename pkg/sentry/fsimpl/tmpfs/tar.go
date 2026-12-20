@@ -619,7 +619,7 @@ type tarWriterCallbacks interface {
 	// hdr is pre-populated with metadata and Typeflag == tar.TypeReg, and
 	// tw.WriteHeader has not yet been called for it.
 	//
-	// +checklocks:rf.inode.mu
+	//checklocks:guard rf.inode.mu
 	writeRegularFile(ctx context.Context, rf *regularFile, hdr *tar.Header, tw *tar.Writer, dst io.Writer) error
 }
 
@@ -629,7 +629,7 @@ type tarDefaultWriterCallbacks struct {
 	buf []byte
 }
 
-// +checklocks:rf.inode.mu
+//checklocks:guard rf.inode.mu
 func (cb *tarDefaultWriterCallbacks) writeRegularFile(ctx context.Context, rf *regularFile, hdr *tar.Header, tw *tar.Writer, dst io.Writer) error {
 	wrote, err := cb.tryWriteSparseRegularFile(ctx, rf, hdr, tw, dst)
 	if err != nil {

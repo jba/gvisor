@@ -24,7 +24,7 @@ func (e *endpoint) StateFields() []string {
 
 func (e *endpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.protocol)
@@ -36,7 +36,7 @@ func (e *endpoint) StateSave(stateSinkObject state.Sink) {
 
 func (e *endpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.protocol)
 	stateSourceObject.Load(1, &e.enabled)
@@ -58,7 +58,7 @@ func (p *protocol) StateFields() []string {
 
 func (p *protocol) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocol) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.stack)
@@ -67,7 +67,7 @@ func (p *protocol) StateSave(stateSinkObject state.Sink) {
 
 func (p *protocol) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocol) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.stack)
 	stateSourceObject.Load(1, &p.options)
@@ -85,7 +85,7 @@ func (o *Options) StateFields() []string {
 
 func (o *Options) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *Options) StateSave(stateSinkObject state.Sink) {
 	o.beforeSave()
 	stateSinkObject.Save(0, &o.DADConfigs)
@@ -93,7 +93,7 @@ func (o *Options) StateSave(stateSinkObject state.Sink) {
 
 func (o *Options) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *Options) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &o.DADConfigs)
 }
@@ -110,7 +110,7 @@ func (s *Stats) StateFields() []string {
 
 func (s *Stats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Stats) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.ARP)
@@ -118,7 +118,7 @@ func (s *Stats) StateSave(stateSinkObject state.Sink) {
 
 func (s *Stats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Stats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.ARP)
 }
@@ -136,7 +136,7 @@ func (s *sharedStats) StateFields() []string {
 
 func (s *sharedStats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *sharedStats) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.localStats)
@@ -145,7 +145,7 @@ func (s *sharedStats) StateSave(stateSinkObject state.Sink) {
 
 func (s *sharedStats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *sharedStats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.localStats)
 	stateSourceObject.Load(1, &s.arp)
@@ -174,7 +174,7 @@ func (m *multiCounterARPStats) StateFields() []string {
 
 func (m *multiCounterARPStats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multiCounterARPStats) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.packetsReceived)
@@ -193,7 +193,7 @@ func (m *multiCounterARPStats) StateSave(stateSinkObject state.Sink) {
 
 func (m *multiCounterARPStats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multiCounterARPStats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.packetsReceived)
 	stateSourceObject.Load(1, &m.disabledPacketsReceived)

@@ -28,41 +28,47 @@ type dirInoCachelockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *dirInoCacheMutex) Lock() {
 	locking.AddGLock(dirInoCacheprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *dirInoCacheMutex) NestedLock(i dirInoCachelockNameIndex) {
 	locking.AddGLock(dirInoCacheprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *dirInoCacheMutex) Unlock() {
 	locking.DelGLock(dirInoCacheprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *dirInoCacheMutex) NestedUnlock(i dirInoCachelockNameIndex) {
 	locking.DelGLock(dirInoCacheprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *dirInoCacheMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *dirInoCacheMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

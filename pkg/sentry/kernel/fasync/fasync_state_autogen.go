@@ -27,7 +27,7 @@ func (a *FileAsync) StateFields() []string {
 
 func (a *FileAsync) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (a *FileAsync) StateSave(stateSinkObject state.Sink) {
 	a.beforeSave()
 	stateSinkObject.Save(0, &a.e)
@@ -42,7 +42,7 @@ func (a *FileAsync) StateSave(stateSinkObject state.Sink) {
 
 func (a *FileAsync) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (a *FileAsync) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &a.e)
 	stateSourceObject.LoadInt(1, &a.fd)

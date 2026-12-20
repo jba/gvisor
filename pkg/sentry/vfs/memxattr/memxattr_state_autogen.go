@@ -20,7 +20,7 @@ func (x *SimpleExtendedAttributes) StateFields() []string {
 
 func (x *SimpleExtendedAttributes) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (x *SimpleExtendedAttributes) StateSave(stateSinkObject state.Sink) {
 	x.beforeSave()
 	stateSinkObject.Save(0, &x.xattrs)
@@ -28,7 +28,7 @@ func (x *SimpleExtendedAttributes) StateSave(stateSinkObject state.Sink) {
 
 func (x *SimpleExtendedAttributes) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (x *SimpleExtendedAttributes) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &x.xattrs)
 }

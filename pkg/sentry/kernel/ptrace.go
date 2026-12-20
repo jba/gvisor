@@ -110,7 +110,7 @@ const (
 // to access the target's memory should use CanTraceAndGetMM so that the
 // access check applies to the MemoryManager they use.
 //
-// +checklocksexclude:target.mu
+//checklocks:exclude target.mu
 func (t *Task) CanTrace(target *Task, attach bool) bool {
 	targetMM, targetUserDumpable := target.memoryManagerAndUserDumpable()
 	return t.canTraceWithMM(target, attach, targetMM, targetUserDumpable)
@@ -170,7 +170,7 @@ func (t *Task) canTraceWithMM(target *Task, attach bool, targetMM *mm.MemoryMana
 // As in Linux, it returns ESRCH if target has no MemoryManager and EACCES if
 // the access check fails.
 //
-// +checklocksexclude:target.mu
+//checklocks:exclude target.mu
 func (t *Task) CanTraceAndGetMM(target *Task, attach bool) (*mm.MemoryManager, error) {
 	targetMM, targetUserDumpable := target.memoryManagerAndUserDumpable()
 	if targetMM == nil {
@@ -191,7 +191,7 @@ func (t *Task) CanTraceAndGetMM(target *Task, attach bool) (*mm.MemoryManager, e
 // canTraceLocked is the same as CanTrace, except the caller must already hold
 // the TaskSet mutex (for reading or writing).
 //
-// +checklocksexclude:target.mu
+//checklocks:exclude target.mu
 func (t *Task) canTraceLocked(target *Task, attach bool) bool {
 	if t.tg == target.tg {
 		return true
@@ -217,7 +217,7 @@ func (t *Task) canTraceLocked(target *Task, attach bool) bool {
 // implementation of the security_ptrace_access_check() interface, which is
 // always invoked.
 //
-// +checklocksexclude:target.mu
+//checklocks:exclude target.mu
 func (t *Task) canTraceStandard(target *Task, attach bool) bool {
 	// """
 	// TODO(gvisor.dev/issue/260): 1. If the access mode specifies
@@ -491,7 +491,7 @@ func (t *Task) beginPtraceStopLocked() bool {
 	return true
 }
 
-// +checklocksread:t.tg.pidns.owner.mu
+//checklocks:read t.tg.pidns.owner.mu
 func (t *Task) ptraceTrapLocked(code int32) {
 	// This is unconditional in ptrace_stop().
 	t.tg.signalHandlers.mu.Lock()
@@ -549,7 +549,7 @@ func (t *Task) ptraceUnfreeze() {
 
 // Preconditions: t must be in a frozen ptraceStop.
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) ptraceUnfreezeLocked() {
 	// Do this even if the task has been killed to ensure a panic if t.stop is
 	// nil or not a ptraceStop.
@@ -623,7 +623,7 @@ func (t *Task) canTracemeLocked() bool {
 	return parentCreds.HasCapabilityIn(linux.CAP_SYS_PTRACE, childCreds.UserNamespace)
 }
 
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *Task) ptraceTraceme() error {
 	t.tg.pidns.owner.mu.Lock()
 	defer t.tg.pidns.owner.mu.Unlock()
@@ -677,7 +677,7 @@ func (t *Task) prepareForPtrace(ctx context.Context) error {
 // ptraceAttach implements ptrace(PTRACE_ATTACH, target) if seize is false, and
 // ptrace(PTRACE_SEIZE, target, 0, opts) if seize is true. t is the caller.
 //
-// +checklocksexclude:target.mu
+//checklocks:exclude target.mu
 func (t *Task) ptraceAttach(target *Task, seize bool, opts uintptr) error {
 	ts := t.tg.pidns.owner
 	ts.mu.Lock()
@@ -770,14 +770,14 @@ func (t *Task) ptraceDetach(target *Task, sig linux.Signal) error {
 	target.ptraceCode = int32(sig)
 	// A tracee belongs to its tracer's TaskSet, whose mutex is held here;
 	// checklocks cannot relate target to t through that relationship.
-	target.forgetTracerLocked() // +checklocksignore
+	target.forgetTracerLocked() //checklocks:ignore
 	delete(t.ptraceTracees, target)
 	return nil
 }
 
 // exitPtraceLocked is called in the exit path to detach all of t's tracees.
 //
-// +checklocks:t.tg.pidns.owner.mu
+//checklocks:guard t.tg.pidns.owner.mu
 func (t *Task) exitPtraceLocked() {
 	for target := range t.ptraceTracees {
 		if target.ptraceOpts.ExitKill {
@@ -792,7 +792,7 @@ func (t *Task) exitPtraceLocked() {
 		// this is consistent with Linux.
 		// Map members belong to t's locked TaskSet; checklocks cannot
 		// follow that relationship to target.
-		target.forgetTracerLocked() // +checklocksignore
+		target.forgetTracerLocked() //checklocks:ignore
 	}
 	clear(t.ptraceTracees) // nil maps cannot be saved
 
@@ -809,7 +809,7 @@ func (t *Task) exitPtraceLocked() {
 // forgetTracerLocked detaches t's tracer and ensures that t is no longer
 // ptrace-stopped.
 //
-// +checklocks:t.tg.pidns.owner.mu
+//checklocks:guard t.tg.pidns.owner.mu
 func (t *Task) forgetTracerLocked() {
 	t.ptraceOpts = ptraceOptions{}
 	t.ptraceSyscallMode = ptraceSyscallNone
@@ -853,7 +853,7 @@ func (t *Task) forgetTracerLocked() {
 //   - The signal mutex must be locked.
 //   - The caller must be running on the task goroutine.
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) ptraceSignalLocked(info *linux.SignalInfo) bool {
 	if linux.Signal(info.Signo) == linux.SIGKILL {
 		return false
@@ -941,7 +941,7 @@ func (t *Task) ptraceSyscallExit() {
 	t.ptraceSyscallStopLocked()
 }
 
-// +checklocksread:t.tg.pidns.owner.mu
+//checklocks:read t.tg.pidns.owner.mu
 func (t *Task) ptraceSyscallStopLocked() {
 	code := int32(linux.SIGTRAP)
 	if t.ptraceOpts.SysGood {
@@ -1135,7 +1135,7 @@ func (t *Task) ptraceExit() {
 	t.ptraceEventLocked(linux.PTRACE_EVENT_EXIT, uint64(status))
 }
 
-// +checklocksread:t.tg.pidns.owner.mu
+//checklocks:read t.tg.pidns.owner.mu
 func (t *Task) ptraceEventLocked(event int32, msg uint64) {
 	t.ptraceEventMsg = msg
 	// """
@@ -1267,7 +1267,7 @@ type runPtraceAfterExecveCredsLock struct {
 // The task run loop calls this state without r.target.mu held; the
 // taskRunState interface does not expose the target task.
 //
-// +checklocksexclude:r.target.mu
+//checklocks:exclude r.target.mu
 func (r *runPtraceAfterExecveCredsLock) execute(t *Task) taskRunState {
 	if t.killed() {
 		// execveCredsMutexUnlock() will not pass us the lock after we were killed, so there is no
@@ -1288,7 +1288,7 @@ func (r *runPtraceAfterExecveCredsLock) execute(t *Task) taskRunState {
 
 // Ptrace implements ptrace(2) excluding PTRACE_ATTACH and PTRACE_SEIZE.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *Task) Ptrace(req int64, pid ThreadID, addr, data hostarch.Addr) error {
 	// PTRACE_TRACEME ignores all other arguments.
 	if req == linux.PTRACE_TRACEME {

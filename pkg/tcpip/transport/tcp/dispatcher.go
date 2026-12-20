@@ -38,15 +38,15 @@ import (
 type epQueue struct {
 	mu epQueueMutex `state:"nosave"`
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	list endpointList `state:"nosave"`
 }
 
 // enqueue reports whether it added e to this queue. An endpoint can be
 // pending on at most one processor.
 //
-// +checklocksexclude:q.mu
-// +checklocksexclude:e.pendingProcessingMu
+//checklocks:exclude q.mu
+//checklocks:exclude e.pendingProcessingMu
 func (q *epQueue) enqueue(e *Endpoint) bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -67,7 +67,7 @@ func (q *epQueue) enqueue(e *Endpoint) bool {
 // The caller must not hold a queued endpoint's pendingProcessingMu. checklocks
 // cannot name that mutex through the endpoint obtained from the queue.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *epQueue) dequeue() *Endpoint {
 	q.mu.Lock()
 	if e := q.list.Front(); e != nil {
@@ -84,7 +84,7 @@ func (q *epQueue) dequeue() *Endpoint {
 
 // empty returns true if the queue is empty, false otherwise.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *epQueue) empty() bool {
 	q.mu.Lock()
 	v := q.list.Empty()
@@ -109,8 +109,8 @@ func (p *processor) close() {
 	p.closeWaker.Assert()
 }
 
-// +checklocksexclude:p.epQ.mu
-// +checklocksexclude:ep.pendingProcessingMu
+//checklocks:exclude p.epQ.mu
+//checklocks:exclude ep.pendingProcessingMu
 func (p *processor) queueEndpoint(ep *Endpoint) {
 	// Queue an endpoint for processing by the processor goroutine.
 	p.epQ.enqueue(ep)
@@ -120,7 +120,7 @@ func (p *processor) queueEndpoint(ep *Endpoint) {
 // deliverAccepted delivers a passively connected endpoint to the accept queue
 // of its associated listening endpoint.
 //
-// +checklocks:ep.mu
+//checklocks:guard ep.mu
 func deliverAccepted(ep *Endpoint) bool {
 	lEP := ep.h.listenEP
 	lEP.acceptMu.Lock()
@@ -154,9 +154,9 @@ func deliverAccepted(ep *Endpoint) bool {
 // handleConnecting is responsible for TCP processing for an endpoint in one of
 // the connecting states.
 //
-// +checklocksrelease:ep.mu
-// +checklocksexclude:ep.segmentQueue.mu
-// +checklocksexclude:ep.pendingProcessingMu
+//checklocks:release ep.mu
+//checklocks:exclude ep.segmentQueue.mu
+//checklocks:exclude ep.pendingProcessingMu
 func handleConnecting(ep *Endpoint) {
 	cleanup := func() {
 		ep.mu.Unlock()
@@ -198,8 +198,8 @@ func handleConnecting(ep *Endpoint) {
 // handleConnected is responsible for TCP processing for an endpoint in one of
 // the connected states(StateEstablished, StateFinWait1 etc.)
 //
-// +checklocksrelease:ep.mu
-// +checklocksexclude:ep.segmentQueue.mu
+//checklocks:release ep.mu
+//checklocks:exclude ep.segmentQueue.mu
 func handleConnected(ep *Endpoint) {
 	if !ep.EndpointState().connected() {
 		// If the endpoint has already transitioned out of a connected
@@ -231,7 +231,7 @@ func handleConnected(ep *Endpoint) {
 
 // startTimeWait starts a new goroutine to handle TIME-WAIT.
 //
-// +checklocks:ep.mu
+//checklocks:guard ep.mu
 func startTimeWait(ep *Endpoint) {
 	// Disable close timer as we are now entering real TIME_WAIT.
 	if ep.finWait2Timer != nil {
@@ -246,8 +246,8 @@ func startTimeWait(ep *Endpoint) {
 // handleTimeWait is responsible for TCP processing for an endpoint in TIME-WAIT
 // state.
 //
-// +checklocksrelease:ep.mu
-// +checklocksexclude:ep.segmentQueue.mu
+//checklocks:release ep.mu
+//checklocks:exclude ep.segmentQueue.mu
 func handleTimeWait(ep *Endpoint) {
 	if ep.EndpointState() != StateTimeWait {
 		// If the endpoint has already transitioned out of a TIME-WAIT
@@ -277,8 +277,8 @@ var warnRateLimiter = rate.NewLimiter(rate.Every(time.Second), 1)
 // handleListen is responsible for TCP processing for an endpoint in LISTEN
 // state.
 //
-// +checklocksrelease:ep.mu
-// +checklocksexclude:ep.segmentQueue.mu
+//checklocks:release ep.mu
+//checklocks:exclude ep.segmentQueue.mu
 func handleListen(ep *Endpoint) {
 	defer ep.mu.Unlock()
 
@@ -418,9 +418,9 @@ type dispatcher struct {
 	wg         sync.WaitGroup `state:"nosave"`
 	hasher     jenkinsHasher
 	mu         dispatcherMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	paused bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	closed bool
 }
 
@@ -439,7 +439,7 @@ func (d *dispatcher) init(rng *rand.Rand, nProcessors int) {
 	d.startLocked()
 }
 
-// +checklocks:d.mu
+//checklocks:guard d.mu
 func (d *dispatcher) startLocked() {
 	if d.closed {
 		return

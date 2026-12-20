@@ -191,19 +191,19 @@ type endpoint struct {
 	mu endpointRWMutex `state:"nosave"`
 
 	// tx is the transmit queue.
-	// +checklocks:mu
+	//checklocks:guard mu
 	tx tx
 
 	// workerStarted specifies whether the worker goroutine was started.
-	// +checklocks:mu
+	//checklocks:guard mu
 	workerStarted bool
 
 	// addr is the local address of this endpoint.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	addr tcpip.LinkAddress
 	// mtu (maximum transmission unit) is the maximum size of a packet.
-	// +checklocks:mu
+	//checklocks:guard mu
 	mtu uint32
 }
 
@@ -410,7 +410,7 @@ func (e *endpoint) AddVirtioNetHeader(pkt *stack.PacketBuffer) {
 	virtio.Encode(&header.VirtioNetHeaderFields{})
 }
 
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *endpoint) writePacketLocked(r stack.RouteInfo, protocol tcpip.NetworkProtocolNumber, pkt *stack.PacketBuffer) tcpip.Error {
 	if e.virtioNetHeaderRequired {
 		e.AddVirtioNetHeader(pkt)

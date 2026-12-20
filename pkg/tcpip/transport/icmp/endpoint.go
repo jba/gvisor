@@ -67,20 +67,20 @@ type endpoint struct {
 
 	// The following fields are used to manage the receive queue.
 	rcvMu sync.Mutex `state:"nosave"`
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvReady bool
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvList icmpPacketList
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvBufSize int
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvClosed bool
 	// frozen prevents packet delivery during save/restore.
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	frozen bool
 
 	mu sync.RWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	ident uint16
 }
 
@@ -253,7 +253,8 @@ func (e *endpoint) Read(dst io.Writer, opts tcpip.ReadOptions) (tcpip.ReadResult
 // reacquire the mutex in exclusive mode.
 //
 // Returns true for retry if preparation should be retried.
-// +checklocksread:e.mu
+//
+//checklocks:read e.mu
 func (e *endpoint) prepareForWriteInner(to *tcpip.FullAddress) (retry bool, err tcpip.Error) {
 	switch e.net.State() {
 	case transport.DatagramEndpointStateInitial:
@@ -601,7 +602,7 @@ func (e *endpoint) registerWithStack(netProto tcpip.NetworkProtocolNumber, id st
 	return id, err
 }
 
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *endpoint) bindLocked(addr tcpip.FullAddress) tcpip.Error {
 	// Don't allow binding once endpoint is not in the initial state
 	// anymore.

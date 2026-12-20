@@ -26,75 +26,86 @@ type ancestrylockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) Lock() {
 	locking.AddGLock(ancestryprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) NestedLock(i ancestrylockNameIndex) {
 	locking.AddGLock(ancestryprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) Unlock() {
 	m.mu.Unlock()
 	locking.DelGLock(ancestryprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) NestedUnlock(i ancestrylockNameIndex) {
 	m.mu.Unlock()
 	locking.DelGLock(ancestryprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLock locks m for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) RLock() {
 	locking.AddGLock(ancestryprefixIndex, -1) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // NestedRLock locks m for reading knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) NestedRLock(i ancestrylockNameIndex) {
 	locking.AddGLock(ancestryprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // RUnlock undoes a single RLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) RUnlock() {
 	m.mu.RUnlock()
 	locking.DelGLock(ancestryprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedRUnlock undoes a single NestedRLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) NestedRUnlock(i ancestrylockNameIndex) {
 	m.mu.RUnlock()
 	locking.DelGLock(ancestryprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLockBypass locks m for reading without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) RLockBypass() {
 	m.mu.RLock()
 }
 
 // RUnlockBypass undoes a single RLockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) RUnlockBypass() {
 	m.mu.RUnlock()
 }
 
 // DowngradeLock atomically unlocks rw for writing and locks it for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *ancestryRWMutex) DowngradeLock() {
 	m.mu.DowngradeLock()
 }

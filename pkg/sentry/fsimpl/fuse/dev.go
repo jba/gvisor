@@ -65,7 +65,7 @@ type DeviceFD struct {
 	// conn is set by mount or clone and stays attached until Release, even
 	// after the connection is aborted.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	conn *connection
 }
 
@@ -89,7 +89,8 @@ func (fd *DeviceFD) Release(ctx context.Context) {
 
 // connected returns true if fd.conn is set and the connection has not been
 // aborted.
-// +checklocks:fd.mu
+//
+//checklocks:guard fd.mu
 func (fd *DeviceFD) connected() bool {
 	if fd.conn != nil {
 		fd.conn.mu.Lock()

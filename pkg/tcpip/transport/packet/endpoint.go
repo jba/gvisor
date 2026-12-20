@@ -81,33 +81,33 @@ type endpoint struct {
 
 	// The following fields are used to manage the receive queue.
 	rcvMu rcvMutex `state:"nosave"`
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvList packetList
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvBufSize int
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvClosed bool
-	// +checklocks:rcvMu
+	//checklocks:guard rcvMu
 	rcvDisabled bool
 
 	mu endpointRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	closed bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	boundNetProto tcpip.NetworkProtocolNumber
-	// +checklocks:mu
+	//checklocks:guard mu
 	boundNIC tcpip.NICID
 
 	lastErrorMu lastErrorMutex `state:"nosave"`
-	// +checklocks:lastErrorMu
+	//checklocks:guard lastErrorMu
 	lastError tcpip.Error
 
 	packetMmapMu packetMmapRWMutex `state:"nosave"`
-	// +checklocks:packetMmapMu
+	//checklocks:guard packetMmapMu
 	packetMMapVersion tpacketVersion
-	// +checklocks:packetMmapMu
+	//checklocks:guard packetMmapMu
 	packetMMapReserve int
-	// +checklocks:packetMmapMu
+	//checklocks:guard packetMmapMu
 	packetMMapEp stack.PacketMMapEndpoint
 }
 

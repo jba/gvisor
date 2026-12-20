@@ -82,7 +82,7 @@ func putDentrySlice(ds *[]*dentry) {
 // fs.renameMuRUnlockAndCheckDrop(&ds)" than "defer func() {
 // fs.renameMuRUnlockAndCheckDrop(ds) }()" to work around this.
 //
-// +checklocksreleaseread:fs.renameMu
+//checklocks:releaseread fs.renameMu
 func (fs *filesystem) renameMuRUnlockAndCheckDrop(ctx context.Context, dsp **[]*dentry) {
 	idx := fs.renameLockIndex()
 	fs.renameMu.NestedRUnlock(idx)
@@ -109,7 +109,7 @@ func (fs *filesystem) renameMuRUnlockAndCheckDrop(ctx context.Context, dsp **[]*
 	putDentrySlice(*dsp)
 }
 
-// +checklocksrelease:fs.renameMu
+//checklocks:release fs.renameMu
 func (fs *filesystem) renameMuUnlockAndCheckDrop(ctx context.Context, ds **[]*dentry) {
 	idx := fs.renameLockIndex()
 	if *ds == nil {

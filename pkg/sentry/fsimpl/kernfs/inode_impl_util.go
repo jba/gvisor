@@ -449,9 +449,9 @@ type OrderedChildren struct {
 
 	mu sync.RWMutex `state:"nosave"`
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	order slotList
-	// +checklocks:mu
+	//checklocks:guard mu
 	set map[string]*slot
 }
 
@@ -614,7 +614,7 @@ func (o *OrderedChildren) insert(name string, child Inode, static bool) error {
 	return nil
 }
 
-// +checklocks:o.mu
+//checklocks:guard o.mu
 func (o *OrderedChildren) removeLocked(name string) {
 	if s, ok := o.set[name]; ok {
 		if s.static {
@@ -643,7 +643,7 @@ func (o *OrderedChildren) RemoveStatic(ctx context.Context, name string) error {
 	return nil
 }
 
-// +checklocksread:o.mu
+//checklocks:read o.mu
 func (o *OrderedChildren) checkExistingLocked(name string, child Inode) error {
 	s, ok := o.set[name]
 	if !ok {
@@ -713,8 +713,8 @@ func (o *OrderedChildren) Rename(ctx context.Context, oldname, newname string, c
 	return o.renameLocked(oldname, newname, child, dst)
 }
 
-// +checklocks:o.mu
-// +checklocks:dst.mu
+//checklocks:guard o.mu
+//checklocks:guard dst.mu
 func (o *OrderedChildren) renameLocked(oldname, newname string, child Inode, dst *OrderedChildren) error {
 	// Ensure target inode exists in src.
 	if err := o.checkExistingLocked(oldname, child); err != nil {
@@ -747,7 +747,7 @@ func (o *OrderedChildren) renameLocked(oldname, newname string, child Inode, dst
 // iterator is valid until the caller releases o.mu. Returns nil if the
 // requested index falls out of bounds.
 //
-// +checklocksread:o.mu
+//checklocks:read o.mu
 func (o *OrderedChildren) nthLocked(i int64) *slot {
 	for it := o.order.Front(); it != nil && i >= 0; it = it.Next() {
 		if i == 0 {

@@ -27,7 +27,7 @@ func (efd *EventFileDescription) StateFields() []string {
 	}
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (efd *EventFileDescription) StateSave(stateSinkObject state.Sink) {
 	efd.beforeSave()
 	stateSinkObject.Save(0, &efd.vfsfd)
@@ -42,7 +42,7 @@ func (efd *EventFileDescription) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.Save(9, &efd.hostfdState)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (efd *EventFileDescription) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &efd.vfsfd)
 	stateSourceObject.Load(1, &efd.FileDescriptionDefaultImpl)
@@ -57,7 +57,7 @@ func (efd *EventFileDescription) StateLoad(ctx context.Context, stateSourceObjec
 	stateSourceObject.AfterLoadTo(efd)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (efd *EventFileDescription) StateAfterLoad(ctx context.Context) {
 	efd.afterLoad(ctx)
 }

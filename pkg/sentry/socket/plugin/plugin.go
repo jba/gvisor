@@ -72,7 +72,7 @@ type EventInfo struct {
 	// Ready caches reported events. The notifier updates it concurrently with
 	// socket readiness checks, which consume cached IN/OUT events.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	Ready atomicbitops.Uint64
 
 	// Waiting is the notifier's record of whether this socket is registered

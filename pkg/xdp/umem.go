@@ -47,12 +47,12 @@ type UMEM struct {
 	mu sync.Mutex
 
 	// frameAddresses is a stack of available frame addresses.
-	// +checklocks:mu
+	//checklocks:guard mu
 	frameAddresses []uint64
 
 	// nFreeFrames is the number of frames available and is used to index
 	// into frameAddresses.
-	// +checklocks:mu
+	//checklocks:guard mu
 	nFreeFrames uint32
 }
 
@@ -63,14 +63,14 @@ func (um *UMEM) SockFD() uint32 {
 
 // Lock locks the UMEM.
 //
-// +checklocksacquire:um.mu
+//checklocks:acquire um.mu
 func (um *UMEM) Lock() {
 	um.mu.Lock()
 }
 
 // Unlock unlocks the UMEM.
 //
-// +checklocksrelease:um.mu
+//checklocks:release um.mu
 func (um *UMEM) Unlock() {
 	um.mu.Unlock()
 }
@@ -79,7 +79,7 @@ func (um *UMEM) Unlock() {
 //
 // The UMEM must be locked during the call to FreeFrame.
 //
-// +checklocks:um.mu
+//checklocks:guard um.mu
 func (um *UMEM) FreeFrame(addr uint64) {
 	um.frameAddresses[um.nFreeFrames] = addr
 	um.nFreeFrames++
@@ -91,7 +91,7 @@ func (um *UMEM) FreeFrame(addr uint64) {
 //
 // The UMEM must be locked during the call to AllocFrame.
 //
-// +checklocks:um.mu
+//checklocks:guard um.mu
 func (um *UMEM) AllocFrame() uint64 {
 	um.nFreeFrames--
 	return um.frameAddresses[um.nFreeFrames] & um.frameMask

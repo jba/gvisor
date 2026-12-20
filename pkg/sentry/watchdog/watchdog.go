@@ -163,13 +163,13 @@ type Watchdog struct {
 
 	// running is true if the watchdog is running.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	running bool
 
 	// startCalled is true if Start has ever been called. It remains true
 	// even if Stop is called.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	startCalled bool
 }
 
@@ -201,7 +201,7 @@ func New(k *kernel.Kernel, opts Opts) *Watchdog {
 
 // Start starts the watchdog.
 //
-// +checklocksexclude:w.mu
+//checklocks:exclude w.mu
 func (w *Watchdog) Start() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -226,7 +226,7 @@ func (w *Watchdog) Start() {
 // longer accesses monitoring state. It does not wait for deferred timer
 // cleanup.
 //
-// +checklocksexclude:w.mu
+//checklocks:exclude w.mu
 func (w *Watchdog) Stop() {
 	if w.TaskTimeout == 0 {
 		return

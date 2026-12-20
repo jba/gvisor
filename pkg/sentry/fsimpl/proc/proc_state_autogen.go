@@ -31,7 +31,7 @@ func (f *checkpointInode) StateFields() []string {
 
 func (f *checkpointInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *checkpointInode) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.Save(0, &f.InodeAttrs)
@@ -50,7 +50,7 @@ func (f *checkpointInode) StateSave(stateSinkObject state.Sink) {
 
 func (f *checkpointInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *checkpointInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &f.InodeAttrs)
 	stateSourceObject.Load(1, &f.InodeNoStatFS)
@@ -86,7 +86,7 @@ func (fd *checkpointFD) StateFields() []string {
 
 func (fd *checkpointFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *checkpointFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -100,7 +100,7 @@ func (fd *checkpointFD) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.SaveInt64(8, &fd.off)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *checkpointFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)
@@ -114,7 +114,7 @@ func (fd *checkpointFD) StateLoad(ctx context.Context, stateSourceObject state.S
 	stateSourceObject.AfterLoadTo(fd)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *checkpointFD) StateAfterLoad(ctx context.Context) {
 	fd.afterLoad(ctx)
 }
@@ -133,7 +133,7 @@ func (r *specEnvironData) StateFields() []string {
 
 func (r *specEnvironData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *specEnvironData) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.dynamicBytesFileSetAttr)
@@ -143,7 +143,7 @@ func (r *specEnvironData) StateSave(stateSinkObject state.Sink) {
 
 func (r *specEnvironData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *specEnvironData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.dynamicBytesFileSetAttr)
 	stateSourceObject.Load(1, &r.k)
@@ -172,7 +172,7 @@ func (i *fsCheckpointInode) StateFields() []string {
 
 func (i *fsCheckpointInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *fsCheckpointInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.InodeAttrs)
@@ -190,7 +190,7 @@ func (i *fsCheckpointInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *fsCheckpointInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *fsCheckpointInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.InodeAttrs)
 	stateSourceObject.Load(1, &i.InodeNoStatFS)
@@ -223,7 +223,7 @@ func (f *fsCheckpointFile) StateFields() []string {
 	}
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (f *fsCheckpointFile) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.Save(0, &f.vfsfd)
@@ -237,7 +237,7 @@ func (f *fsCheckpointFile) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.SaveInt64(8, &f.off)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (f *fsCheckpointFile) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &f.vfsfd)
 	stateSourceObject.Load(1, &f.FileDescriptionDefaultImpl)
@@ -251,7 +251,7 @@ func (f *fsCheckpointFile) StateLoad(ctx context.Context, stateSourceObject stat
 	stateSourceObject.AfterLoadTo(f)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (f *fsCheckpointFile) StateAfterLoad(ctx context.Context) {
 	f.afterLoad(ctx)
 }
@@ -268,19 +268,19 @@ func (r *fdDirInodeRefs) StateFields() []string {
 
 func (r *fdDirInodeRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *fdDirInodeRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *fdDirInodeRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *fdDirInodeRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -297,19 +297,19 @@ func (r *fdInfoDirInodeRefs) StateFields() []string {
 
 func (r *fdInfoDirInodeRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *fdInfoDirInodeRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *fdInfoDirInodeRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *fdInfoDirInodeRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -324,14 +324,14 @@ func (ft *FilesystemType) StateFields() []string {
 
 func (ft *FilesystemType) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ft *FilesystemType) StateSave(stateSinkObject state.Sink) {
 	ft.beforeSave()
 }
 
 func (ft *FilesystemType) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ft *FilesystemType) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -348,7 +348,7 @@ func (fs *filesystem) StateFields() []string {
 
 func (fs *filesystem) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *filesystem) StateSave(stateSinkObject state.Sink) {
 	fs.beforeSave()
 	stateSinkObject.Save(0, &fs.Filesystem)
@@ -357,7 +357,7 @@ func (fs *filesystem) StateSave(stateSinkObject state.Sink) {
 
 func (fs *filesystem) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *filesystem) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fs.Filesystem)
 	stateSourceObject.LoadUint32(1, &fs.devMinor)
@@ -376,7 +376,7 @@ func (s *staticFile) StateFields() []string {
 
 func (s *staticFile) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *staticFile) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.DynamicBytesFile)
@@ -385,7 +385,7 @@ func (s *staticFile) StateSave(stateSinkObject state.Sink) {
 
 func (s *staticFile) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *staticFile) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.DynamicBytesFile)
 	stateSourceObject.Load(1, &s.StaticData)
@@ -410,7 +410,7 @@ func (i *InternalData) StateFields() []string {
 
 func (i *InternalData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *InternalData) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveBool(0, &i.SaveTriggerEnabled)
@@ -425,7 +425,7 @@ func (i *InternalData) StateSave(stateSinkObject state.Sink) {
 
 func (i *InternalData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *InternalData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &i.SaveTriggerEnabled)
 	stateSourceObject.LoadBool(1, &i.FSCheckpointEnabled)
@@ -447,14 +447,14 @@ func (i *implStatFS) StateFields() []string {
 
 func (i *implStatFS) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *implStatFS) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 }
 
 func (i *implStatFS) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *implStatFS) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -471,7 +471,7 @@ func (s *maxKeySize) StateFields() []string {
 
 func (s *maxKeySize) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *maxKeySize) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.DynamicBytesFile)
@@ -480,7 +480,7 @@ func (s *maxKeySize) StateSave(stateSinkObject state.Sink) {
 
 func (s *maxKeySize) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *maxKeySize) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.DynamicBytesFile)
 	stateSourceObject.Load(1, &s.maxKeys)
@@ -513,7 +513,7 @@ func (i *subtasksInode) StateFields() []string {
 
 func (i *subtasksInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *subtasksInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.implStatFS)
@@ -536,7 +536,7 @@ func (i *subtasksInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *subtasksInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *subtasksInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.implStatFS)
 	stateSourceObject.Load(1, &i.InodeAlwaysValid)
@@ -569,7 +569,7 @@ func (fd *subtasksFD) StateFields() []string {
 
 func (fd *subtasksFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *subtasksFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.GenericDirectoryFD)
@@ -578,7 +578,7 @@ func (fd *subtasksFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *subtasksFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *subtasksFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.GenericDirectoryFD)
 	stateSourceObject.Load(1, &fd.task)
@@ -596,19 +596,19 @@ func (r *subtasksInodeRefs) StateFields() []string {
 
 func (r *subtasksInodeRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *subtasksInodeRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *subtasksInodeRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *subtasksInodeRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -636,7 +636,7 @@ func (i *taskInode) StateFields() []string {
 
 func (i *taskInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *taskInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.implStatFS)
@@ -655,7 +655,7 @@ func (i *taskInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *taskInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *taskInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.implStatFS)
 	stateSourceObject.Load(1, &i.InodeAttrs)
@@ -684,7 +684,7 @@ func (i *taskOwnedInode) StateFields() []string {
 
 func (i *taskOwnedInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *taskOwnedInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.Inode)
@@ -693,7 +693,7 @@ func (i *taskOwnedInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *taskOwnedInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *taskOwnedInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.Inode)
 	stateSourceObject.Load(1, &i.owner)
@@ -714,7 +714,7 @@ func (i *fdDir) StateFields() []string {
 
 func (i *fdDir) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *fdDir) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.locks)
@@ -725,7 +725,7 @@ func (i *fdDir) StateSave(stateSinkObject state.Sink) {
 
 func (i *fdDir) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *fdDir) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.locks)
 	stateSourceObject.Load(1, &i.fs)
@@ -756,7 +756,7 @@ func (i *fdDirInode) StateFields() []string {
 
 func (i *fdDirInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *fdDirInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.fdDir)
@@ -775,7 +775,7 @@ func (i *fdDirInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *fdDirInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *fdDirInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.fdDir)
 	stateSourceObject.Load(1, &i.fdDirInodeRefs)
@@ -812,7 +812,7 @@ func (s *fdSymlink) StateFields() []string {
 
 func (s *fdSymlink) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *fdSymlink) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.implStatFS)
@@ -829,7 +829,7 @@ func (s *fdSymlink) StateSave(stateSinkObject state.Sink) {
 
 func (s *fdSymlink) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *fdSymlink) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.implStatFS)
 	stateSourceObject.Load(1, &s.InodeAttrs)
@@ -866,7 +866,7 @@ func (i *fdInfoDirInode) StateFields() []string {
 
 func (i *fdInfoDirInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *fdInfoDirInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.fdDir)
@@ -885,7 +885,7 @@ func (i *fdInfoDirInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *fdInfoDirInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *fdInfoDirInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.fdDir)
 	stateSourceObject.Load(1, &i.fdInfoDirInodeRefs)
@@ -913,7 +913,7 @@ func (i *fdInfoInode) StateFields() []string {
 
 func (i *fdInfoInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *fdInfoInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.taskOwnedInode)
@@ -921,7 +921,7 @@ func (i *fdInfoInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *fdInfoInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *fdInfoInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.taskOwnedInode)
 }
@@ -941,7 +941,7 @@ func (d *fdInfoData) StateFields() []string {
 
 func (d *fdInfoData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *fdInfoData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -952,7 +952,7 @@ func (d *fdInfoData) StateSave(stateSinkObject state.Sink) {
 
 func (d *fdInfoData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *fdInfoData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.fs)
@@ -972,7 +972,7 @@ func (d *auxvData) StateFields() []string {
 
 func (d *auxvData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *auxvData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.mm)
@@ -980,7 +980,7 @@ func (d *auxvData) StateSave(stateSinkObject state.Sink) {
 
 func (d *auxvData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *auxvData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.mm)
 }
@@ -998,7 +998,7 @@ func (d *cmdlineData) StateFields() []string {
 
 func (d *cmdlineData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *cmdlineData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -1007,7 +1007,7 @@ func (d *cmdlineData) StateSave(stateSinkObject state.Sink) {
 
 func (d *cmdlineData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *cmdlineData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.task)
@@ -1025,7 +1025,7 @@ func (d *environData) StateFields() []string {
 
 func (d *environData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *environData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.mm)
@@ -1033,7 +1033,7 @@ func (d *environData) StateSave(stateSinkObject state.Sink) {
 
 func (d *environData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *environData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.mm)
 }
@@ -1051,7 +1051,7 @@ func (i *commInode) StateFields() []string {
 
 func (i *commInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *commInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.DynamicBytesFile)
@@ -1060,7 +1060,7 @@ func (i *commInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *commInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *commInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.DynamicBytesFile)
 	stateSourceObject.Load(1, &i.task)
@@ -1079,7 +1079,7 @@ func (d *commData) StateFields() []string {
 
 func (d *commData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *commData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -1088,7 +1088,7 @@ func (d *commData) StateSave(stateSinkObject state.Sink) {
 
 func (d *commData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *commData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.task)
@@ -1108,7 +1108,7 @@ func (d *idMapData) StateFields() []string {
 
 func (d *idMapData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *idMapData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -1118,7 +1118,7 @@ func (d *idMapData) StateSave(stateSinkObject state.Sink) {
 
 func (d *idMapData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *idMapData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.task)
@@ -1138,7 +1138,7 @@ func (d *setgroupsData) StateFields() []string {
 
 func (d *setgroupsData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *setgroupsData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -1147,7 +1147,7 @@ func (d *setgroupsData) StateSave(stateSinkObject state.Sink) {
 
 func (d *setgroupsData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *setgroupsData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.task)
@@ -1174,7 +1174,7 @@ func (f *memInode) StateFields() []string {
 
 func (f *memInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *memInode) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.Save(0, &f.InodeAttrs)
@@ -1191,7 +1191,7 @@ func (f *memInode) StateSave(stateSinkObject state.Sink) {
 
 func (f *memInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *memInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &f.InodeAttrs)
 	stateSourceObject.Load(1, &f.InodeNoStatFS)
@@ -1222,7 +1222,7 @@ func (fd *memFD) StateFields() []string {
 
 func (fd *memFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *memFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -1235,7 +1235,7 @@ func (fd *memFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *memFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *memFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)
@@ -1258,7 +1258,7 @@ func (d *limitsData) StateFields() []string {
 
 func (d *limitsData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *limitsData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -1267,7 +1267,7 @@ func (d *limitsData) StateSave(stateSinkObject state.Sink) {
 
 func (d *limitsData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *limitsData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.task)
@@ -1287,7 +1287,7 @@ func (f *mmFile) StateFields() []string {
 
 func (f *mmFile) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *mmFile) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.Save(0, &f.DynamicBytesFile)
@@ -1297,7 +1297,7 @@ func (f *mmFile) StateSave(stateSinkObject state.Sink) {
 
 func (f *mmFile) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *mmFile) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &f.DynamicBytesFile)
 	stateSourceObject.LoadInt(1, (*int)(&f.ftype))
@@ -1316,7 +1316,7 @@ func (d *mapsData) StateFields() []string {
 
 func (d *mapsData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *mapsData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.mm)
@@ -1324,7 +1324,7 @@ func (d *mapsData) StateSave(stateSinkObject state.Sink) {
 
 func (d *mapsData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *mapsData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.mm)
 }
@@ -1341,7 +1341,7 @@ func (d *smapsData) StateFields() []string {
 
 func (d *smapsData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *smapsData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.mm)
@@ -1349,7 +1349,7 @@ func (d *smapsData) StateSave(stateSinkObject state.Sink) {
 
 func (d *smapsData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *smapsData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.mm)
 }
@@ -1369,7 +1369,7 @@ func (s *taskStatData) StateFields() []string {
 
 func (s *taskStatData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *taskStatData) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.DynamicBytesFile)
@@ -1380,7 +1380,7 @@ func (s *taskStatData) StateSave(stateSinkObject state.Sink) {
 
 func (s *taskStatData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *taskStatData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.DynamicBytesFile)
 	stateSourceObject.Load(1, &s.task)
@@ -1401,7 +1401,7 @@ func (s *statmData) StateFields() []string {
 
 func (s *statmData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *statmData) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.DynamicBytesFile)
@@ -1410,7 +1410,7 @@ func (s *statmData) StateSave(stateSinkObject state.Sink) {
 
 func (s *statmData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *statmData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.DynamicBytesFile)
 	stateSourceObject.Load(1, &s.task)
@@ -1438,7 +1438,7 @@ func (s *statusInode) StateFields() []string {
 
 func (s *statusInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *statusInode) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.InodeAttrs)
@@ -1456,7 +1456,7 @@ func (s *statusInode) StateSave(stateSinkObject state.Sink) {
 
 func (s *statusInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *statusInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.InodeAttrs)
 	stateSourceObject.Load(1, &s.InodeNoStatFS)
@@ -1490,7 +1490,7 @@ func (s *statusFD) StateFields() []string {
 
 func (s *statusFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *statusFD) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.statusFDLowerBase)
@@ -1505,7 +1505,7 @@ func (s *statusFD) StateSave(stateSinkObject state.Sink) {
 
 func (s *statusFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *statusFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.statusFDLowerBase)
 	stateSourceObject.Load(1, &s.DynamicBytesFileDescriptionImpl)
@@ -1529,7 +1529,7 @@ func (s *statusFDLowerBase) StateFields() []string {
 
 func (s *statusFDLowerBase) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *statusFDLowerBase) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.FileDescriptionDefaultImpl)
@@ -1537,7 +1537,7 @@ func (s *statusFDLowerBase) StateSave(stateSinkObject state.Sink) {
 
 func (s *statusFDLowerBase) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *statusFDLowerBase) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.FileDescriptionDefaultImpl)
 }
@@ -1556,7 +1556,7 @@ func (i *ioData) StateFields() []string {
 
 func (i *ioData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *ioData) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.DynamicBytesFile)
@@ -1566,7 +1566,7 @@ func (i *ioData) StateSave(stateSinkObject state.Sink) {
 
 func (i *ioData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *ioData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.DynamicBytesFile)
 	stateSourceObject.Load(1, &i.task)
@@ -1586,7 +1586,7 @@ func (o *oomScoreAdj) StateFields() []string {
 
 func (o *oomScoreAdj) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *oomScoreAdj) StateSave(stateSinkObject state.Sink) {
 	o.beforeSave()
 	stateSinkObject.Save(0, &o.DynamicBytesFile)
@@ -1595,7 +1595,7 @@ func (o *oomScoreAdj) StateSave(stateSinkObject state.Sink) {
 
 func (o *oomScoreAdj) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *oomScoreAdj) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &o.DynamicBytesFile)
 	stateSourceObject.Load(1, &o.task)
@@ -1621,7 +1621,7 @@ func (s *exeSymlink) StateFields() []string {
 
 func (s *exeSymlink) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *exeSymlink) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.implStatFS)
@@ -1637,7 +1637,7 @@ func (s *exeSymlink) StateSave(stateSinkObject state.Sink) {
 
 func (s *exeSymlink) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *exeSymlink) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.implStatFS)
 	stateSourceObject.Load(1, &s.InodeAttrs)
@@ -1670,7 +1670,7 @@ func (s *cwdSymlink) StateFields() []string {
 
 func (s *cwdSymlink) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *cwdSymlink) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.implStatFS)
@@ -1686,7 +1686,7 @@ func (s *cwdSymlink) StateSave(stateSinkObject state.Sink) {
 
 func (s *cwdSymlink) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *cwdSymlink) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.implStatFS)
 	stateSourceObject.Load(1, &s.InodeAttrs)
@@ -1719,7 +1719,7 @@ func (s *rootSymlink) StateFields() []string {
 
 func (s *rootSymlink) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *rootSymlink) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.implStatFS)
@@ -1735,7 +1735,7 @@ func (s *rootSymlink) StateSave(stateSinkObject state.Sink) {
 
 func (s *rootSymlink) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *rootSymlink) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.implStatFS)
 	stateSourceObject.Load(1, &s.InodeAttrs)
@@ -1762,7 +1762,7 @@ func (i *mountInfoData) StateFields() []string {
 
 func (i *mountInfoData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *mountInfoData) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.DynamicBytesFile)
@@ -1772,7 +1772,7 @@ func (i *mountInfoData) StateSave(stateSinkObject state.Sink) {
 
 func (i *mountInfoData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *mountInfoData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.DynamicBytesFile)
 	stateSourceObject.Load(1, &i.fs)
@@ -1793,7 +1793,7 @@ func (i *mountsData) StateFields() []string {
 
 func (i *mountsData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *mountsData) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.DynamicBytesFile)
@@ -1803,7 +1803,7 @@ func (i *mountsData) StateSave(stateSinkObject state.Sink) {
 
 func (i *mountsData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *mountsData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.DynamicBytesFile)
 	stateSourceObject.Load(1, &i.fs)
@@ -1824,7 +1824,7 @@ func (s *namespaceSymlink) StateFields() []string {
 
 func (s *namespaceSymlink) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *namespaceSymlink) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.StaticSymlink)
@@ -1834,7 +1834,7 @@ func (s *namespaceSymlink) StateSave(stateSinkObject state.Sink) {
 
 func (s *namespaceSymlink) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *namespaceSymlink) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.StaticSymlink)
 	stateSourceObject.Load(1, &s.task)
@@ -1861,7 +1861,7 @@ func (i *namespaceInode) StateFields() []string {
 
 func (i *namespaceInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *namespaceInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.implStatFS)
@@ -1877,7 +1877,7 @@ func (i *namespaceInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *namespaceInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *namespaceInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.implStatFS)
 	stateSourceObject.Load(1, &i.InodeAttrs)
@@ -1905,7 +1905,7 @@ func (fd *namespaceFD) StateFields() []string {
 
 func (fd *namespaceFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *namespaceFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.FileDescriptionDefaultImpl)
@@ -1916,7 +1916,7 @@ func (fd *namespaceFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *namespaceFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *namespaceFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.FileDescriptionDefaultImpl)
 	stateSourceObject.Load(1, &fd.LockFD)
@@ -1937,7 +1937,7 @@ func (d *taskCgroupData) StateFields() []string {
 
 func (d *taskCgroupData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *taskCgroupData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.dynamicBytesFileSetAttr)
@@ -1946,7 +1946,7 @@ func (d *taskCgroupData) StateSave(stateSinkObject state.Sink) {
 
 func (d *taskCgroupData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *taskCgroupData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.dynamicBytesFileSetAttr)
 	stateSourceObject.Load(1, &d.task)
@@ -1966,7 +1966,7 @@ func (d *childrenData) StateFields() []string {
 
 func (d *childrenData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *childrenData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -1976,7 +1976,7 @@ func (d *childrenData) StateSave(stateSinkObject state.Sink) {
 
 func (d *childrenData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *childrenData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.task)
@@ -1996,7 +1996,7 @@ func (c *coredumpFilterData) StateFields() []string {
 
 func (c *coredumpFilterData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *coredumpFilterData) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.DynamicBytesFile)
@@ -2005,7 +2005,7 @@ func (c *coredumpFilterData) StateSave(stateSinkObject state.Sink) {
 
 func (c *coredumpFilterData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *coredumpFilterData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.DynamicBytesFile)
 	stateSourceObject.Load(1, &c.task)
@@ -2023,19 +2023,19 @@ func (r *taskInodeRefs) StateFields() []string {
 
 func (r *taskInodeRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *taskInodeRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *taskInodeRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *taskInodeRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -2053,7 +2053,7 @@ func (n *ifinet6) StateFields() []string {
 
 func (n *ifinet6) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *ifinet6) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.Save(0, &n.DynamicBytesFile)
@@ -2062,7 +2062,7 @@ func (n *ifinet6) StateSave(stateSinkObject state.Sink) {
 
 func (n *ifinet6) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *ifinet6) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &n.DynamicBytesFile)
 	stateSourceObject.Load(1, &n.stack)
@@ -2081,7 +2081,7 @@ func (n *netDevData) StateFields() []string {
 
 func (n *netDevData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *netDevData) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.Save(0, &n.DynamicBytesFile)
@@ -2090,7 +2090,7 @@ func (n *netDevData) StateSave(stateSinkObject state.Sink) {
 
 func (n *netDevData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *netDevData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &n.DynamicBytesFile)
 	stateSourceObject.Load(1, &n.stack)
@@ -2109,7 +2109,7 @@ func (n *netUnixData) StateFields() []string {
 
 func (n *netUnixData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *netUnixData) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.Save(0, &n.DynamicBytesFile)
@@ -2118,7 +2118,7 @@ func (n *netUnixData) StateSave(stateSinkObject state.Sink) {
 
 func (n *netUnixData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *netUnixData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &n.DynamicBytesFile)
 	stateSourceObject.Load(1, &n.kernel)
@@ -2137,7 +2137,7 @@ func (d *netTCPData) StateFields() []string {
 
 func (d *netTCPData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netTCPData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -2146,7 +2146,7 @@ func (d *netTCPData) StateSave(stateSinkObject state.Sink) {
 
 func (d *netTCPData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netTCPData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.kernel)
@@ -2165,7 +2165,7 @@ func (d *netTCP6Data) StateFields() []string {
 
 func (d *netTCP6Data) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netTCP6Data) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -2174,7 +2174,7 @@ func (d *netTCP6Data) StateSave(stateSinkObject state.Sink) {
 
 func (d *netTCP6Data) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netTCP6Data) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.kernel)
@@ -2193,7 +2193,7 @@ func (d *netUDPData) StateFields() []string {
 
 func (d *netUDPData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netUDPData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -2202,7 +2202,7 @@ func (d *netUDPData) StateSave(stateSinkObject state.Sink) {
 
 func (d *netUDPData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netUDPData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.kernel)
@@ -2221,7 +2221,7 @@ func (d *netSnmpData) StateFields() []string {
 
 func (d *netSnmpData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netSnmpData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -2230,7 +2230,7 @@ func (d *netSnmpData) StateSave(stateSinkObject state.Sink) {
 
 func (d *netSnmpData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netSnmpData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.stack)
@@ -2249,7 +2249,7 @@ func (s *snmpLine) StateFields() []string {
 
 func (s *snmpLine) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *snmpLine) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.SaveString(0, &s.prefix)
@@ -2258,7 +2258,7 @@ func (s *snmpLine) StateSave(stateSinkObject state.Sink) {
 
 func (s *snmpLine) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *snmpLine) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadString(0, &s.prefix)
 	stateSourceObject.LoadString(1, &s.header)
@@ -2277,7 +2277,7 @@ func (d *netRouteData) StateFields() []string {
 
 func (d *netRouteData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netRouteData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -2286,7 +2286,7 @@ func (d *netRouteData) StateSave(stateSinkObject state.Sink) {
 
 func (d *netRouteData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netRouteData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.stack)
@@ -2305,7 +2305,7 @@ func (d *netStatData) StateFields() []string {
 
 func (d *netStatData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netStatData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -2314,7 +2314,7 @@ func (d *netStatData) StateSave(stateSinkObject state.Sink) {
 
 func (d *netStatData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *netStatData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.stack)
@@ -2346,7 +2346,7 @@ func (i *tasksInode) StateFields() []string {
 
 func (i *tasksInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *tasksInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.implStatFS)
@@ -2368,7 +2368,7 @@ func (i *tasksInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *tasksInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *tasksInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.implStatFS)
 	stateSourceObject.Load(1, &i.InodeAlwaysValid)
@@ -2400,7 +2400,7 @@ func (d *cpuInfoData) StateFields() []string {
 
 func (d *cpuInfoData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *cpuInfoData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.dynamicBytesFileSetAttr)
@@ -2409,7 +2409,7 @@ func (d *cpuInfoData) StateSave(stateSinkObject state.Sink) {
 
 func (d *cpuInfoData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *cpuInfoData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.dynamicBytesFileSetAttr)
 	stateSourceObject.LoadFloat64(1, &d.freqMHz)
@@ -2434,7 +2434,7 @@ func (s *selfSymlink) StateFields() []string {
 
 func (s *selfSymlink) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *selfSymlink) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.implStatFS)
@@ -2449,7 +2449,7 @@ func (s *selfSymlink) StateSave(stateSinkObject state.Sink) {
 
 func (s *selfSymlink) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *selfSymlink) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.implStatFS)
 	stateSourceObject.Load(1, &s.InodeAttrs)
@@ -2480,7 +2480,7 @@ func (s *threadSelfSymlink) StateFields() []string {
 
 func (s *threadSelfSymlink) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *threadSelfSymlink) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.implStatFS)
@@ -2495,7 +2495,7 @@ func (s *threadSelfSymlink) StateSave(stateSinkObject state.Sink) {
 
 func (s *threadSelfSymlink) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *threadSelfSymlink) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.implStatFS)
 	stateSourceObject.Load(1, &s.InodeAttrs)
@@ -2519,7 +2519,7 @@ func (d *dynamicBytesFileSetAttr) StateFields() []string {
 
 func (d *dynamicBytesFileSetAttr) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *dynamicBytesFileSetAttr) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -2527,7 +2527,7 @@ func (d *dynamicBytesFileSetAttr) StateSave(stateSinkObject state.Sink) {
 
 func (d *dynamicBytesFileSetAttr) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *dynamicBytesFileSetAttr) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 }
@@ -2553,7 +2553,7 @@ func (c *cpuStats) StateFields() []string {
 
 func (c *cpuStats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *cpuStats) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.SaveUint64(0, &c.user)
@@ -2570,7 +2570,7 @@ func (c *cpuStats) StateSave(stateSinkObject state.Sink) {
 
 func (c *cpuStats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *cpuStats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &c.user)
 	stateSourceObject.LoadUint64(1, &c.nice)
@@ -2596,7 +2596,7 @@ func (s *statData) StateFields() []string {
 
 func (s *statData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *statData) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.dynamicBytesFileSetAttr)
@@ -2604,7 +2604,7 @@ func (s *statData) StateSave(stateSinkObject state.Sink) {
 
 func (s *statData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *statData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.dynamicBytesFileSetAttr)
 }
@@ -2621,7 +2621,7 @@ func (l *loadavgData) StateFields() []string {
 
 func (l *loadavgData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *loadavgData) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.dynamicBytesFileSetAttr)
@@ -2629,7 +2629,7 @@ func (l *loadavgData) StateSave(stateSinkObject state.Sink) {
 
 func (l *loadavgData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *loadavgData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.dynamicBytesFileSetAttr)
 }
@@ -2646,7 +2646,7 @@ func (m *meminfoData) StateFields() []string {
 
 func (m *meminfoData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *meminfoData) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.dynamicBytesFileSetAttr)
@@ -2654,7 +2654,7 @@ func (m *meminfoData) StateSave(stateSinkObject state.Sink) {
 
 func (m *meminfoData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *meminfoData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.dynamicBytesFileSetAttr)
 }
@@ -2671,7 +2671,7 @@ func (u *uptimeData) StateFields() []string {
 
 func (u *uptimeData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *uptimeData) StateSave(stateSinkObject state.Sink) {
 	u.beforeSave()
 	stateSinkObject.Save(0, &u.dynamicBytesFileSetAttr)
@@ -2679,7 +2679,7 @@ func (u *uptimeData) StateSave(stateSinkObject state.Sink) {
 
 func (u *uptimeData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *uptimeData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &u.dynamicBytesFileSetAttr)
 }
@@ -2696,7 +2696,7 @@ func (v *versionData) StateFields() []string {
 
 func (v *versionData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *versionData) StateSave(stateSinkObject state.Sink) {
 	v.beforeSave()
 	stateSinkObject.Save(0, &v.dynamicBytesFileSetAttr)
@@ -2704,7 +2704,7 @@ func (v *versionData) StateSave(stateSinkObject state.Sink) {
 
 func (v *versionData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *versionData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &v.dynamicBytesFileSetAttr)
 }
@@ -2721,7 +2721,7 @@ func (d *filesystemsData) StateFields() []string {
 
 func (d *filesystemsData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *filesystemsData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -2729,7 +2729,7 @@ func (d *filesystemsData) StateSave(stateSinkObject state.Sink) {
 
 func (d *filesystemsData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *filesystemsData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 }
@@ -2746,7 +2746,7 @@ func (c *cgroupsData) StateFields() []string {
 
 func (c *cgroupsData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *cgroupsData) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.dynamicBytesFileSetAttr)
@@ -2754,7 +2754,7 @@ func (c *cgroupsData) StateSave(stateSinkObject state.Sink) {
 
 func (c *cgroupsData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *cgroupsData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.dynamicBytesFileSetAttr)
 }
@@ -2771,7 +2771,7 @@ func (c *cmdLineData) StateFields() []string {
 
 func (c *cmdLineData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *cmdLineData) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.dynamicBytesFileSetAttr)
@@ -2779,7 +2779,7 @@ func (c *cmdLineData) StateSave(stateSinkObject state.Sink) {
 
 func (c *cmdLineData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *cmdLineData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.dynamicBytesFileSetAttr)
 }
@@ -2796,7 +2796,7 @@ func (d *devicesData) StateFields() []string {
 
 func (d *devicesData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *devicesData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.dynamicBytesFileSetAttr)
@@ -2804,7 +2804,7 @@ func (d *devicesData) StateSave(stateSinkObject state.Sink) {
 
 func (d *devicesData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *devicesData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.dynamicBytesFileSetAttr)
 }
@@ -2821,7 +2821,7 @@ func (s *sentryMeminfoData) StateFields() []string {
 
 func (s *sentryMeminfoData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *sentryMeminfoData) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.dynamicBytesFileSetAttr)
@@ -2829,7 +2829,7 @@ func (s *sentryMeminfoData) StateSave(stateSinkObject state.Sink) {
 
 func (s *sentryMeminfoData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *sentryMeminfoData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.dynamicBytesFileSetAttr)
 }
@@ -2846,19 +2846,19 @@ func (r *tasksInodeRefs) StateFields() []string {
 
 func (r *tasksInodeRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *tasksInodeRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *tasksInodeRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *tasksInodeRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -2888,7 +2888,7 @@ func (d *lazySysDir) StateFields() []string {
 
 func (d *lazySysDir) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *lazySysDir) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.StaticDirectory)
@@ -2901,7 +2901,7 @@ func (d *lazySysDir) StateSave(stateSinkObject state.Sink) {
 
 func (d *lazySysDir) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *lazySysDir) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.StaticDirectory)
 	stateSourceObject.Load(1, &d.fs)
@@ -2924,7 +2924,7 @@ func (d *mmapMinAddrData) StateFields() []string {
 
 func (d *mmapMinAddrData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *mmapMinAddrData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -2933,7 +2933,7 @@ func (d *mmapMinAddrData) StateSave(stateSinkObject state.Sink) {
 
 func (d *mmapMinAddrData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *mmapMinAddrData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.Load(1, &d.k)
@@ -2951,7 +2951,7 @@ func (h *hostnameData) StateFields() []string {
 
 func (h *hostnameData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (h *hostnameData) StateSave(stateSinkObject state.Sink) {
 	h.beforeSave()
 	stateSinkObject.Save(0, &h.DynamicBytesFile)
@@ -2959,7 +2959,7 @@ func (h *hostnameData) StateSave(stateSinkObject state.Sink) {
 
 func (h *hostnameData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (h *hostnameData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &h.DynamicBytesFile)
 }
@@ -2976,7 +2976,7 @@ func (d *domainnameData) StateFields() []string {
 
 func (d *domainnameData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *domainnameData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -2984,7 +2984,7 @@ func (d *domainnameData) StateSave(stateSinkObject state.Sink) {
 
 func (d *domainnameData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *domainnameData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 }
@@ -3001,7 +3001,7 @@ func (u *uuidData) StateFields() []string {
 
 func (u *uuidData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *uuidData) StateSave(stateSinkObject state.Sink) {
 	u.beforeSave()
 	stateSinkObject.Save(0, &u.DynamicBytesFile)
@@ -3009,7 +3009,7 @@ func (u *uuidData) StateSave(stateSinkObject state.Sink) {
 
 func (u *uuidData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *uuidData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &u.DynamicBytesFile)
 }
@@ -3026,7 +3026,7 @@ func (m *maxUserNamespacesData) StateFields() []string {
 
 func (m *maxUserNamespacesData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *maxUserNamespacesData) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.DynamicBytesFile)
@@ -3034,7 +3034,7 @@ func (m *maxUserNamespacesData) StateSave(stateSinkObject state.Sink) {
 
 func (m *maxUserNamespacesData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *maxUserNamespacesData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.DynamicBytesFile)
 }
@@ -3052,7 +3052,7 @@ func (d *ipv6KeepAddrOnDown) StateFields() []string {
 
 func (d *ipv6KeepAddrOnDown) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *ipv6KeepAddrOnDown) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -3061,7 +3061,7 @@ func (d *ipv6KeepAddrOnDown) StateSave(stateSinkObject state.Sink) {
 
 func (d *ipv6KeepAddrOnDown) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *ipv6KeepAddrOnDown) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.LoadWait(1, &d.stack)
@@ -3080,7 +3080,7 @@ func (d *tcpSackData) StateFields() []string {
 
 func (d *tcpSackData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *tcpSackData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -3089,7 +3089,7 @@ func (d *tcpSackData) StateSave(stateSinkObject state.Sink) {
 
 func (d *tcpSackData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *tcpSackData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.LoadWait(1, &d.stack)
@@ -3108,7 +3108,7 @@ func (d *tcpRecoveryData) StateFields() []string {
 
 func (d *tcpRecoveryData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *tcpRecoveryData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -3117,7 +3117,7 @@ func (d *tcpRecoveryData) StateSave(stateSinkObject state.Sink) {
 
 func (d *tcpRecoveryData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *tcpRecoveryData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.LoadWait(1, &d.stack)
@@ -3137,7 +3137,7 @@ func (d *tcpMemData) StateFields() []string {
 
 func (d *tcpMemData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *tcpMemData) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.DynamicBytesFile)
@@ -3147,7 +3147,7 @@ func (d *tcpMemData) StateSave(stateSinkObject state.Sink) {
 
 func (d *tcpMemData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *tcpMemData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.DynamicBytesFile)
 	stateSourceObject.LoadInt(1, (*int)(&d.dir))
@@ -3168,7 +3168,7 @@ func (ipf *ipForwarding) StateFields() []string {
 
 func (ipf *ipForwarding) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ipf *ipForwarding) StateSave(stateSinkObject state.Sink) {
 	ipf.beforeSave()
 	stateSinkObject.Save(0, &ipf.DynamicBytesFile)
@@ -3178,7 +3178,7 @@ func (ipf *ipForwarding) StateSave(stateSinkObject state.Sink) {
 
 func (ipf *ipForwarding) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ipf *ipForwarding) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &ipf.DynamicBytesFile)
 	stateSourceObject.LoadWait(1, &ipf.stack)
@@ -3198,7 +3198,7 @@ func (rl *routeLocalnetData) StateFields() []string {
 
 func (rl *routeLocalnetData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rl *routeLocalnetData) StateSave(stateSinkObject state.Sink) {
 	rl.beforeSave()
 	stateSinkObject.Save(0, &rl.DynamicBytesFile)
@@ -3207,7 +3207,7 @@ func (rl *routeLocalnetData) StateSave(stateSinkObject state.Sink) {
 
 func (rl *routeLocalnetData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rl *routeLocalnetData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &rl.DynamicBytesFile)
 	stateSourceObject.LoadWait(1, &rl.stack)
@@ -3226,7 +3226,7 @@ func (pr *portRange) StateFields() []string {
 
 func (pr *portRange) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (pr *portRange) StateSave(stateSinkObject state.Sink) {
 	pr.beforeSave()
 	stateSinkObject.Save(0, &pr.DynamicBytesFile)
@@ -3235,7 +3235,7 @@ func (pr *portRange) StateSave(stateSinkObject state.Sink) {
 
 func (pr *portRange) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (pr *portRange) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &pr.DynamicBytesFile)
 	stateSourceObject.LoadWait(1, &pr.stack)
@@ -3256,7 +3256,7 @@ func (f *atomicInt32File) StateFields() []string {
 
 func (f *atomicInt32File) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *atomicInt32File) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.Save(0, &f.DynamicBytesFile)
@@ -3267,7 +3267,7 @@ func (f *atomicInt32File) StateSave(stateSinkObject state.Sink) {
 
 func (f *atomicInt32File) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *atomicInt32File) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &f.DynamicBytesFile)
 	stateSourceObject.Load(1, &f.val)
@@ -3288,7 +3288,7 @@ func (f *fileNrData) StateFields() []string {
 
 func (f *fileNrData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *fileNrData) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.Save(0, &f.DynamicBytesFile)
@@ -3297,7 +3297,7 @@ func (f *fileNrData) StateSave(stateSinkObject state.Sink) {
 
 func (f *fileNrData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *fileNrData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &f.DynamicBytesFile)
 	stateSourceObject.Load(1, &f.vfs)
@@ -3316,7 +3316,7 @@ func (s *yamaPtraceScope) StateFields() []string {
 
 func (s *yamaPtraceScope) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *yamaPtraceScope) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.DynamicBytesFile)
@@ -3325,7 +3325,7 @@ func (s *yamaPtraceScope) StateSave(stateSinkObject state.Sink) {
 
 func (s *yamaPtraceScope) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *yamaPtraceScope) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.DynamicBytesFile)
 	stateSourceObject.Load(1, &s.level)

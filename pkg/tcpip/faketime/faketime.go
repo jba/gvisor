@@ -62,7 +62,7 @@ type notificationChannels struct {
 	mu struct {
 		sync.Mutex
 
-		// +checklocks:Mutex
+		//checklocks:guard Mutex
 		ch []<-chan struct{}
 	}
 }
@@ -99,17 +99,17 @@ type manualClockMutex struct {
 
 	// now is the current (fake) time of the clock.
 	//
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	now time.Time
 
 	// times is min-heap of times.
 	//
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	times timeHeap
 
 	// timers holds the timers scheduled for each time.
 	//
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	timers map[time.Time]map[*manualTimer]struct{}
 }
 
@@ -188,8 +188,8 @@ func (mc *ManualClock) AfterFunc(d time.Duration, f func()) tcpip.Timer {
 
 // resetTimerLocked schedules a timer to be fired after the given duration.
 //
-// +checklocks:mc.mu.RWMutex
-// +checklocks:mt.mu.Mutex
+//checklocks:guard mc.mu.RWMutex
+//checklocks:guard mt.mu.Mutex
 func (mc *ManualClock) resetTimerLocked(mt *manualTimer, d time.Duration) {
 	if !mt.mu.firesAt.IsZero() {
 		panic("tried to reset an active timer")
@@ -229,8 +229,8 @@ func (mc *ManualClock) resetTimerLocked(mt *manualTimer, d time.Duration) {
 
 // stopTimerLocked stops a timer from firing.
 //
-// +checklocks:mc.mu.RWMutex
-// +checklocks:mt.mu.Mutex
+//checklocks:guard mc.mu.RWMutex
+//checklocks:guard mt.mu.Mutex
 func (mc *ManualClock) stopTimerLocked(mt *manualTimer) {
 	t := mt.mu.firesAt
 	mt.mu.firesAt = time.Time{}
@@ -359,7 +359,7 @@ type manualTimerMu struct {
 	//
 	// Zero only when the timer is not active.
 	//
-	// +checklocks:Mutex
+	//checklocks:guard Mutex
 	firesAt time.Time
 }
 

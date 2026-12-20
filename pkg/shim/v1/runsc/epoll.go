@@ -48,7 +48,7 @@ type epoller struct {
 	fd        int
 	publisher events.Publisher
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	set map[uintptr]*item
 }
 
@@ -87,7 +87,7 @@ func (e *epoller) run(ctx context.Context) {
 	}
 }
 
-// +checklocksexclude:e.mu
+//checklocks:exclude e.mu
 func (e *epoller) add(id string, cgx any) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -117,7 +117,7 @@ func (e *epoller) isOOM(id string) oomStatus {
 	return oomNotKilled
 }
 
-// +checklocksexclude:e.mu
+//checklocks:exclude e.mu
 func (e *epoller) process(ctx context.Context, fd uintptr) {
 	flush(fd)
 	e.mu.Lock()

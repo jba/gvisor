@@ -22,7 +22,7 @@ func (v *veth) StateFields() []string {
 
 func (v *veth) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *veth) StateSave(stateSinkObject state.Sink) {
 	v.beforeSave()
 	stateSinkObject.SaveBool(0, &v.closed)
@@ -32,7 +32,7 @@ func (v *veth) StateSave(stateSinkObject state.Sink) {
 
 func (v *veth) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *veth) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &v.closed)
 	stateSourceObject.LoadUint32(1, &v.mtu)
@@ -53,7 +53,7 @@ func (v *vethPacket) StateFields() []string {
 
 func (v *vethPacket) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *vethPacket) StateSave(stateSinkObject state.Sink) {
 	v.beforeSave()
 	stateSinkObject.Save(0, &v.e)
@@ -63,7 +63,7 @@ func (v *vethPacket) StateSave(stateSinkObject state.Sink) {
 
 func (v *vethPacket) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *vethPacket) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &v.e)
 	stateSourceObject.Load(1, &v.protocol)
@@ -85,7 +85,7 @@ func (e *Endpoint) StateFields() []string {
 
 func (e *Endpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Endpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.peer)
@@ -96,7 +96,7 @@ func (e *Endpoint) StateSave(stateSinkObject state.Sink) {
 
 func (e *Endpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.peer)
 	stateSourceObject.Load(1, &e.veth)

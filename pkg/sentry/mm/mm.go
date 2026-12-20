@@ -81,7 +81,7 @@ type MemoryManager struct {
 	// When the number of references in users reaches zero, all mappings are
 	// unmapped.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	users atomicbitops.Int32
 
 	// mappingMu is analogous to Linux's struct mm_struct::mmap_sem.
@@ -93,37 +93,37 @@ type MemoryManager struct {
 	//
 	// Invariants: vmas are always page-aligned.
 	//
-	// +checklocks:mappingMu
+	//checklocks:guard mappingMu
 	vmas vmaSet
 
 	// brk is the mm's brk, which is manipulated using the brk(2) system call.
 	// The brk is initially set up by the loader which maps an executable
 	// binary into the mm.
 	//
-	// +checklocks:mappingMu
+	//checklocks:guard mappingMu
 	brk hostarch.AddrRange
 
 	// usageAS is vmas.Span(), cached to accelerate RLIMIT_AS checks.
 	//
-	// +checklocks:mappingMu
+	//checklocks:guard mappingMu
 	usageAS uint64
 
 	// lockedAS is the combined size in bytes of all vmas with vma.mlockMode !=
 	// memmap.MLockNone.
 	//
-	// +checklocks:mappingMu
+	//checklocks:guard mappingMu
 	lockedAS uint64
 
 	// dataAS is the size of private data segments, like mm_struct->data_vm.
 	// It means the vma which is private, writable, not stack.
 	//
-	// +checklocks:mappingMu
+	//checklocks:guard mappingMu
 	dataAS uint64
 
 	// New VMAs created by MMap use whichever of memmap.MMapOpts.MLockMode or
 	// defMLockMode is greater.
 	//
-	// +checklocks:mappingMu
+	//checklocks:guard mappingMu
 	defMLockMode memmap.MLockMode
 
 	// activeMu is loosely analogous to Linux's struct
@@ -141,7 +141,7 @@ type MemoryManager struct {
 	// Invariants: pmas are always page-aligned. If a pma exists for a given
 	// address, a vma must also exist for that address.
 	//
-	// +checklocks:activeMu
+	//checklocks:guard activeMu
 	pmas pmaSet
 
 	// curRSS is pmas.Span(), cached to accelerate updates to maxRSS. It is
@@ -150,7 +150,7 @@ type MemoryManager struct {
 	// curRSS should be modified only via addRSSLocked and removeRSSLocked, not
 	// directly.
 	//
-	// +checklocks:activeMu
+	//checklocks:guard activeMu
 	curRSS uint64
 
 	// maxRSS is the maximum resident set size in bytes of a MemoryManager.
@@ -158,14 +158,14 @@ type MemoryManager struct {
 	//
 	// maxRSS should be modified only via addRSSLocked, not directly.
 	//
-	// +checklocks:activeMu
+	//checklocks:guard activeMu
 	maxRSS uint64
 
 	// hasPinned is true if pages in this MemoryManager have ever been pinned
 	// by Pin. It is never cleared, even if all pinned pages are unpinned;
 	// compare Linux's MMF_HAS_PINNED.
 	//
-	// +checklocks:activeMu
+	//checklocks:guard activeMu
 	hasPinned bool
 
 	// syscallPatchingDisabled indicates that the platform must not rewrite
@@ -173,7 +173,7 @@ type MemoryManager struct {
 	// It is preserved across fork and restore because platform address spaces
 	// are not saved.
 	//
-	// +checklocks:activeMu
+	//checklocks:guard activeMu
 	syscallPatchingDisabled bool
 
 	// as is the platform.AddressSpace that pmas are mapped into. as is immutable
@@ -191,17 +191,17 @@ type MemoryManager struct {
 	// Neither field needs to be saved since captureInvalidations is only
 	// enabled during MM.Fork(), during which saving can't occur.
 	//
-	// +checklocks:activeMu
+	//checklocks:guard activeMu
 	captureInvalidations bool `state:"zerovalue"`
 
-	// +checklocks:activeMu
+	//checklocks:guard activeMu
 	capturedInvalidations []invalidateArgs `state:"nosave"`
 
 	// dumpability describes if and how this MemoryManager may be dumped to
 	// userspace. This is read under kernel.TaskSet.mu, so it can't be protected
 	// by metadataMu.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	dumpability atomicbitops.Int32
 
 	// userNS is Linux's mm_struct::user_ns: the user namespace in which
@@ -217,25 +217,25 @@ type MemoryManager struct {
 	// modified by prctl(PR_SET_MM_ARG_START/PR_SET_MM_ARG_END). No
 	// requirements apply to argv; we do not require that argv.WellFormed().
 	//
-	// +checklocks:metadataMu
+	//checklocks:guard metadataMu
 	argv hostarch.AddrRange
 
 	// envv is the application envv. This is set up by the loader and may be
 	// modified by prctl(PR_SET_MM_ENV_START/PR_SET_MM_ENV_END). No
 	// requirements apply to envv; we do not require that envv.WellFormed().
 	//
-	// +checklocks:metadataMu
+	//checklocks:guard metadataMu
 	envv hostarch.AddrRange
 
 	// auxv is the ELF's auxiliary vector.
 	//
-	// +checklocks:metadataMu
+	//checklocks:guard metadataMu
 	auxv arch.Auxv
 
 	// executable is the executable for this MemoryManager. If executable
 	// is not nil, it holds a reference on the FileDescription.
 	//
-	// +checklocks:metadataMu
+	//checklocks:guard metadataMu
 	executable *vfs.FileDescription
 
 	// aioManager keeps track of AIOContexts used for async IOs. AIOManager
@@ -244,7 +244,7 @@ type MemoryManager struct {
 
 	// vdsoSigReturnAddr is the address of 'vdso_sigreturn'.
 	//
-	// +checklocks:metadataMu
+	//checklocks:guard metadataMu
 	vdsoSigReturnAddr uint64
 
 	// membarrierPrivateEnabled is non-zero if EnableMembarrierPrivate has
@@ -252,13 +252,13 @@ type MemoryManager struct {
 	// MEMBARRIER_CMD_PRIVATE_EXPEDITED is implemented as a global memory
 	// barrier, membarrierPrivateEnabled has no other effect.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	membarrierPrivateEnabled atomicbitops.Uint32
 
 	// membarrierRSeqEnabled is non-zero if EnableMembarrierRSeq has previously
 	// been called.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	membarrierRSeqEnabled atomicbitops.Uint32
 }
 
@@ -358,7 +358,7 @@ type vma struct {
 	// construction, VMA-set mutations hold mappingMu for writing, excluding
 	// fault updates. Detached copies may use ordinary reads and writes.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	lastFault uintptr
 }
 

@@ -164,8 +164,8 @@ func timerHandler(e *Endpoint, f func() tcpip.Error) func() {
 	}
 }
 
-// +checklocks:e.mu
-// +checklocksacquire:h.ep.mu
+//checklocks:guard e.mu
+//checklocks:acquire h.ep.mu
 func (e *Endpoint) newHandshake() (h *handshake) {
 	h = &handshake{
 		ep:          e,
@@ -186,8 +186,8 @@ func (e *Endpoint) newHandshake() (h *handshake) {
 	return h
 }
 
-// +checklocks:e.mu
-// +checklocksacquire:h.ep.mu
+//checklocks:guard e.mu
+//checklocks:acquire h.ep.mu
 func (e *Endpoint) newPassiveHandshake(isn, irs seqnum.Value, opts header.TCPSynOptions, deferAccept time.Duration) (h *handshake) {
 	h = e.newHandshake()
 	h.resetToSynRcvd(isn, irs, opts, deferAccept)
@@ -264,7 +264,8 @@ func (h *handshake) effectiveRcvWndScale() uint8 {
 
 // resetToSynRcvd resets the state of the handshake object to the SYN-RCVD
 // state.
-// +checklocks:h.ep.mu
+//
+//checklocks:guard h.ep.mu
 func (h *handshake) resetToSynRcvd(iss seqnum.Value, irs seqnum.Value, opts header.TCPSynOptions, deferAccept time.Duration) {
 	h.active = false
 	h.state = handshakeSynRcvd
@@ -285,7 +286,8 @@ func (h *handshake) checkAck(s *segment) bool {
 
 // synSentState handles a segment received when the TCP 3-way handshake is in
 // the SYN-SENT state.
-// +checklocks:h.ep.mu
+//
+//checklocks:guard h.ep.mu
 func (h *handshake) synSentState(s *segment) tcpip.Error {
 	// RFC 793, page 37, states that in the SYN-SENT state, a reset is
 	// acceptable if the ack field acknowledges the SYN.
@@ -382,10 +384,11 @@ func (h *handshake) synSentState(s *segment) tcpip.Error {
 
 // synRcvdState handles a segment received when the TCP 3-way handshake is in
 // the SYN-RCVD state.
-// +checklocks:h.ep.mu
-// +checklocksexclude:h.ep.segmentQueue.mu
-// +checklocksexclude:h.ep.pendingProcessingMu
-// +checklocksexclude:h.listenEP.listenCtx.hasherMu
+//
+//checklocks:guard h.ep.mu
+//checklocks:exclude h.ep.segmentQueue.mu
+//checklocks:exclude h.ep.pendingProcessingMu
+//checklocks:exclude h.listenEP.listenCtx.hasherMu
 func (h *handshake) synRcvdState(s *segment) tcpip.Error {
 	if s.flags.Contains(header.TCPFlagRst) {
 		// RFC 793, page 37, states that in the SYN-RCVD state, a reset
@@ -519,10 +522,10 @@ func (h *handshake) synRcvdState(s *segment) tcpip.Error {
 	return nil
 }
 
-// +checklocks:h.ep.mu
-// +checklocksexclude:h.ep.segmentQueue.mu
-// +checklocksexclude:h.ep.pendingProcessingMu
-// +checklocksexclude:h.listenEP.listenCtx.hasherMu
+//checklocks:guard h.ep.mu
+//checklocks:exclude h.ep.segmentQueue.mu
+//checklocks:exclude h.ep.pendingProcessingMu
+//checklocks:exclude h.listenEP.listenCtx.hasherMu
 func (h *handshake) handleSegment(s *segment) tcpip.Error {
 	h.sndWnd = s.window
 	if !s.flags.Contains(header.TCPFlagSyn) && h.sndWndScale > 0 {
@@ -540,10 +543,11 @@ func (h *handshake) handleSegment(s *segment) tcpip.Error {
 
 // processSegments goes through the segment queue and processes up to
 // maxSegmentsPerWake (if they're available).
-// +checklocks:h.ep.mu
-// +checklocksexclude:h.ep.segmentQueue.mu
-// +checklocksexclude:h.ep.pendingProcessingMu
-// +checklocksexclude:h.listenEP.listenCtx.hasherMu
+//
+//checklocks:guard h.ep.mu
+//checklocks:exclude h.ep.segmentQueue.mu
+//checklocks:exclude h.ep.pendingProcessingMu
+//checklocks:exclude h.listenEP.listenCtx.hasherMu
 func (h *handshake) processSegments() tcpip.Error {
 	for i := 0; i < maxSegmentsPerWake; i++ {
 		s := h.ep.segmentQueue.dequeue()
@@ -570,7 +574,8 @@ func (h *handshake) processSegments() tcpip.Error {
 
 // start sends the first SYN/SYN-ACK. It does not block, even if link address
 // resolution is required.
-// +checklocks:h.ep.mu
+//
+//checklocks:guard h.ep.mu
 func (h *handshake) start() {
 	h.startTime = h.ep.stack.Clock().NowMonotonic()
 	h.ep.amss = calculateAdvertisedMSS(h.ep.userMSS, h.ep.route)
@@ -611,7 +616,8 @@ func (h *handshake) start() {
 }
 
 // retransmitHandler handles retransmissions of un-acked SYNs.
-// +checklocks:h.ep.mu
+//
+//checklocks:guard h.ep.mu
 func (h *handshake) retransmitHandlerLocked() tcpip.Error {
 	e := h.ep
 	// If the endpoint has already transition out of a connecting state due
@@ -665,7 +671,8 @@ func (h *handshake) retransmitHandlerLocked() tcpip.Error {
 // transitionToStateEstablishedLocked transitions the endpoint of the handshake
 // to an established state given the last segment received from peer. It also
 // initializes sender/receiver.
-// +checklocks:h.ep.mu
+//
+//checklocks:guard h.ep.mu
 func (h *handshake) transitionToStateEstablishedLocked(s *segment) {
 	// Stop the SYN retransmissions now that handshake is complete.
 	if h.retransmitTimer != nil {
@@ -1000,7 +1007,7 @@ func sendTCP(r *stack.Route, tf tcpFields, pkt *stack.PacketBuffer, gso stack.GS
 
 // makeOptions makes an options slice.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) makeOptions(sackBlocks []header.SACKBlock) []byte {
 	options := getOptions()
 	offset := 0
@@ -1041,7 +1048,7 @@ func (e *Endpoint) makeOptions(sackBlocks []header.SACKBlock) []byte {
 
 // sendEmptyRaw sends a TCP segment with no payload to the endpoint's peer.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) sendEmptyRaw(flags header.TCPFlags, seq, ack seqnum.Value, rcvWnd seqnum.Size, sackBlocks []header.SACKBlock) tcpip.Error {
 	pkt := stack.NewPacketBuffer(stack.PacketBufferOptions{
 		Mark: e.ops.GetMark(),
@@ -1053,7 +1060,7 @@ func (e *Endpoint) sendEmptyRaw(flags header.TCPFlags, seq, ack seqnum.Value, rc
 // currentSACKBlocks returns the SACK blocks to include in an outgoing segment
 // with the given flags.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) currentSACKBlocks(flags header.TCPFlags) []header.SACKBlock {
 	if e.EndpointState() == StateEstablished && e.rcv.pendingRcvdSegments.Len() > 0 && flags.Contains(header.TCPFlagAck) {
 		return e.sack.Blocks[:e.sack.NumBlocks]
@@ -1064,7 +1071,7 @@ func (e *Endpoint) currentSACKBlocks(flags header.TCPFlags) []header.SACKBlock {
 // sendRaw sends a TCP segment to the endpoint's peer. This method takes
 // ownership of pkt. pkt must not have any headers set.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) sendRaw(pkt *stack.PacketBuffer, flags header.TCPFlags, seq, ack seqnum.Value, rcvWnd seqnum.Size, sackBlocks []header.SACKBlock) tcpip.Error {
 	options := e.makeOptions(sackBlocks)
 	defer putOptions(options)
@@ -1089,8 +1096,8 @@ func (e *Endpoint) sendRaw(pkt *stack.PacketBuffer, flags header.TCPFlags, seq, 
 	}, pkt, e.gso)
 }
 
-// +checklocks:e.mu
-// +checklocksexclude:e.snd.rtt.rttMutex
+//checklocks:guard e.mu
+//checklocks:exclude e.snd.rtt.rttMutex
 func (e *Endpoint) sendData(next *segment) {
 	// Initialize the next segment to write if it's currently nil.
 	if e.snd.writeNext == nil {
@@ -1107,7 +1114,8 @@ func (e *Endpoint) sendData(next *segment) {
 // resetConnectionLocked puts the endpoint in an error state with the given
 // error code and sends a RST if and only if the error is not ErrConnectionReset
 // indicating that the connection is being reset due to receiving a RST.
-// +checklocks:e.mu
+//
+//checklocks:guard e.mu
 func (e *Endpoint) resetConnectionLocked(err tcpip.Error) {
 	// Only send a reset if the connection is being aborted for a reason
 	// other than receiving a reset.
@@ -1157,7 +1165,8 @@ func (e *Endpoint) resetConnectionLocked(err tcpip.Error) {
 // StateClose. This will ensure that no packet will be
 // delivered to this endpoint from the demuxer when the endpoint
 // is transitioned to StateClose.
-// +checklocks:e.mu
+//
+//checklocks:guard e.mu
 func (e *Endpoint) transitionToStateCloseLocked() {
 	s := e.EndpointState()
 	if s == StateClose {
@@ -1208,7 +1217,7 @@ func (e *Endpoint) tryDeliverSegmentFromClosedEndpoint(s *segment) {
 // different endpoint. This is used when the current endpoint is transitioned to
 // StateClose and has been unregistered from the transport demuxer.
 //
-// +checklocksexclude:e.segmentQueue.mu
+//checklocks:exclude e.segmentQueue.mu
 func (e *Endpoint) drainClosingSegmentQueue() {
 	for {
 		s := e.segmentQueue.dequeue()
@@ -1237,7 +1246,7 @@ func (e *Endpoint) drainClosingSegmentQueue() {
 // Linux has implemented it since version 3.6 (2012); see
 // net/ipv4/tcp_input.c tcp_validate_incoming().
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) handleReset(s *segment) (ok bool, err tcpip.Error) {
 	if !e.rcv.acceptable(s.sequenceNumber, 0) {
 		// Out of window. Silent drop.
@@ -1280,9 +1289,9 @@ func (e *Endpoint) handleReset(s *segment) (ok bool, err tcpip.Error) {
 
 // handleSegments processes all inbound segments.
 //
-// +checklocks:e.mu
-// +checklocksexclude:e.segmentQueue.mu
-// +checklocksexclude:e.snd.rtt.rttMutex
+//checklocks:guard e.mu
+//checklocks:exclude e.segmentQueue.mu
+//checklocks:exclude e.snd.rtt.rttMutex
 func (e *Endpoint) handleSegmentsLocked() tcpip.Error {
 	sndUna := e.snd.SndUna
 	for i := 0; i < maxSegmentsPerWake; i++ {
@@ -1328,8 +1337,8 @@ func (e *Endpoint) handleSegmentsLocked() tcpip.Error {
 	return nil
 }
 
-// +checklocks:e.mu
-// +checklocksexclude:e.snd.rtt.rttMutex
+//checklocks:guard e.mu
+//checklocks:exclude e.snd.rtt.rttMutex
 func (e *Endpoint) probeSegmentLocked() {
 	if fn := e.probe; fn != nil {
 		var state TCPEndpointState
@@ -1341,8 +1350,8 @@ func (e *Endpoint) probeSegmentLocked() {
 // handleSegment handles a given segment and notifies the worker goroutine if
 // if the connection should be terminated.
 //
-// +checklocks:e.mu
-// +checklocksexclude:e.snd.rtt.rttMutex
+//checklocks:guard e.mu
+//checklocks:exclude e.snd.rtt.rttMutex
 func (e *Endpoint) handleSegmentLocked(s *segment) (cont bool, err tcpip.Error) {
 	// Invoke the tcp probe if installed. The tcp probe function will update
 	// the TCPEndpointState after the segment is processed.
@@ -1415,7 +1424,8 @@ func (e *Endpoint) handleSegmentLocked(s *segment) (cont bool, err tcpip.Error) 
 // keepaliveTimerExpired is called when the keepaliveTimer fires. We send TCP
 // keepalive packets periodically when the connection is idle. If we don't hear
 // from the other side after a number of tries, we terminate the connection.
-// +checklocks:e.mu
+//
+//checklocks:guard e.mu
 func (e *Endpoint) keepaliveTimerExpired() tcpip.Error {
 	userTimeout := e.userTimeout
 
@@ -1456,7 +1466,7 @@ func (e *Endpoint) keepaliveTimerExpired() tcpip.Error {
 // resetKeepaliveTimer restarts or stops the keepalive timer, depending on
 // whether it is enabled for this endpoint.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) resetKeepaliveTimer(receivedData bool) {
 	e.keepalive.Lock()
 	defer e.keepalive.Unlock()
@@ -1484,7 +1494,7 @@ func (e *Endpoint) resetKeepaliveTimer(receivedData bool) {
 
 // disableKeepaliveTimer stops the keepalive timer.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) disableKeepaliveTimer() {
 	e.keepalive.Lock()
 	e.keepalive.timer.disable()
@@ -1501,7 +1511,7 @@ func (e *Endpoint) finWait2TimerExpired() {
 	e.waiterQueue.Notify(waiter.EventHUp | waiter.EventErr | waiter.ReadableEvents | waiter.WritableEvents)
 }
 
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) handshakeFailed(err tcpip.Error) {
 	// handshakeFailed is also called from startHandshake when a listener
 	// transitions out of Listen state by the time the SYN is processed. In
@@ -1517,8 +1527,9 @@ func (e *Endpoint) handshakeFailed(err tcpip.Error) {
 
 // handleTimeWaitSegments processes segments received during TIME_WAIT
 // state.
-// +checklocks:e.mu
-// +checklocksexclude:e.segmentQueue.mu
+//
+//checklocks:guard e.mu
+//checklocks:exclude e.segmentQueue.mu
 func (e *Endpoint) handleTimeWaitSegments() (extendTimeWait bool, reuseTW func()) {
 	for i := 0; i < maxSegmentsPerWake; i++ {
 		s := e.segmentQueue.dequeue()
@@ -1565,7 +1576,7 @@ func (e *Endpoint) handleTimeWaitSegments() (extendTimeWait bool, reuseTW func()
 	return extendTimeWait, nil
 }
 
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) getTimeWaitDuration() time.Duration {
 	timeWaitDuration := DefaultTCPTimeWaitTimeout
 
@@ -1597,7 +1608,7 @@ func (e *Endpoint) timeWaitTimerExpired() {
 // The caller must not hold the selected processor's queue mutex. checklocks
 // cannot name that mutex through the dispatcher's indexed processor selection.
 //
-// +checklocksexclude:e.pendingProcessingMu
+//checklocks:exclude e.pendingProcessingMu
 func (e *Endpoint) notifyProcessor() {
 	// We use TryLock here to avoid deadlocks in cases where a listening endpoint that is being
 	// closed tries to abort half completed connections which in turn try to queue any segments

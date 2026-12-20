@@ -52,14 +52,14 @@ type Device struct {
 	waiter.Queue
 
 	mu deviceRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	endpoint *tunEndpoint
-	// +checklocks:mu
+	//checklocks:guard mu
 	notifyHandle *channel.NotificationHandle
 
 	// flags is set by SetIff and immutable for that association.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	flags Flags
 }
 
@@ -75,8 +75,8 @@ type Flags struct {
 
 // SetPersistent sets whether the attached interface persists without open files.
 //
-// +checklocksexclude:d.mu
-// +checklocksexclude:d.endpoint.mu
+//checklocks:exclude d.mu
+//checklocks:exclude d.endpoint.mu
 func (d *Device) SetPersistent(v bool) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -90,7 +90,7 @@ func (d *Device) SetPersistent(v bool) error {
 
 // Release releases the device's reference to its attached endpoint.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *Device) Release(ctx context.Context) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -106,7 +106,7 @@ func (d *Device) Release(ctx context.Context) {
 
 // SetIff services TUNSETIFF ioctl(2) request.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *Device) SetIff(ctx context.Context, s *stack.Stack, name string, flags Flags) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -206,7 +206,7 @@ func attachOrCreateNIC(ctx context.Context, s *stack.Stack, name, prefix string,
 
 // MTU returns the tun endpoint MTU (maximum transmission unit).
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *Device) MTU() (uint32, error) {
 	d.mu.RLock()
 	endpoint := d.endpoint
@@ -223,7 +223,7 @@ func (d *Device) MTU() (uint32, error) {
 // Write takes ownership of data and injects one inbound packet into the network
 // interface.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *Device) Write(data buffer.Buffer) (int64, error) {
 	defer data.Release()
 	d.mu.RLock()
@@ -299,7 +299,7 @@ func (d *Device) Write(data buffer.Buffer) (int64, error) {
 // Read reads one outgoing packet from the network interface. The caller owns
 // the returned buffer.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *Device) Read() (buffer.Buffer, error) {
 	d.mu.RLock()
 	endpoint := d.endpoint
@@ -333,7 +333,7 @@ func (d *Device) Read() (buffer.Buffer, error) {
 // Name returns the name of the attached network interface. Empty string if
 // unattached.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *Device) Name() string {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
@@ -345,7 +345,7 @@ func (d *Device) Name() string {
 
 // Flags returns the flags set for d. Zero value if unset.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *Device) Flags() Flags {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
@@ -354,7 +354,7 @@ func (d *Device) Flags() Flags {
 
 // Readiness implements waiter.Waitable.Readiness.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *Device) Readiness(mask waiter.EventMask) waiter.EventMask {
 	if mask&waiter.ReadableEvents != 0 {
 		d.mu.RLock()
@@ -386,17 +386,17 @@ type tunEndpoint struct {
 	isTap bool
 
 	mu endpointMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	onCloseAction func() `state:"nosave"`
 	// The endpoint owns a reference while persistent is true.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	persistent bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	closed bool
 }
 
-// +checklocksexclude:e.mu
+//checklocks:exclude e.mu
 func (e *tunEndpoint) setPersistent(v bool) error {
 	e.mu.Lock()
 	if e.closed {
@@ -418,7 +418,7 @@ func (e *tunEndpoint) setPersistent(v bool) error {
 	return nil
 }
 
-// +checklocksexclude:e.mu
+//checklocks:exclude e.mu
 func (e *tunEndpoint) Close() {
 	e.mu.Lock()
 	if e.closed {
@@ -442,7 +442,7 @@ func (e *tunEndpoint) Close() {
 
 // SetOnCloseAction implements stack.LinkEndpoint.
 //
-// +checklocksexclude:e.mu
+//checklocks:exclude e.mu
 func (e *tunEndpoint) SetOnCloseAction(action func()) {
 	e.mu.Lock()
 	defer e.mu.Unlock()

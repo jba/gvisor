@@ -33,7 +33,7 @@ type SyntheticTimer struct {
 
 	// setting is the timer's current setting.
 	//
-	// +checklocks:clock.mu
+	//checklocks:guard clock.mu
 	setting Setting
 
 	// syntheticTimerEntry links the SyntheticTimer into
@@ -52,14 +52,14 @@ type SyntheticClock struct {
 
 	// now is the Clock's current time.
 	//
-	// +checkatomic
-	// +checklocks:mu
+	//checklocks:atomic
+	//checklocks:guard mu
 	now atomicbitops.Int64
 
 	// timers maps each timer expiration time to a list of all enabled timers
 	// with that expiration time.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	timers syntheticTimerSet
 }
 
@@ -89,7 +89,7 @@ func (t *SyntheticTimer) Init(clock *SyntheticClock, listener Listener) {
 
 // Destroy implements Timer.Destroy.
 //
-// +checklocksexclude:t.clock.mu
+//checklocks:exclude t.clock.mu
 func (t *SyntheticTimer) Destroy() {
 	// Just stop the timer.
 	t.clock.mu.Lock()
@@ -119,7 +119,7 @@ func (t *SyntheticTimer) Clock() Clock {
 
 // Get implements Timer.Get.
 //
-// +checklocksexclude:t.clock.mu
+//checklocks:exclude t.clock.mu
 func (t *SyntheticTimer) Get() (Time, Setting) {
 	t.clock.mu.Lock()
 	defer t.clock.mu.Unlock()
@@ -130,7 +130,7 @@ func (t *SyntheticTimer) Get() (Time, Setting) {
 
 // Set implements Timer.Set.
 //
-// +checklocksexclude:t.clock.mu
+//checklocks:exclude t.clock.mu
 func (t *SyntheticTimer) Set(s Setting, f func()) (Time, Setting) {
 	t.clock.mu.Lock()
 	defer t.clock.mu.Unlock()
@@ -162,7 +162,7 @@ func (c *SyntheticClock) Now() Time {
 	return FromNanoseconds(c.now.Load())
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *SyntheticClock) nowLocked() Time {
 	return FromNanoseconds(c.now.RacyLoad())
 }
@@ -191,7 +191,7 @@ func (c *SyntheticClock) NextExpiration() (Time, bool) {
 //   - The caller must not hold locks following Timer methods in the lock order
 //     (since Listener notification requires acquiring such locks).
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *SyntheticClock) Store(now Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -205,14 +205,14 @@ func (c *SyntheticClock) Store(now Time) {
 //   - The caller must not hold locks following Timer methods in the lock order
 //     (since Listener notification requires acquiring such locks).
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *SyntheticClock) Add(delta time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.setTimeLocked(c.now.RacyLoad() + delta.Nanoseconds())
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *SyntheticClock) setTimeLocked(nowNS int64) {
 	if nowNS < 0 {
 		panic(fmt.Sprintf("invalid time %d", nowNS))
@@ -235,14 +235,14 @@ func (c *SyntheticClock) setTimeLocked(nowNS int64) {
 			timers.Remove(t)
 			// Every member of c.timers has t.clock == c. checklocks cannot
 			// recover that owner identity from generated list traversal.
-			s, exp := t.setting.At(now) // +checklocksignore
+			s, exp := t.setting.At(now) //checklocks:ignore
 			if exp == 0 {
-				panic(fmt.Sprintf("ktime.SyntheticClock (time=%d) contains enqueued timer %p for time=%d with unexpired setting %+v", nowNS, t, seg.Start(), t.setting)) // +checklocksignore
+				panic(fmt.Sprintf("ktime.SyntheticClock (time=%d) contains enqueued timer %p for time=%d with unexpired setting %+v", nowNS, t, seg.Start(), t.setting)) //checklocks:ignore
 			}
-			t.setting = s // +checklocksignore
+			t.setting = s //checklocks:ignore
 			t.listener.NotifyTimer(exp)
-			if t.setting.Enabled { // +checklocksignore
-				c.addTimerLocked(t) // +checklocksignore
+			if t.setting.Enabled { //checklocks:ignore
+				c.addTimerLocked(t) //checklocks:ignore
 			}
 		}
 	}
@@ -252,8 +252,8 @@ func (c *SyntheticClock) setTimeLocked(nowNS int64) {
 //
 // Preconditions: t.clock == c.
 //
-// +checklocks:c.mu
-// +checklocks:t.clock.mu
+//checklocks:guard c.mu
+//checklocks:guard t.clock.mu
 func (c *SyntheticClock) addTimerLocked(t *SyntheticTimer) {
 	nextNS := uint64(t.setting.Next.Nanoseconds())
 	seg, gap := c.timers.Find(nextNS)
@@ -267,8 +267,8 @@ func (c *SyntheticClock) addTimerLocked(t *SyntheticTimer) {
 //
 // Preconditions: t.clock == c, and t is enqueued.
 //
-// +checklocks:c.mu
-// +checklocks:t.clock.mu
+//checklocks:guard c.mu
+//checklocks:guard t.clock.mu
 func (c *SyntheticClock) delTimerLocked(t *SyntheticTimer) {
 	nextNS := uint64(t.setting.Next.Nanoseconds())
 	seg := c.timers.FindSegment(nextNS)

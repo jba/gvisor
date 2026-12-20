@@ -20,19 +20,19 @@ func (r *asyncFileClientRefs) StateFields() []string {
 
 func (r *asyncFileClientRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *asyncFileClientRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *asyncFileClientRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *asyncFileClientRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }

@@ -50,19 +50,19 @@ type regularFileFD struct {
 
 	mu regularFileFDMutex `state:"nosave"`
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	copiedUp bool
 
 	// If copiedUp is false, cachedFD represents
 	// fileDescription.dentry().lowerVDs[0]; otherwise, cachedFD represents
 	// fileDescription.dentry().upperVD.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	cachedFD *vfs.FileDescription
 
 	// cachedFlags is the last known value of cachedFD.StatusFlags().
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	cachedFlags uint32
 }
 
@@ -82,7 +82,7 @@ func (fd *regularFileFD) getCurrentFD(ctx context.Context) (*vfs.FileDescription
 	return wrappedFD, nil
 }
 
-// +checklocks:fd.mu
+//checklocks:guard fd.mu
 func (fd *regularFileFD) currentFDLocked(ctx context.Context) (*vfs.FileDescription, error) {
 	d := fd.dentry()
 	statusFlags := fd.vfsfd.StatusFlags()
@@ -127,8 +127,8 @@ func (fd *regularFileFD) currentFDLocked(ctx context.Context) (*vfs.FileDescript
 // Release implements vfs.FileDescriptionImpl.Release.
 func (fd *regularFileFD) Release(ctx context.Context) {
 	// Release owns the cache after the last reference to fd is dropped.
-	fd.cachedFD.DecRef(ctx) // +checklocksignore
-	fd.cachedFD = nil       // +checklocksignore
+	fd.cachedFD.DecRef(ctx) //checklocks:ignore
+	fd.cachedFD = nil       //checklocks:ignore
 }
 
 // OnClose implements vfs.FileDescriptionImpl.OnClose.

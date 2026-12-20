@@ -103,7 +103,7 @@ type watcherV2 struct {
 
 	mu sync.Mutex
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	cgroups map[string]*cgroupV2Entry
 
 	// lastOOM tracks the last claimed OOM kill count per container.
@@ -115,14 +115,14 @@ type watcherV2 struct {
 	// deletes at exit, so an id missing here is one the poller has no
 	// business publishing for.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	lastOOM map[string]uint64
 
 	// watched holds the unified group paths that have a watch, from when add
 	// starts the watch until the watch ends. The containers of a pod share
 	// the sandbox cgroup, so they share one watch.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	watched map[string]struct{}
 }
 
@@ -213,7 +213,7 @@ func (w *watcherV2) run(ctx context.Context) {
 // async inotify-based EventChan, which can lose the race against the container
 // exit notification on some architectures (notably aarch64).
 //
-// +checklocksexclude:w.mu
+//checklocks:exclude w.mu
 func (w *watcherV2) isOOM(id string) oomStatus {
 	w.mu.Lock()
 	entry, ok := w.cgroups[id]
@@ -275,7 +275,7 @@ func (w *watcherV2) countOOMKills(id string, entry *cgroupV2Entry) (count uint64
 
 // Add cgroups.Cgroup to the epoll monitor
 //
-// +checklocksexclude:w.mu
+//checklocks:exclude w.mu
 func (w *watcherV2) add(id string, cgx any) error {
 	cg, ok := cgx.(*cgroupV2)
 	if !ok {

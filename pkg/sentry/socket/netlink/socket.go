@@ -117,23 +117,23 @@ type Socket struct {
 	mu sync.Mutex `state:"nosave"`
 
 	// bound indicates that portid is valid.
-	// +checklocks:mu
+	//checklocks:guard mu
 	bound bool
 
 	// portID is the port ID allocated for this socket.
-	// +checklocks:mu
+	//checklocks:guard mu
 	portID int32
 
 	// sendBufferSize is the send buffer "size". We don't actually have a
 	// fixed buffer but only consume this many bytes.
-	// +checklocks:mu
+	//checklocks:guard mu
 	sendBufferSize uint32
 
 	// filter indicates that this socket has a BPF filter "installed".
 	//
 	// TODO(gvisor.dev/issue/1119): We don't actually support filtering,
 	// this is just bookkeeping for tracking add/remove.
-	// +checklocks:mu
+	//checklocks:guard mu
 	filter bool
 }
 
@@ -142,7 +142,8 @@ var _ transport.Credentialer = (*Socket)(nil)
 var _ inet.NetlinkSocket = (*Socket)(nil)
 
 // New creates a new Socket.
-// +checklocksignore: we don't have to hold locks during initialization.
+//
+//checklocks:ignore we don't have to hold locks during initialization.
 func New(t *kernel.Task, skType linux.SockType, protocol Protocol) (*Socket, *syserr.Error) {
 	// Datagram endpoint used to buffer kernel -> user messages.
 	ep := transport.NewConnectionless(t)
@@ -185,7 +186,8 @@ func (s *Socket) NetworkNamespace() *inet.Namespace {
 }
 
 // Release implements vfs.FileDescriptionImpl.Release.
-// +checklocksignore: we don't have to hold locks during Release.
+//
+//checklocks:ignore we don't have to hold locks during Release.
 func (s *Socket) Release(ctx context.Context) {
 	if s.groups.Load() != 0 {
 		s.netns.NetlinkMcastTable().WithTableLocked(func() {
@@ -316,7 +318,7 @@ func ExtractSockAddr(b []byte) (*linux.SockAddrNetlink, *syserr.Error) {
 //
 // port of 0 defaults to the ThreadGroup ID.
 //
-// +checklocks:s.mu
+//checklocks:guard s.mu
 func (s *Socket) bindPortLocked(t *kernel.Task, port int32) *syserr.Error {
 	if s.bound {
 		// Re-binding is only allowed if the port doesn't change.

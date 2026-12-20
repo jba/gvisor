@@ -66,8 +66,9 @@ const (
 //
 // A task's Kernel and ThreadGroup belong to the same TaskSet.
 //
-// +checklocksalias:tg.pidns.owner.mu=k.tasks.mu
 // +stateify savable
+//
+//checklocks:alias tg.pidns.owner.mu k.tasks.mu
 type Task struct {
 	taskNode
 
@@ -85,8 +86,8 @@ type Task struct {
 	// taskWorkCount represents the current size of the task work queue. It is
 	// used to avoid acquiring taskWorkMu when the queue is empty.
 	//
-	// +checkatomic
-	// +checklocks:taskWorkMu
+	//checklocks:atomic
+	//checklocks:guard taskWorkMu
 	taskWorkCount atomicbitops.Int32
 
 	taskWorkMu taskWorkMutex `state:"nosave"`
@@ -94,7 +95,7 @@ type Task struct {
 	// taskWork is a queue of work to be executed before resuming user execution.
 	// It is similar to the task_work mechanism in Linux.
 	//
-	// +checklocks:taskWorkMu
+	//checklocks:guard taskWorkMu
 	taskWork []TaskWorker
 
 	// haveSyscallReturn is true if image.Arch().Return() represents a value
@@ -518,7 +519,7 @@ type Task struct {
 
 	// noNewPrivs determines whether the task is allowed to gain new privileges.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	noNewPrivs bool
 
 	// utsns is the task's UTS namespace.
@@ -543,7 +544,7 @@ type Task struct {
 
 	// parentDeathSignal is sent to this task's thread group when its parent exits.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	parentDeathSignal linux.Signal
 
 	// seccomp contains all seccomp-bpf syscall filters applicable to the task.
@@ -566,7 +567,7 @@ type Task struct {
 	// Invariant: allowedCPUMask.Size() ==
 	// sched.CPUSetSize(Kernel.applicationCores).
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	allowedCPUMask sched.CPUSet
 
 	// cpu is the fake cpu number returned by getcpu(2). cpu is ignored
@@ -577,7 +578,7 @@ type Task struct {
 	// It has no effect and is only used to provide a reasonable return value for
 	// sched_getattr() and similar.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	scheduler uint
 
 	// This is used to keep track of changes made to a process' priority/niceness.
@@ -587,13 +588,13 @@ type Task struct {
 	// NOTE: This represents the userspace view of priority (nice).
 	// This means that the value should be in the range [-20, 19].
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	niceness int
 
 	// This is used to keep track of a process's IO class and priority.
 	// It is only used to provide a reasonable return value for ioprio_get().
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	ioprio int
 
 	// This is used to track the numa policy for the current thread. This can be
@@ -605,10 +606,10 @@ type Task struct {
 	// always report a single node so never need to save more than a single
 	// bit.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	numaPolicy linux.NumaPolicy
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	numaNodeMask uint64
 
 	// netns is the task's network namespace. It has to be changed under mu
@@ -679,7 +680,7 @@ type Task struct {
 	// robustList is a pointer to the head of the task's robust futex
 	// list.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	robustList hostarch.Addr
 
 	// startTime is the real time at which the task started. It is set when
@@ -696,12 +697,12 @@ type Task struct {
 	// cgroups is the set of cgroups this task belongs to. This may be empty if
 	// no cgroup controllers are enabled. Protected by mu.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	cgroups map[Cgroup]struct{}
 
 	// cgroup2 is the cgroup v2 node this task belongs to.
 	// Protected by cgroup2Mu.
-	// +checklocks:cgroup2Mu
+	//checklocks:guard cgroup2Mu
 	cgroup2 Cgroup2
 
 	// cgroup2Mu protects the cgroup2 field.
@@ -719,7 +720,7 @@ type Task struct {
 	// sessionKeyring is a pointer to the task's session keyring, if set.
 	// It is guaranteed to be of type "keyring".
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	sessionKeyring *auth.Key
 
 	// personality is the task's personality(2) bits.
@@ -732,7 +733,7 @@ type Task struct {
 	// task is destroyed. The map is detached under mu before callbacks run
 	// asynchronously without mu.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	onDestroyAction map[TaskDestroyAction]struct{}
 
 	// Helps serializes an execve(2) with a PTRACE_ATTACH and seccomp tsync. See the comment for
@@ -889,7 +890,7 @@ func (t *Task) GetFile(fd int32) *vfs.FileDescription {
 // GetFileAndFlags looks up fd in t's current table. It can be called from
 // another task's goroutine. The caller owns a reference to any returned file.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *Task) GetFileAndFlags(fd int32) (*vfs.FileDescription, FDFlags) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -928,7 +929,7 @@ func (t *Task) NewFDAt(fd int32, file *vfs.FileDescription, flags FDFlags) (*vfs
 
 // WithMuLocked acquires t.mu, calls f synchronously, and releases t.mu.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *Task) WithMuLocked(f func(*Task)) {
 	t.mu.Lock()
 	f(t)
@@ -999,7 +1000,7 @@ func (t *Task) SetKcov(k *Kcov) {
 
 // ResetKcov clears the kcov instance associated with t.
 //
-// +checklocksexclude:t.kcov.mu
+//checklocks:exclude t.kcov.mu
 func (t *Task) ResetKcov() {
 	if t.kcov != nil {
 		t.kcov.OnTaskExit()

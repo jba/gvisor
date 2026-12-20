@@ -1067,9 +1067,9 @@ type inode struct {
 	// If this inode represents a symbolic link, InteropModeShared is not in
 	// effect, and haveTarget is true, target is the symlink target. haveTarget
 	// and target are protected by dataMu.
-	// +checklocks:dataMu
+	//checklocks:guard dataMu
 	haveTarget bool
-	// +checklocks:dataMu
+	//checklocks:guard dataMu
 	target string
 
 	// If this inode represents a socket file, endpoint is the transport
@@ -1224,9 +1224,9 @@ type dentry struct {
 	// filesystem root, name is the empty string. name is protected by
 	// filesystem.renameMu and filesystem.ancestryMu.
 	//
-	// +checklocks:inode.fs.renameMu
-	// +checklocks:inode.fs.ancestryMu
-	// +checklocksreadany
+	//checklocks:guard inode.fs.renameMu
+	//checklocks:guard inode.fs.ancestryMu
+	//checklocks:readany
 	name string
 
 	// inode is the inode represented by this dentry. Multiple Dentries may
@@ -1274,26 +1274,26 @@ type dentry struct {
 	//		dentries (only if InteropModeShared is not in effect and the directory
 	//		is not synthetic).
 	//
-	// +checklocks:childrenMu
+	//checklocks:guard childrenMu
 	children map[string]*dentry
 
 	// If this dentry represents a directory, negativeChildrenCache cache
 	// names of negative children. negativeChildrenCache is not saved since
 	// dentry.prepareSaveRecursive() drops all negative children.
 	//
-	// +checklocks:childrenMu
+	//checklocks:guard childrenMu
 	negativeChildrenCache stringFixedCache `state:"nosave"`
 	// If this dentry represents a directory, negativeChildren is the number of
 	// negative children cached in dentry.children. negativeChildren is not
 	// saved since dentry.prepareSaveRecursive() drops all negative children.
 	//
-	// +checklocks:childrenMu
+	//checklocks:guard childrenMu
 	negativeChildren int `state:"nosave"`
 
 	// If this dentry represents a directory, syntheticChildren is the number
 	// of child dentries for which dentry.isSynthetic() == true.
 	//
-	// +checklocks:childrenMu
+	//checklocks:guard childrenMu
 	syntheticChildren int
 
 	// If this dentry represents a directory,
@@ -1303,9 +1303,9 @@ type dentry struct {
 	// `Name` field of all dirents in a set for fast query. dirents and
 	// childrenSet share the same lifecycle.
 	//
-	// +checklocks:childrenMu
+	//checklocks:guard childrenMu
 	dirents []vfs.Dirent `state:"nosave"`
-	// +checklocks:childrenMu
+	//checklocks:guard childrenMu
 	childrenSet map[string]struct{} `state:"nosave"`
 
 	// forMountpoint marks directories that were created for mount points during
@@ -1469,7 +1469,8 @@ func (d *dentry) WriteCount() *vfs.WriteCount {
 
 // Preconditions: !d.inode.isSynthetic().
 // Preconditions: d.inode.metadataMu is locked.
-// +checklocks:d.inode.metadataMu
+//
+//checklocks:guard d.inode.metadataMu
 func (d *dentry) refreshSizeLocked(ctx context.Context) error {
 	d.inode.handleMu.RLock()
 
@@ -1655,7 +1656,7 @@ func (d *dentry) setStat(ctx context.Context, creds *auth.Credentials, opts *vfs
 			d.inode.handleMu.RUnlock()
 			if err != nil {
 				if stat.Mask&linux.STATX_SIZE != 0 {
-					d.inode.dataMu.Unlock() // +checklocksforce: locked conditionally above
+					d.inode.dataMu.Unlock() //checklocks:force locked conditionally above
 				}
 				return err
 			}
@@ -1664,9 +1665,9 @@ func (d *dentry) setStat(ctx context.Context, creds *auth.Credentials, opts *vfs
 					// d.inode.size should be kept up to date, and privatized
 					// copy-on-write mappings of truncated pages need to be
 					// invalidated, even if InteropModeShared is in effect.
-					d.inode.updateSizeAndUnlockDataMuLocked(stat.Size) // +checklocksforce: locked conditionally above
+					d.inode.updateSizeAndUnlockDataMuLocked(stat.Size) //checklocks:force locked conditionally above
 				} else {
-					d.inode.dataMu.Unlock() // +checklocksforce: locked conditionally above
+					d.inode.dataMu.Unlock() //checklocks:force locked conditionally above
 				}
 			}
 		}
@@ -1740,7 +1741,8 @@ func (i *inode) updateSizeLocked(newSize uint64) {
 // Preconditions: i.metadataMu and i.dataMu must be locked.
 //
 // Postconditions: i.dataMu is unlocked.
-// +checklocksrelease:i.dataMu
+//
+//checklocks:release i.dataMu
 func (i *inode) updateSizeAndUnlockDataMuLocked(newSize uint64) {
 	oldSize := i.size.RacyLoad()
 	i.size.Store(newSize)
@@ -2022,11 +2024,11 @@ func (d *dentry) checkCachingLocked(ctx context.Context, renameMuWriteLocked, ke
 			// links to the inode, so the list may contain dentries other than d.
 			d.inode.watches.HandleDeletion(withCheckCachingList(ctx, &ds))
 		}
-		d.destroyLocked(ctx, keepRenameMu) // +checklocksforce: renameMu must be acquired at this point.
+		d.destroyLocked(ctx, keepRenameMu) //checklocks:force renameMu must be acquired at this point.
 		if ds != nil {
 			// d is destroyed now, so checkCachingLocked is a no-op for it.
 			for _, td := range *ds {
-				td.checkCachingLocked(ctx, true /* renameMuWriteLocked */, keepRenameMu) // +checklocksforce: renameMu must be acquired at this point.
+				td.checkCachingLocked(ctx, true /* renameMuWriteLocked */, keepRenameMu) //checklocks:force renameMu must be acquired at this point.
 			}
 			putDentrySlice(ds)
 		}
@@ -2036,7 +2038,7 @@ func (d *dentry) checkCachingLocked(ctx context.Context, renameMuWriteLocked, ke
 		d.cachingMu.Unlock()
 		// Attempt to evict.
 		if renameMuWriteLocked {
-			d.evictLocked(ctx, keepRenameMu) // +checklocksforce: renameMu is locked in this case.
+			d.evictLocked(ctx, keepRenameMu) //checklocks:force renameMu is locked in this case.
 			return
 		}
 		d.evict(ctx)
@@ -2064,10 +2066,10 @@ func (d *dentry) checkCachingLocked(ctx context.Context, renameMuWriteLocked, ke
 		}
 		if parent := d.parent.Load(); parent != nil {
 			parent.childrenMu.Lock()
-			delete(parent.children, d.name) // +checklocksforce: renameMu is locked above or by caller.
+			delete(parent.children, d.name) //checklocks:force renameMu is locked above or by caller.
 			parent.childrenMu.Unlock()
 		}
-		d.destroyLocked(ctx, keepRenameMu) // +checklocksforce: see above.
+		d.destroyLocked(ctx, keepRenameMu) //checklocks:force see above.
 		return
 	}
 
@@ -2096,7 +2098,7 @@ func (d *dentry) checkCachingLocked(ctx context.Context, renameMuWriteLocked, ke
 			d.inode.fs.renameMu.Lock()
 			defer d.inode.fs.renameMu.Unlock()
 		}
-		d.inode.fs.evictCachedDentryLocked(ctx, keepRenameMu) // +checklocksforce: see above.
+		d.inode.fs.evictCachedDentryLocked(ctx, keepRenameMu) //checklocks:force see above.
 	}
 }
 
@@ -2116,7 +2118,7 @@ func (d *dentry) removeFromCacheLocked() {
 //     unless keepRenameMu is true.
 //   - keepRenameMu requires a per-filesystem cache.
 //
-// +checklocks:fs.renameMu
+//checklocks:guard fs.renameMu
 func (fs *filesystem) evictAllCachedDentriesLocked(ctx context.Context, keepRenameMu bool) {
 	// Evicting a child can release its parent's last reference and add the
 	// parent to the cache. Drain these newly eligible ancestors as well.
@@ -2132,7 +2134,7 @@ func (fs *filesystem) evictAllCachedDentriesLocked(ctx context.Context, keepRena
 //     unless keepRenameMu is true.
 //   - keepRenameMu requires a per-filesystem cache.
 //
-// +checklocks:fs.renameMu
+//checklocks:guard fs.renameMu
 func (fs *filesystem) evictCachedDentryLocked(ctx context.Context, keepRenameMu bool) bool {
 	fs.dentryCache.mu.Lock()
 	victim := fs.dentryCache.dentries.Back()
@@ -2142,7 +2144,7 @@ func (fs *filesystem) evictCachedDentryLocked(ctx context.Context, keepRenameMu 
 	}
 
 	if victim.d.inode.fs == fs {
-		victim.d.evictLocked(ctx, keepRenameMu) // +checklocksforce: owned as precondition, victim.fs == fs
+		victim.d.evictLocked(ctx, keepRenameMu) //checklocks:force owned as precondition, victim.fs == fs
 		return true
 	}
 
@@ -2169,7 +2171,7 @@ func (d *dentry) evict(ctx context.Context) {
 //     unlocked unless keepRenameMu is true.
 //   - keepRenameMu requires a per-filesystem cache.
 //
-// +checklocks:d.inode.fs.renameMu
+//checklocks:guard d.inode.fs.renameMu
 func (d *dentry) evictLocked(ctx context.Context, keepRenameMu bool) {
 	d.cachingMu.Lock()
 	d.removeFromCacheLocked()
@@ -2204,7 +2206,7 @@ func (d *dentry) evictLocked(ctx context.Context, keepRenameMu bool) {
 	// try to acquire fs.renameMu (which we have already acquiredd). Hence,
 	// fs.renameMu will synchronize the destroy attempts.
 	d.cachingMu.Unlock()
-	d.destroyLocked(ctx, keepRenameMu) // +checklocksforce: owned as precondition.
+	d.destroyLocked(ctx, keepRenameMu) //checklocks:force owned as precondition.
 }
 
 // destroyDisconnected destroys an uncached, unparented dentry. There are no
@@ -2244,7 +2246,7 @@ func (d *dentry) destroyDisconnected(ctx context.Context, destroyInode bool) {
 //   - d.parent.children[d.name] != d, i.e. d is not reachable by path traversal
 //     from its former parent dentry.
 //
-// +checklocks:d.inode.fs.renameMu
+//checklocks:guard d.inode.fs.renameMu
 func (d *dentry) destroyLocked(ctx context.Context, keepRenameMu bool) {
 	switch d.refs.Load() {
 	case 0:
@@ -2302,7 +2304,7 @@ func (d *dentry) setDeleted() {
 	d.deleted.Store(1)
 }
 
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) listXattr(ctx context.Context, size uint64) ([]string, error) {
 	if d.inode.isSynthetic() {
 		return nil, nil
@@ -2324,7 +2326,7 @@ func (d *dentry) listXattr(ctx context.Context, size uint64) ([]string, error) {
 	return names, nil
 }
 
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) getXattr(ctx context.Context, creds *auth.Credentials, opts *vfs.GetXattrOptions) (string, error) {
 	if d.inode.isSynthetic() {
 		return "", linuxerr.ENODATA
@@ -2355,7 +2357,7 @@ func (d *dentry) getXattr(ctx context.Context, creds *auth.Credentials, opts *vf
 	return val, nil
 }
 
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) setXattr(ctx context.Context, creds *auth.Credentials, opts *vfs.SetXattrOptions) error {
 	if d.inode.isSynthetic() {
 		return linuxerr.EPERM
@@ -2374,7 +2376,7 @@ func (d *dentry) setXattr(ctx context.Context, creds *auth.Credentials, opts *vf
 	return nil
 }
 
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) removeXattr(ctx context.Context, creds *auth.Credentials, name string) error {
 	if d.inode.isSynthetic() {
 		return linuxerr.EPERM

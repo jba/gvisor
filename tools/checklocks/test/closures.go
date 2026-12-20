@@ -17,7 +17,7 @@ package test
 func testClosureInvalid(tc *oneGuardStruct) {
 	// This is expected to fail.
 	callClosure(func() {
-		tc.guardedField = 1 // +checklocksfail
+		tc.guardedField = 1 //checklocks:fail
 	})
 }
 
@@ -28,7 +28,7 @@ func testClosureUnsupported(tc *oneGuardStruct) {
 	// closure will actually be passed as a value somewhere.
 	tc.mu.Lock()
 	callClosure(func() {
-		tc.guardedField = 1 // +checklocksfail
+		tc.guardedField = 1 //checklocks:fail
 	})
 	tc.mu.Unlock()
 }
@@ -54,7 +54,7 @@ func testClosureInline(tc *oneGuardStruct) {
 	tc.mu.Unlock()
 }
 
-// +checklocksignore
+//checklocks:ignore
 func testClosureIgnore(tc *oneGuardStruct) {
 	// Inherit the checklocksignore.
 	x := func() {
@@ -77,7 +77,7 @@ func testClosureIgnore(tc *oneGuardStruct) {
 func testAnonymousInvalid(tc *oneGuardStruct) {
 	// Invalid, as per testClosureInvalid above.
 	callAnonymous(func(tc *oneGuardStruct) {
-		tc.guardedField = 1 // +checklocksfail
+		tc.guardedField = 1 //checklocks:fail
 	}, tc)
 }
 
@@ -85,7 +85,7 @@ func testAnonymousUnsupported(tc *oneGuardStruct) {
 	// Not supportable, as per testClosureUnsupported above.
 	tc.mu.Lock()
 	callAnonymous(func(tc *oneGuardStruct) {
-		tc.guardedField = 1 // +checklocksfail
+		tc.guardedField = 1 //checklocks:fail
 	}, tc)
 	tc.mu.Unlock()
 }
@@ -107,7 +107,7 @@ func testAnonymousInline(tc *oneGuardStruct) {
 	tc.mu.Unlock()
 }
 
-// +checklocksignore
+//checklocks:ignore
 func testAnonymousIgnore(tc *oneGuardStruct) {
 	// Inherit the checklocksignore.
 	x := func(tc *oneGuardStruct) {
@@ -124,10 +124,10 @@ func testClosureLockChanges(tc *oneGuardStruct) {
 	func() {
 		tc.mu.Unlock()
 	}()
-	tc.guardedField = 2 // +checklocksfail=invalid field access
+	tc.guardedField = 2 //checklocks:fail invalid field access
 }
 
-func testClosureLeakedLock(tc *oneGuardStruct) { // +checklocksfail=unexpected locks held
+func testClosureLeakedLock(tc *oneGuardStruct) { //checklocks:fail unexpected locks held
 	func() {
 		tc.mu.Lock()
 	}()
@@ -148,7 +148,7 @@ func testClosureReadLock(tc *oneReadGuardStruct) {
 	tc.mu.RLock()
 	func() {
 		_ = tc.guardedField
-		tc.guardedField = 1 // +checklocksfail=invalid field access
+		tc.guardedField = 1 //checklocks:fail invalid field access
 		tc.mu.RUnlock()
 	}()
 }
@@ -176,7 +176,7 @@ func testClosureBooleanWrite(tc *oneGuardStruct, condition bool) {
 		}
 	}()
 	if access {
-		tc.guardedField = 1 // +checklocksfail=invalid field access
+		tc.guardedField = 1 //checklocks:fail invalid field access
 	}
 }
 
@@ -186,7 +186,7 @@ func testClosureBooleanEscape(tc *oneGuardStruct) {
 		setBoolean(&access)
 	}()
 	if access {
-		tc.guardedField = 1 // +checklocksfail=invalid field access
+		tc.guardedField = 1 //checklocks:fail invalid field access
 	}
 }
 
@@ -196,7 +196,7 @@ func testClosureBooleanCaptureEscape(tc *oneGuardStruct) {
 		access = true
 	})
 	if access {
-		tc.guardedField = 1 // +checklocksfail=invalid field access
+		tc.guardedField = 1 //checklocks:fail invalid field access
 	}
 }
 
@@ -206,7 +206,7 @@ func testClosureBooleanConcurrent(tc *oneGuardStruct) {
 		access = true
 	}()
 	if access {
-		tc.guardedField = 1 // +checklocksfail=invalid field access
+		tc.guardedField = 1 //checklocks:fail invalid field access
 	}
 }
 
@@ -215,7 +215,7 @@ func testClosureBooleanAddressAlias(tc *oneGuardStruct) {
 	alias := &access
 	setBoolean(alias)
 	if access {
-		tc.guardedField = 1 // +checklocksfail=invalid field access
+		tc.guardedField = 1 //checklocks:fail invalid field access
 	}
 }
 
@@ -233,7 +233,7 @@ func testClosureAssignCapture(tc, other *oneGuardStruct) {
 	p.guardedField = 1
 	other.mu.Unlock()
 	tc.mu.Lock()
-	p.guardedField = 2 // +checklocksfail=invalid field access
+	p.guardedField = 2 //checklocks:fail invalid field access
 	tc.mu.Unlock()
 }
 
@@ -284,7 +284,7 @@ func testClosureRepeatedStore(tc, other *oneGuardStruct) {
 }
 
 func testClosureIncompatibleLocks(tc, other *oneGuardStruct, cond bool) {
-	func() { // +checklocksfail=incompatible return states
+	func() { //checklocks:fail incompatible return states
 		if cond {
 			tc.mu.Lock()
 		} else {
@@ -294,7 +294,7 @@ func testClosureIncompatibleLocks(tc, other *oneGuardStruct, cond bool) {
 }
 
 func testClosureIncompatibleModes(tc *oneReadGuardStruct, cond bool) {
-	func() { // +checklocksfail=incompatible return states
+	func() { //checklocks:fail incompatible return states
 		if cond {
 			tc.mu.Lock()
 		} else {
@@ -313,7 +313,7 @@ func testClosureBranchAliases(tc, other *oneGuardStruct, cond bool) {
 		p = other
 	}()
 	tc.mu.Lock()
-	p.guardedField = 1 // +checklocksfail=invalid field access
+	p.guardedField = 1 //checklocks:fail invalid field access
 	tc.mu.Unlock()
 }
 
@@ -325,7 +325,7 @@ func testClosureLoopAlias(tc, other *oneGuardStruct, count int) {
 		}
 	}()
 	tc.mu.Lock()
-	p.guardedField = 1 // +checklocksfail=invalid field access
+	p.guardedField = 1 //checklocks:fail invalid field access
 	tc.mu.Unlock()
 }
 
@@ -337,7 +337,7 @@ func testClosureConditionalPointerStore(dst **oneGuardStruct, other *oneGuardStr
 			*dst = other
 		}
 	}()
-	(*dst).guardedField = 1 // +checklocksfail=invalid field access
+	(*dst).guardedField = 1 //checklocks:fail invalid field access
 	saved.guardedField = 2
 	saved.mu.Unlock()
 }
@@ -354,14 +354,14 @@ func testClosureRepeatedConditionalStore(dst **oneGuardStruct, first, second *on
 	saved := current
 	saved.mu.Lock()
 	update(second, secondCond)
-	current.guardedField = 1 // +checklocksfail=invalid field access
+	current.guardedField = 1 //checklocks:fail invalid field access
 	saved.guardedField = 2
 	saved.mu.Unlock()
 }
 
 type closurePointerGuard struct {
 	child *oneGuardStruct
-	// +checklocks:child.mu
+	//checklocks:guard child.mu
 	guarded int
 }
 
@@ -380,7 +380,7 @@ func testClosureCopiedGuard(first, second *oneGuardStruct) {
 	source.child = second
 	first.mu.Lock()
 	callPreconditions(copy.child)
-	callPreconditions(source.child) // +checklocksfail
+	callPreconditions(source.child) //checklocks:fail
 	first.mu.Unlock()
 }
 
@@ -389,7 +389,7 @@ func testClosureOverwriteGuard(first *oneGuardStruct, replacement closurePointer
 	first.mu.Lock()
 	callPreconditions(local.child)
 	local = replacement
-	callPreconditions(local.child) // +checklocksfail
+	callPreconditions(local.child) //checklocks:fail
 	first.mu.Unlock()
 }
 
@@ -402,7 +402,7 @@ func testClosureNestedCopy(first, second *oneGuardStruct) {
 	source.inner = closurePointerGuard{child: second}
 	first.mu.Lock()
 	callPreconditions(copy.inner.child)
-	callPreconditions(source.inner.child) // +checklocksfail
+	callPreconditions(source.inner.child) //checklocks:fail
 	first.mu.Unlock()
 }
 
@@ -411,7 +411,7 @@ func testClosureCopiedMutex(original *oneGuardStruct) {
 	// Copying a mutex must not transfer the original lock's identity.
 	copy := *original //nolint:copylocks
 	callPreconditions(original)
-	callPreconditions(&copy) // +checklocksfail
+	callPreconditions(&copy) //checklocks:fail
 	original.mu.Unlock()
 }
 
@@ -423,7 +423,7 @@ func testClosureConditionalStructStore(first, second *oneGuardStruct, cond bool)
 	}
 	first.mu.Lock()
 	callPreconditions(saved.child)
-	callPreconditions(local.child) // +checklocksfail=must hold tc.mu|must hold tc.mu
+	callPreconditions(local.child) //checklocks:fail must hold tc.mu|must hold tc.mu
 	first.mu.Unlock()
 }
 
@@ -432,7 +432,7 @@ func testClosureOverwriteArray(first *oneGuardStruct, replacement [1]*oneGuardSt
 	first.mu.Lock()
 	callPreconditions(local[0])
 	*local = replacement
-	callPreconditions(local[0]) // +checklocksfail
+	callPreconditions(local[0]) //checklocks:fail
 	first.mu.Unlock()
 }
 
@@ -452,7 +452,7 @@ func testClosureConditionalGuard(tc *closurePointerGuard, first, second *oneGuar
 			tc.child = second
 		}
 	}()
-	tc.guarded = 2 // +checklocksfail=invalid field access
+	tc.guarded = 2 //checklocks:fail invalid field access
 	saved.guardedField = 3
 	saved.mu.Unlock()
 }
@@ -468,7 +468,7 @@ func testClosureLoopPointerStore(dst **oneGuardStruct, other *oneGuardStruct, co
 			(*dst).unguardedField = i
 		}
 	}()
-	(*dst).guardedField = 1 // +checklocksfail=invalid field access
+	(*dst).guardedField = 1 //checklocks:fail invalid field access
 	saved.guardedField = 2
 	saved.mu.Unlock()
 }
@@ -487,7 +487,7 @@ func testClosureBranchLocks(tc *oneGuardStruct, cond bool) {
 
 func testAnonymousAsync(tc *oneGuardStruct) {
 	f := func(p *oneGuardStruct) {
-		p.guardedField = 1 // +checklocksfail=invalid field access
+		p.guardedField = 1 //checklocks:fail invalid field access
 	}
 	tc.mu.Lock()
 	f(tc)
@@ -497,7 +497,7 @@ func testAnonymousAsync(tc *oneGuardStruct) {
 
 func testAnonymousEscaped(tc *oneGuardStruct) {
 	f := func(p *oneGuardStruct) {
-		p.guardedField = 1 // +checklocksfail=invalid field access
+		p.guardedField = 1 //checklocks:fail invalid field access
 	}
 	tc.mu.Lock()
 	f(tc)

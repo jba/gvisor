@@ -21,7 +21,7 @@ func (fr *FileRange) StateFields() []string {
 
 func (fr *FileRange) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fr *FileRange) StateSave(stateSinkObject state.Sink) {
 	fr.beforeSave()
 	stateSinkObject.SaveUint64(0, &fr.Start)
@@ -30,7 +30,7 @@ func (fr *FileRange) StateSave(stateSinkObject state.Sink) {
 
 func (fr *FileRange) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fr *FileRange) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &fr.Start)
 	stateSourceObject.LoadUint64(1, &fr.End)
@@ -49,7 +49,7 @@ func (mr *MappableRange) StateFields() []string {
 
 func (mr *MappableRange) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mr *MappableRange) StateSave(stateSinkObject state.Sink) {
 	mr.beforeSave()
 	stateSinkObject.SaveUint64(0, &mr.Start)
@@ -58,7 +58,7 @@ func (mr *MappableRange) StateSave(stateSinkObject state.Sink) {
 
 func (mr *MappableRange) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mr *MappableRange) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &mr.Start)
 	stateSourceObject.LoadUint64(1, &mr.End)
@@ -78,7 +78,7 @@ func (r *MappingOfRange) StateFields() []string {
 
 func (r *MappingOfRange) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *MappingOfRange) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.MappingSpace)
@@ -88,7 +88,7 @@ func (r *MappingOfRange) StateSave(stateSinkObject state.Sink) {
 
 func (r *MappingOfRange) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *MappingOfRange) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.MappingSpace)
 	stateSourceObject.Load(1, &r.AddrRange)
@@ -107,7 +107,7 @@ func (n *NoMapInternal) StateFields() []string {
 
 func (n *NoMapInternal) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *NoMapInternal) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.Save(0, &n.NoBufferedIOFallback)
@@ -115,7 +115,7 @@ func (n *NoMapInternal) StateSave(stateSinkObject state.Sink) {
 
 func (n *NoMapInternal) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *NoMapInternal) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &n.NoBufferedIOFallback)
 }
@@ -130,14 +130,14 @@ func (m *MappableNoTrackMappings) StateFields() []string {
 
 func (m *MappableNoTrackMappings) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *MappableNoTrackMappings) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 }
 
 func (m *MappableNoTrackMappings) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *MappableNoTrackMappings) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -151,14 +151,14 @@ func (m *MappableNoHugepages) StateFields() []string {
 
 func (m *MappableNoHugepages) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *MappableNoHugepages) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 }
 
 func (m *MappableNoHugepages) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *MappableNoHugepages) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 

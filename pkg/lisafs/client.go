@@ -45,12 +45,12 @@ type Client struct {
 
 	// channels tracks all the channels.
 	//
-	// +checklocks:channelsMu
+	//checklocks:guard channelsMu
 	channels []*channel
 
 	// availableChannels is a LIFO (stack) of channels available to be used.
 	//
-	// +checklocks:channelsMu
+	//checklocks:guard channelsMu
 	availableChannels []*channel
 
 	// activeWg represents active channels.
@@ -73,7 +73,7 @@ type Client struct {
 	// by the client and closes them in one shot. It is not preserved across
 	// checkpoint/restore as FDIDs are not preserved.
 	//
-	// +checklocks:fdsMu
+	//checklocks:guard fdsMu
 	fdsToClose []FDID
 }
 
@@ -119,8 +119,8 @@ func NewClient(sock *unet.Socket) (*Client, Inode, int, error) {
 // StartChannels starts maxChannels() channel communicators.
 // It waits for bootstrap RPCs, which may need the main socket's mutex.
 //
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.sockMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.sockMu
 func (c *Client) StartChannels() error {
 	maxChans := maxChannels()
 	c.channelsMu.Lock()
@@ -204,7 +204,7 @@ func (c *Client) watchdog() {
 	c.sockComm.destroy()
 }
 
-// +checklocksexclude:c.channelsMu
+//checklocks:exclude c.channelsMu
 func (c *Client) shutdownActiveChans() {
 	c.channelsMu.Lock()
 	defer c.channelsMu.Unlock()
@@ -228,7 +228,7 @@ func (c *Client) shutdownActiveChans() {
 // Close shuts down the main socket and waits for the watchdog to clean up.
 // The watchdog acquires channelsMu while shutting down and destroying channels.
 //
-// +checklocksexclude:c.channelsMu
+//checklocks:exclude c.channelsMu
 func (c *Client) Close() {
 	// This shutdown has no effect if the watchdog has already fired and closed
 	// the main socket.
@@ -236,8 +236,8 @@ func (c *Client) Close() {
 	c.watchdogWg.Wait()
 }
 
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.sockMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.sockMu
 func (c *Client) createChannel() (*channel, error) {
 	var (
 		chanReq  ChannelReq
@@ -284,9 +284,9 @@ func (c *Client) IsSupported(m MID) bool {
 // RPC to close all the accumulated FDs-to-close. If flush is true, the RPC
 // is made immediately.
 //
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.sockMu
-// +checklocksexclude:c.fdsMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.sockMu
+//checklocks:exclude c.fdsMu
 func (c *Client) CloseFD(ctx context.Context, fd FDID, flush bool) {
 	c.fdsMu.Lock()
 	c.fdsToClose = append(c.fdsToClose, fd)
@@ -303,9 +303,9 @@ func (c *Client) CloseFD(ctx context.Context, fd FDID, flush bool) {
 // FlushCloses sends any queued FD closes to the server and waits for its reply.
 // It does not wait for batches that other goroutines are already sending.
 //
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.sockMu
-// +checklocksexclude:c.fdsMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.sockMu
+//checklocks:exclude c.fdsMu
 func (c *Client) FlushCloses(ctx context.Context) error {
 	c.fdsMu.Lock()
 	return c.flushClosesLocked(ctx)
@@ -313,9 +313,9 @@ func (c *Client) FlushCloses(ctx context.Context) error {
 
 // flushClosesLocked sends the queued FD closes after releasing fdsMu.
 //
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.sockMu
-// +checklocksrelease:c.fdsMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.sockMu
+//checklocks:release c.fdsMu
 func (c *Client) flushClosesLocked(ctx context.Context) error {
 	if len(c.fdsToClose) == 0 {
 		c.fdsMu.Unlock()
@@ -342,8 +342,8 @@ func (c *Client) flushClosesLocked(ctx context.Context) error {
 
 // SyncFDs makes a Fsync RPC to sync multiple FDs.
 //
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.sockMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.sockMu
 func (c *Client) SyncFDs(ctx context.Context, fds []FDID) error {
 	if len(fds) == 0 {
 		return nil
@@ -366,8 +366,8 @@ func (c *Client) SyncFDs(ctx context.Context, fds []FDID) error {
 //
 // Precondition: function arguments must be non-nil.
 //
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.sockMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.sockMu
 func (c *Client) SndRcvMessage(m MID, payloadLen uint32, reqMarshal marshalFunc, respUnmarshal unmarshalFunc, respFDs []int, reqString debugStringer, respString debugStringer) error {
 	if !c.IsSupported(m) {
 		return unix.EOPNOTSUPP
@@ -455,8 +455,8 @@ func debugf(action string, comm Communicator, debugMsg debugStringer) {
 //
 // Postcondition: c.releaseCommunicator must be called on the returned value.
 //
-// +checklocksexclude:c.channelsMu
-// +checklocksexclude:c.sockMu
+//checklocks:exclude c.channelsMu
+//checklocks:exclude c.sockMu
 func (c *Client) acquireCommunicator() Communicator {
 	// Prefer using channel over socket because:
 	//	- Channel uses a shared memory region for passing messages. IO from shared
@@ -476,11 +476,11 @@ func (c *Client) acquireCommunicator() Communicator {
 // Precondition: comm was returned by this c's acquireCommunicator and has
 // not yet been released. For a *sockCommunicator, c.sockMu is still held.
 //
-// +checklocksexclude:c.channelsMu
+//checklocks:exclude c.channelsMu
 func (c *Client) releaseCommunicator(comm Communicator) {
 	switch t := comm.(type) {
 	case *sockCommunicator:
-		c.sockMu.Unlock() // +checklocksforce: locked in acquireCommunicator().
+		c.sockMu.Unlock() //checklocks:force locked in acquireCommunicator().
 	case *channel:
 		c.releaseChannel(t)
 	default:
@@ -491,7 +491,7 @@ func (c *Client) releaseCommunicator(comm Communicator) {
 // getChannel pops a channel from the available channels stack. The caller must
 // release the channel after use.
 //
-// +checklocksexclude:c.channelsMu
+//checklocks:exclude c.channelsMu
 func (c *Client) getChannel() *channel {
 	c.channelsMu.Lock()
 	defer c.channelsMu.Unlock()
@@ -509,7 +509,7 @@ func (c *Client) getChannel() *channel {
 // releaseChannel ends a channel use and makes the channel available again
 // unless the channel is dead or the client is shutting down.
 //
-// +checklocksexclude:c.channelsMu
+//checklocks:exclude c.channelsMu
 func (c *Client) releaseChannel(ch *channel) {
 	c.channelsMu.Lock()
 	defer c.channelsMu.Unlock()

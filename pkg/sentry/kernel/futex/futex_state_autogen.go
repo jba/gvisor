@@ -18,7 +18,7 @@ func (b *bucket) StateFields() []string {
 
 func (b *bucket) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (b *bucket) StateSave(stateSinkObject state.Sink) {
 	b.beforeSave()
 	if !state.IsZeroValue(&b.waiters) {
@@ -28,7 +28,7 @@ func (b *bucket) StateSave(stateSinkObject state.Sink) {
 
 func (b *bucket) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (b *bucket) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -44,7 +44,7 @@ func (m *Manager) StateFields() []string {
 
 func (m *Manager) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *Manager) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	if !state.IsZeroValue(&m.privateBuckets) {
@@ -55,7 +55,7 @@ func (m *Manager) StateSave(stateSinkObject state.Sink) {
 
 func (m *Manager) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *Manager) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.sharedBucket)
 }
@@ -73,7 +73,7 @@ func (l *waiterList) StateFields() []string {
 
 func (l *waiterList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *waiterList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -82,7 +82,7 @@ func (l *waiterList) StateSave(stateSinkObject state.Sink) {
 
 func (l *waiterList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *waiterList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -101,7 +101,7 @@ func (e *waiterEntry) StateFields() []string {
 
 func (e *waiterEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *waiterEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -110,7 +110,7 @@ func (e *waiterEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *waiterEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *waiterEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)

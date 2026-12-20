@@ -36,9 +36,10 @@ import (
 //
 // A nonnil leader always belongs to this thread group.
 //
-// +checklocksalias:leader.tg.signalHandlers.mu=signalHandlers.mu
-// +checklocksalias:leader.tg.pidns.owner.mu=pidns.owner.mu
 // +stateify savable
+//
+//checklocks:alias leader.tg.signalHandlers.mu signalHandlers.mu
+//checklocks:alias leader.tg.pidns.owner.mu pidns.owner.mu
 type ThreadGroup struct {
 	threadGroupNode
 
@@ -82,12 +83,12 @@ type ThreadGroup struct {
 	//
 	// groupStopDequeued is analogous to Linux's JOBCTL_STOP_DEQUEUED.
 	//
-	// +checklocks:signalHandlers.mu
+	//checklocks:guard signalHandlers.mu
 	groupStopDequeued bool
 
 	// groupStopSignal is the signal that caused a group stop to be initiated.
 	//
-	// +checklocks:signalHandlers.mu
+	//checklocks:guard signalHandlers.mu
 	groupStopSignal linux.Signal
 
 	// groupStopPendingCount is the number of active tasks in the thread group
@@ -96,7 +97,7 @@ type ThreadGroup struct {
 	// groupStopPendingCount is analogous to Linux's
 	// signal_struct::group_stop_count.
 	//
-	// +checklocks:signalHandlers.mu
+	//checklocks:guard signalHandlers.mu
 	groupStopPendingCount int
 
 	// If groupStopComplete is true, groupStopPendingCount transitioned from
@@ -104,7 +105,7 @@ type ThreadGroup struct {
 	//
 	// groupStopComplete is analogous to Linux's SIGNAL_STOP_STOPPED.
 	//
-	// +checklocks:signalHandlers.mu
+	//checklocks:guard signalHandlers.mu
 	groupStopComplete bool
 
 	// If groupStopWaitable is true, the thread group is indicating a waitable
@@ -113,7 +114,7 @@ type ThreadGroup struct {
 	// Linux represents the analogous state as SIGNAL_STOP_STOPPED being set
 	// and group_exit_code being non-zero.
 	//
-	// +checklocks:signalHandlers.mu
+	//checklocks:guard signalHandlers.mu
 	groupStopWaitable bool
 
 	// If groupContNotify is true, then a SIGCONT has recently ended a group
@@ -132,10 +133,10 @@ type ThreadGroup struct {
 	//
 	//	- !groupContNotify is represented by neither flag being set.
 	//
-	// +checklocks:signalHandlers.mu
+	//checklocks:guard signalHandlers.mu
 	groupContNotify bool
 
-	// +checklocks:signalHandlers.mu
+	//checklocks:guard signalHandlers.mu
 	groupContInterrupted bool
 
 	// If groupContWaitable is true, the thread group is indicating a waitable
@@ -143,7 +144,7 @@ type ThreadGroup struct {
 	//
 	// groupContWaitable is analogous to Linux's SIGNAL_STOP_CONTINUED.
 	//
-	// +checklocks:signalHandlers.mu
+	//checklocks:guard signalHandlers.mu
 	groupContWaitable bool
 
 	// signalUnkillable is true if the thread group is the init process of its
@@ -166,13 +167,13 @@ type ThreadGroup struct {
 	//
 	// When exiting becomes true, exitStatus becomes immutable.
 	//
-	// +checklocks:signalHandlers.mu
+	//checklocks:guard signalHandlers.mu
 	exitStatus linux.WaitStatus
 
 	// terminationSignal is the signal that this thread group's leader will
 	// send to its parent when it exits.
 	//
-	// +checklocks:pidns.owner.mu
+	//checklocks:guard pidns.owner.mu
 	terminationSignal linux.Signal
 
 	// liveGoroutines is the number of non-exited task goroutines in the thread
@@ -377,8 +378,8 @@ func (tg *ThreadGroup) Limits() *limits.LimitSet {
 
 // Release releases the thread group's resources.
 //
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) Release(ctx context.Context) {
 	// Timers must be destroyed without holding the TaskSet or signal mutexes
 	// since timers send signals with Timer.mu locked.
@@ -476,8 +477,8 @@ func (tg *ThreadGroup) TTY() *TTY {
 // This corresponds to the tty_nr and tpgid fields of Linux's
 // fs/proc/array.c:do_task_stat().
 //
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) ControllingTTYStat(pidns *PIDNamespace) (uint32, ProcessGroupID) {
 	tg.pidns.owner.mu.RLock()
 	defer tg.pidns.owner.mu.RUnlock()
@@ -509,9 +510,9 @@ func (tg *ThreadGroup) GetTTY() *TTY {
 
 // SetControllingTTY sets tty as the controlling terminal of tg.
 //
-// +checklocksexclude:tty.mu
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tty.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) SetControllingTTY(ctx context.Context, tty *TTY, steal bool, isReadable bool) error {
 	var toDecRef []*TTY
 	defer func() {
@@ -593,9 +594,9 @@ func (tg *ThreadGroup) SetControllingTTY(ctx context.Context, tty *TTY, steal bo
 
 // ReleaseControllingTTY gives up tty as the controlling tty of tg.
 //
-// +checklocksexclude:tty.mu
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tty.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) ReleaseControllingTTY(ctx context.Context, tty *TTY) error {
 	var toDecRef []*TTY
 	defer func() {
@@ -671,9 +672,9 @@ func (tg *ThreadGroup) ReleaseControllingTTY(ctx context.Context, tty *TTY) erro
 // ForegroundProcessGroup returns the foreground process group of the thread
 // group.
 //
-// +checklocksexclude:tty.mu
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tty.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) ForegroundProcessGroup(tty *TTY) (*ProcessGroup, error) {
 	tty.mu.Lock()
 	defer tty.mu.Unlock()
@@ -695,9 +696,9 @@ func (tg *ThreadGroup) ForegroundProcessGroup(tty *TTY) (*ProcessGroup, error) {
 // ForegroundProcessGroupID returns the foreground process group ID of the
 // thread group.
 //
-// +checklocksexclude:tty.mu
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tty.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) ForegroundProcessGroupID(tty *TTY) (ProcessGroupID, error) {
 	pg, err := tg.ForegroundProcessGroup(tty)
 	if err != nil {
@@ -736,9 +737,9 @@ func (tg *ThreadGroup) SessionID(tty *TTY, requireCtty bool) (SessionID, error) 
 // SetForegroundProcessGroupID sets the foreground process group of tty to
 // pgid. It corresponds to Linux's drivers/tty/tty_io.c:tiocspgrp().
 //
-// +checklocksexclude:tty.mu
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tty.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) SetForegroundProcessGroupID(ctx context.Context, tty *TTY, pgid ProcessGroupID) error {
 	// First check that the change is allowed.
 	if err := tty.CheckChange(ctx, linux.SIGTTOU); err != nil {
@@ -868,7 +869,7 @@ func (tg *ThreadGroup) SigsegvUnlock() {
 				t.Infof("Resuming execution due to SigsegvUnlock")
 				// signalLock holds tg's current signal mutex, and t is
 				// in tg; checklocks cannot infer either owner identity.
-				t.endInternalStopLocked() // +checklocksignore
+				t.endInternalStopLocked() //checklocks:ignore
 			}
 		}
 	} else if count < 0 {

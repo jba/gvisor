@@ -27,7 +27,7 @@ func (tfd *TimerFileDescription) StateFields() []string {
 
 func (tfd *TimerFileDescription) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (tfd *TimerFileDescription) StateSave(stateSinkObject state.Sink) {
 	tfd.beforeSave()
 	stateSinkObject.Save(0, &tfd.vfsfd)
@@ -42,7 +42,7 @@ func (tfd *TimerFileDescription) StateSave(stateSinkObject state.Sink) {
 
 func (tfd *TimerFileDescription) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (tfd *TimerFileDescription) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &tfd.vfsfd)
 	stateSourceObject.Load(1, &tfd.FileDescriptionDefaultImpl)

@@ -29,7 +29,7 @@ func (fs *FeatureSet) StateFields() []string {
 
 func (fs *FeatureSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *FeatureSet) StateSave(stateSinkObject state.Sink) {
 	fs.beforeSave()
 	stateSinkObject.Save(0, &fs.hwCap)
@@ -43,7 +43,7 @@ func (fs *FeatureSet) StateSave(stateSinkObject state.Sink) {
 
 func (fs *FeatureSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *FeatureSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fs.hwCap)
 	stateSourceObject.LoadFloat64(1, &fs.cpuFreqMHz)

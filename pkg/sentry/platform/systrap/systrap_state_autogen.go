@@ -24,7 +24,7 @@ func (l *contextList) StateFields() []string {
 
 func (l *contextList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *contextList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -33,7 +33,7 @@ func (l *contextList) StateSave(stateSinkObject state.Sink) {
 
 func (l *contextList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *contextList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -52,7 +52,7 @@ func (e *contextEntry) StateFields() []string {
 
 func (e *contextEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *contextEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -61,7 +61,7 @@ func (e *contextEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *contextEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *contextEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)
@@ -79,19 +79,19 @@ func (r *subprocessRefs) StateFields() []string {
 
 func (r *subprocessRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *subprocessRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *subprocessRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *subprocessRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }

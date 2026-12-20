@@ -68,7 +68,7 @@ type endpoint struct {
 
 	// addr is the address of the endpoint.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	addr tcpip.LinkAddress
 }
 

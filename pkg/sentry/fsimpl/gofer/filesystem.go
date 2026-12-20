@@ -153,7 +153,8 @@ func putDentrySlice(ds *[]*dentry) {
 // but dentry slices are allocated lazily, and it's much easier to say "defer
 // fs.renameMuRUnlockAndCheckCaching(&ds)" than "defer func() {
 // fs.renameMuRUnlockAndCheckCaching(ds) }()" to work around this.
-// +checklocksreleaseread:fs.renameMu
+//
+//checklocks:releaseread fs.renameMu
 func (fs *filesystem) renameMuRUnlockAndCheckCaching(ctx context.Context, dsp **[]*dentry) {
 	fs.renameMu.RUnlock()
 	if *dsp == nil {
@@ -166,7 +167,7 @@ func (fs *filesystem) renameMuRUnlockAndCheckCaching(ctx context.Context, dsp **
 	putDentrySlice(*dsp)
 }
 
-// +checklocksrelease:fs.renameMu
+//checklocks:release fs.renameMu
 func (fs *filesystem) renameMuUnlockAndCheckCaching(ctx context.Context, ds **[]*dentry) {
 	if *ds == nil {
 		fs.renameMu.Unlock()
@@ -192,7 +193,7 @@ func (fs *filesystem) renameMuUnlockAndCheckCaching(ctx context.Context, ds **[]
 //   - If !d.inode.cachedMetadataAuthoritative(), then d and all children that are
 //     part of rp must have been revalidated.
 //
-// +checklocksread:d.opMu
+//checklocks:read d.opMu
 func (fs *filesystem) stepLocked(ctx context.Context, rp resolvingPath, d *dentry, mayFollowSymlinks bool, ds **[]*dentry) (*dentry, bool, error) {
 	if !d.isDir() {
 		return nil, false, linuxerr.ENOTDIR
@@ -248,7 +249,7 @@ func (fs *filesystem) stepLocked(ctx context.Context, rp resolvingPath, d *dentr
 //   - name is not "." or "..".
 //   - parent and the dentry at name have been revalidated.
 //
-// +checklocks:parent.opMu
+//checklocks:guard parent.opMu
 func (fs *filesystem) getChildLocked(ctx context.Context, parent *dentry, name string, ds **[]*dentry) (*dentry, error) {
 	if child, err := parent.getCachedChildLocked(name); child != nil || err != nil {
 		return child, err
@@ -271,7 +272,7 @@ func (fs *filesystem) getChildLocked(ctx context.Context, parent *dentry, name s
 //
 // Postcondition: The returned dentry is already cached appropriately.
 //
-// +checklocksread:parent.opMu
+//checklocks:read parent.opMu
 func (fs *filesystem) getRemoteChildLocked(ctx context.Context, parent *dentry, name string, checkForRace bool, ds **[]*dentry) (*dentry, error) {
 	child, err := parent.getRemoteChild(ctx, name)
 	// Cache the result appropriately in the dentry tree.
@@ -319,7 +320,7 @@ func (fs *filesystem) getRemoteChildLocked(ctx context.Context, parent *dentry, 
 // getChildAndWalkPathLocked is the same as getChildLocked, except that it
 // may prefetch the entire path represented by rp.
 //
-// +checklocksread:parent.opMu
+//checklocks:read parent.opMu
 func (fs *filesystem) getChildAndWalkPathLocked(ctx context.Context, parent *dentry, rp resolvingPath, ds **[]*dentry) (*dentry, error) {
 	if child, err := parent.getCachedChildLocked(rp.Component()); child != nil || err != nil {
 		return child, err
@@ -338,7 +339,7 @@ func (fs *filesystem) getChildAndWalkPathLocked(ctx context.Context, parent *den
 //   - name is not "." or "..".
 //   - d and the dentry at name have been revalidated.
 //
-// +checklocksread:d.opMu
+//checklocks:read d.opMu
 func (d *dentry) getCachedChildLocked(name string) (*dentry, error) {
 	if len(name) > MaxFilenameLen {
 		return nil, linuxerr.ENAMETOOLONG
@@ -372,7 +373,7 @@ func (d *dentry) getCachedChildLocked(name string) (*dentry, error) {
 //   - If !d.inode.cachedMetadataAuthoritative(), then d's cached metadata must be up
 //     to date.
 //
-// +checklocksread:fs.renameMu
+//checklocks:read fs.renameMu
 func (fs *filesystem) walkParentDirLocked(ctx context.Context, vfsRP *vfs.ResolvingPath, d *dentry, ds **[]*dentry) (*dentry, error) {
 	rp := resolvingPathParent(vfsRP)
 	if err := fs.revalidatePath(ctx, rp, d, ds); err != nil {
@@ -402,7 +403,7 @@ func (fs *filesystem) walkParentDirLocked(ctx context.Context, vfsRP *vfs.Resolv
 //
 // Preconditions: fs.renameMu must be locked.
 //
-// +checklocksread:fs.renameMu
+//checklocks:read fs.renameMu
 func (fs *filesystem) resolveLocked(ctx context.Context, vfsRP *vfs.ResolvingPath, ds **[]*dentry) (*dentry, error) {
 	rp := resolvingPathFull(vfsRP)
 	d := rp.Start().Impl().(*dentry)
@@ -718,10 +719,10 @@ func (fs *filesystem) unlinkAt(ctx context.Context, rp *vfs.ResolvingPath, dir b
 	if dir {
 		if child != nil {
 			// child must be an empty directory.
-			if child.syntheticChildren != 0 { // +checklocksforce: child.childrenMu is held if child != nil.
+			if child.syntheticChildren != 0 { //checklocks:force child.childrenMu is held if child != nil.
 				// This is definitely not an empty directory, irrespective of
 				// fs.opts.interop.
-				vfsObj.AbortDeleteDentry(&child.vfsd) // +checklocksforce: PrepareDeleteDentry called if child != nil.
+				vfsObj.AbortDeleteDentry(&child.vfsd) //checklocks:force PrepareDeleteDentry called if child != nil.
 				return linuxerr.ENOTEMPTY
 			}
 			// If InteropModeShared is in effect and the first call to
@@ -731,12 +732,12 @@ func (fs *filesystem) unlinkAt(ctx context.Context, rp *vfs.ResolvingPath, dir b
 			// still exist) would be a waste of time.
 			if child.inode.cachedMetadataAuthoritative() {
 				if !child.isDir() {
-					vfsObj.AbortDeleteDentry(&child.vfsd) // +checklocksforce: see above.
+					vfsObj.AbortDeleteDentry(&child.vfsd) //checklocks:force see above.
 					return linuxerr.ENOTDIR
 				}
-				for _, grandchild := range child.children { // +checklocksforce: child.childrenMu is held if child != nil.
+				for _, grandchild := range child.children { //checklocks:force child.childrenMu is held if child != nil.
 					if grandchild != nil {
-						vfsObj.AbortDeleteDentry(&child.vfsd) // +checklocksforce: see above.
+						vfsObj.AbortDeleteDentry(&child.vfsd) //checklocks:force see above.
 						return linuxerr.ENOTEMPTY
 					}
 				}
@@ -746,7 +747,7 @@ func (fs *filesystem) unlinkAt(ctx context.Context, rp *vfs.ResolvingPath, dir b
 	} else {
 		// child must be a non-directory file.
 		if child != nil && child.isDir() {
-			vfsObj.AbortDeleteDentry(&child.vfsd) // +checklocksforce: see above.
+			vfsObj.AbortDeleteDentry(&child.vfsd) //checklocks:force see above.
 			return linuxerr.EISDIR
 		}
 	}
@@ -757,7 +758,7 @@ func (fs *filesystem) unlinkAt(ctx context.Context, rp *vfs.ResolvingPath, dir b
 	} else if child == nil || !child.inode.isSynthetic() {
 		if err := parent.inode.unlink(ctx, name, flags); err != nil {
 			if child != nil {
-				vfsObj.AbortDeleteDentry(&child.vfsd) // +checklocksforce: see above.
+				vfsObj.AbortDeleteDentry(&child.vfsd) //checklocks:force see above.
 			}
 			return err
 		}
@@ -776,7 +777,7 @@ func (fs *filesystem) unlinkAt(ctx context.Context, rp *vfs.ResolvingPath, dir b
 	defer parent.childrenMu.Unlock()
 
 	if child != nil {
-		toDecRef = vfsObj.CommitDeleteDentry(ctx, &child.vfsd) // +checklocksforce: see above.
+		toDecRef = vfsObj.CommitDeleteDentry(ctx, &child.vfsd) //checklocks:force see above.
 		child.setDeleted()
 		child.decLinks()
 		// If an extra reference is held on child as described by the comment
@@ -971,7 +972,7 @@ func (fs *filesystem) MknodAt(ctx context.Context, rp *vfs.ResolvingPath, opts v
 		return rp.CheckLandlockMknod(ctx, &parent.vfsd, &opts)
 	}, func(parent *dentry, name string, ds **[]*dentry) (*dentry, error) {
 		creds := rp.Credentials()
-		if child, err := parent.mknod(ctx, name, creds, &opts); err == nil { // +checklocksforce: fs.renameMu is locked by doCreateAt.
+		if child, err := parent.mknod(ctx, name, creds, &opts); err == nil { //checklocks:force fs.renameMu is locked by doCreateAt.
 			return child, nil
 		} else if !linuxerr.Equals(linuxerr.EPERM, err) {
 			return nil, err
@@ -981,7 +982,7 @@ func (fs *filesystem) MknodAt(ctx context.Context, rp *vfs.ResolvingPath, opts v
 		// to creating a synthetic one, i.e. one that is kept entirely in memory.
 
 		// Check that we're not overriding an existing file with a synthetic one.
-		_, _, err := fs.stepLocked(ctx, resolvingPathFull(rp), parent, false /* mayFollowSymlinks */, ds) // +checklocksforce: parent.opMu taken by doCreateAt.
+		_, _, err := fs.stepLocked(ctx, resolvingPathFull(rp), parent, false /* mayFollowSymlinks */, ds) //checklocks:force parent.opMu taken by doCreateAt.
 		switch {
 		case err == nil:
 			// Step succeeded, another file exists.
@@ -1391,7 +1392,7 @@ retry:
 //   - d.opMu must be locked for writing.
 //   - !d.inode.isSynthetic().
 //
-// +checklocks:d.opMu
+//checklocks:guard d.opMu
 func (d *dentry) createAndOpenChildLocked(ctx context.Context, rp *vfs.ResolvingPath, opts *vfs.OpenOptions, ds **[]*dentry) (*vfs.FileDescription, bool, error) {
 	// The remote filesystem does not know about synthetic children, so the
 	// creation RPC does not fail if one has this name.
@@ -1599,7 +1600,7 @@ func (fs *filesystem) RenameAt(ctx context.Context, rp *vfs.ResolvingPath, oldPa
 	if oldParent.isDeleted() || newParent.isDeleted() {
 		return linuxerr.ENOENT
 	}
-	replaced, err := fs.getChildLocked(ctx, newParent, newName, &ds) // +checklocksforce: newParent.opMu taken if newParent != oldParent.
+	replaced, err := fs.getChildLocked(ctx, newParent, newName, &ds) //checklocks:force newParent.opMu taken if newParent != oldParent.
 	if err != nil && !linuxerr.Equals(linuxerr.ENOENT, err) {
 		return err
 	}
@@ -1720,16 +1721,16 @@ func (fs *filesystem) RenameAt(ctx context.Context, rp *vfs.ResolvingPath, oldPa
 			switch {
 			case replaced.inode.isSynthetic() && !renamed.inode.isSynthetic():
 				newParent.syntheticChildren--
-				oldParent.syntheticChildren++ // +checklocksforce: oldParent.childrenMu is held if oldParent != newParent.
+				oldParent.syntheticChildren++ //checklocks:force oldParent.childrenMu is held if oldParent != newParent.
 			case !replaced.inode.isSynthetic() && renamed.inode.isSynthetic():
 				newParent.syntheticChildren++
-				oldParent.syntheticChildren-- // +checklocksforce: oldParent.childrenMu is held if oldParent != newParent.
+				oldParent.syntheticChildren-- //checklocks:force oldParent.childrenMu is held if oldParent != newParent.
 			}
 		}
 		genericSetParentAndName(fs, renamed, newParent, newName)
 		genericSetParentAndName(fs, replaced, oldParent, oldName)
 		newParent.children[newName] = renamed
-		oldParent.children[oldName] = replaced // +checklocksforce: oldParent.childrenMu is held if oldParent != newParent.
+		oldParent.children[oldName] = replaced //checklocks:force oldParent.childrenMu is held if oldParent != newParent.
 		vfsObj.CommitRenameExchangeDentry(&handle, &renamed.vfsd, replacedVFSD)
 
 		// Update metadata.
@@ -1788,7 +1789,7 @@ func (fs *filesystem) RenameAt(ctx context.Context, rp *vfs.ResolvingPath, oldPa
 		// Remove the replaced entry from its parent's cache.
 		delete(newParent.children, newName)
 	}
-	oldParent.cacheNegativeLookupLocked(oldName) // +checklocksforce: oldParent.childrenMu is held if oldParent != newParent.
+	oldParent.cacheNegativeLookupLocked(oldName) //checklocks:force oldParent.childrenMu is held if oldParent != newParent.
 	if renamed.inode.isSynthetic() {
 		oldParent.syntheticChildren--
 		newParent.syntheticChildren++
@@ -1969,7 +1970,7 @@ func (fs *filesystem) ListXattrAt(ctx context.Context, rp *vfs.ResolvingPath, si
 	if err != nil {
 		return nil, err
 	}
-	return d.listXattr(ctx, size) // +checklocksforce: fs.renameMu is locked; d belongs to fs.
+	return d.listXattr(ctx, size) //checklocks:force fs.renameMu is locked; d belongs to fs.
 }
 
 // GetXattrAt implements vfs.FilesystemImpl.GetXattrAt.
@@ -1981,7 +1982,7 @@ func (fs *filesystem) GetXattrAt(ctx context.Context, rp *vfs.ResolvingPath, opt
 	if err != nil {
 		return "", err
 	}
-	return d.getXattr(ctx, rp.Credentials(), &opts) // +checklocksforce: fs.renameMu is locked; d belongs to fs.
+	return d.getXattr(ctx, rp.Credentials(), &opts) //checklocks:force fs.renameMu is locked; d belongs to fs.
 }
 
 // SetXattrAt implements vfs.FilesystemImpl.SetXattrAt.
@@ -1993,7 +1994,7 @@ func (fs *filesystem) SetXattrAt(ctx context.Context, rp *vfs.ResolvingPath, opt
 		fs.renameMuRUnlockAndCheckCaching(ctx, &ds)
 		return err
 	}
-	err = d.setXattr(ctx, rp.Credentials(), &opts) // +checklocksforce: fs.renameMu is locked; d belongs to fs.
+	err = d.setXattr(ctx, rp.Credentials(), &opts) //checklocks:force fs.renameMu is locked; d belongs to fs.
 	if err == nil {
 		d.InotifyWithParent(withCheckCachingList(ctx, &ds), linux.IN_ATTRIB, 0, vfs.InodeEvent)
 	}
@@ -2010,7 +2011,7 @@ func (fs *filesystem) RemoveXattrAt(ctx context.Context, rp *vfs.ResolvingPath, 
 		fs.renameMuRUnlockAndCheckCaching(ctx, &ds)
 		return err
 	}
-	err = d.removeXattr(ctx, rp.Credentials(), name) // +checklocksforce: fs.renameMu is locked; d belongs to fs.
+	err = d.removeXattr(ctx, rp.Credentials(), name) //checklocks:force fs.renameMu is locked; d belongs to fs.
 	if err == nil {
 		d.InotifyWithParent(withCheckCachingList(ctx, &ds), linux.IN_ATTRIB, 0, vfs.InodeEvent)
 	}

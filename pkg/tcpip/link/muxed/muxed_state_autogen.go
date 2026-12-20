@@ -21,7 +21,7 @@ func (m *InjectableEndpoint) StateFields() []string {
 
 func (m *InjectableEndpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *InjectableEndpoint) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.routes)
@@ -30,7 +30,7 @@ func (m *InjectableEndpoint) StateSave(stateSinkObject state.Sink) {
 
 func (m *InjectableEndpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *InjectableEndpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.routes)
 	stateSourceObject.Load(1, &m.dispatcher)

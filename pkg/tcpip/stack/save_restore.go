@@ -95,7 +95,7 @@ func (s *Stack) ensureRNG() {
 
 // afterLoad is invoked by stateify.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Stack) afterLoad(context.Context) {
 	s.ensureRNG()
 	s.mu.Lock()

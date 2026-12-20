@@ -51,13 +51,13 @@ type queue struct {
 	// c is the outbound packet channel.
 	c  chan *stack.PacketBuffer `state:".(*savedQueue)"`
 	mu queueRWMutex             `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	notify []*NotificationHandle
-	// +checklocks:mu
+	//checklocks:guard mu
 	closed bool
 }
 
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *queue) saveC() *savedQueue {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -89,7 +89,7 @@ func (q *queue) loadC(_ context.Context, sq *savedQueue) {
 	}
 }
 
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *queue) afterLoad(context.Context) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -191,11 +191,11 @@ type Endpoint struct {
 	SupportedGSOKind   stack.SupportedGSO
 
 	mu endpointRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	dispatcher stack.NetworkDispatcher
-	// +checklocks:mu
+	//checklocks:guard mu
 	linkAddr tcpip.LinkAddress
-	// +checklocks:mu
+	//checklocks:guard mu
 	mtu uint32
 
 	// Outbound packet queue.

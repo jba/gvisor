@@ -50,8 +50,8 @@ type CheckpointGeneration struct {
 
 // AddStateToCheckpoint adds a key-value pair to be additionally checkpointed.
 //
-// +checklocksexclude:k.checkpointMu
-// +checklocksexclude:k.CheckpointWait.mu
+//checklocks:exclude k.checkpointMu
+//checklocks:exclude k.CheckpointWait.mu
 func (k *Kernel) AddStateToCheckpoint(key, v any) {
 	k.checkpointMu.Lock()
 	defer k.checkpointMu.Unlock()
@@ -64,8 +64,8 @@ func (k *Kernel) AddStateToCheckpoint(key, v any) {
 // PopCheckpointState pops a key-value pair from the additional checkpoint
 // state. If the key doesn't exist, nil is returned.
 //
-// +checklocksexclude:k.checkpointMu
-// +checklocksexclude:k.CheckpointWait.mu
+//checklocks:exclude k.checkpointMu
+//checklocks:exclude k.CheckpointWait.mu
 func (k *Kernel) PopCheckpointState(key any) any {
 	k.checkpointMu.Lock()
 	defer k.checkpointMu.Unlock()
@@ -79,8 +79,8 @@ func (k *Kernel) PopCheckpointState(key any) any {
 // SetSaver sets the kernel's Saver.
 // Thread-compatible.
 //
-// +checklocksexclude:k.checkpointMu
-// +checklocksexclude:k.CheckpointWait.mu
+//checklocks:exclude k.checkpointMu
+//checklocks:exclude k.CheckpointWait.mu
 func (k *Kernel) SetSaver(s Saver) {
 	k.checkpointMu.Lock()
 	defer k.checkpointMu.Unlock()
@@ -90,8 +90,8 @@ func (k *Kernel) SetSaver(s Saver) {
 // Saver returns the kernel's Saver.
 // Thread-compatible.
 //
-// +checklocksexclude:k.checkpointMu
-// +checklocksexclude:k.CheckpointWait.mu
+//checklocks:exclude k.checkpointMu
+//checklocks:exclude k.CheckpointWait.mu
 func (k *Kernel) Saver() Saver {
 	k.checkpointMu.Lock()
 	defer k.checkpointMu.Unlock()
@@ -100,8 +100,8 @@ func (k *Kernel) Saver() Saver {
 
 // CheckpointGen returns the current checkpoint generation.
 //
-// +checklocksexclude:k.checkpointMu
-// +checklocksexclude:k.CheckpointWait.mu
+//checklocks:exclude k.checkpointMu
+//checklocks:exclude k.CheckpointWait.mu
 func (k *Kernel) CheckpointGen() CheckpointGeneration {
 	k.checkpointMu.Lock()
 	defer k.checkpointMu.Unlock()
@@ -111,8 +111,8 @@ func (k *Kernel) CheckpointGen() CheckpointGeneration {
 
 // IncCheckpointGenOnRestore increments the checkpoint generation upon restore.
 //
-// +checklocksexclude:k.checkpointMu
-// +checklocksexclude:k.CheckpointWait.mu
+//checklocks:exclude k.checkpointMu
+//checklocks:exclude k.CheckpointWait.mu
 func (k *Kernel) IncCheckpointGenOnRestore() {
 	k.checkpointMu.Lock()
 	defer k.checkpointMu.Unlock()
@@ -126,8 +126,8 @@ func (k *Kernel) IncCheckpointGenOnRestore() {
 // OnCheckpointAttempt is called when a checkpoint attempt is completed. err is
 // any checkpoint errors that may have occurred.
 //
-// +checklocksexclude:k.checkpointMu
-// +checklocksexclude:k.CheckpointWait.mu
+//checklocks:exclude k.checkpointMu
+//checklocks:exclude k.CheckpointWait.mu
 func (k *Kernel) OnCheckpointAttempt(err error) {
 	if err == nil {
 		log.Infof("Checkpoint completed successfully.")
@@ -147,8 +147,8 @@ func (k *Kernel) OnCheckpointAttempt(err error) {
 // WaitForCheckpoint waits for the next checkpoint generation or an error
 // notification, and returns the reported error.
 //
-// +checklocksexclude:k.checkpointMu
-// +checklocksexclude:k.CheckpointWait.mu
+//checklocks:exclude k.checkpointMu
+//checklocks:exclude k.CheckpointWait.mu
 func (k *Kernel) WaitForCheckpoint() error {
 	// Send checkpoint result to a channel and wait on it.
 	ch := make(chan error, 1)
@@ -161,7 +161,7 @@ func (k *Kernel) WaitForCheckpoint() error {
 
 // SignalAllCheckpointWaiters signals all checkpoint waiters with err.
 //
-// +checklocksexclude:k.CheckpointWait.mu
+//checklocks:exclude k.CheckpointWait.mu
 func (k *Kernel) SignalAllCheckpointWaiters(err error) {
 	k.CheckpointWait.signal(CheckpointGeneration{Count: math.MaxUint32}, err)
 }
@@ -181,7 +181,8 @@ type checkpointWaiter struct {
 // checkpoint to complete.
 //
 // +stateify savable
-// +checklocksalias:k.CheckpointWait.mu=mu
+//
+//checklocks:alias k.CheckpointWait.mu mu
 type CheckpointWaitable struct {
 	// k contains this waitable in k.CheckpointWait. It is set before the
 	// waitable is used and remains unchanged.
@@ -192,7 +193,7 @@ type CheckpointWaitable struct {
 	// Don't save the waiters, because they are repopulated after restore. It also
 	// allows for external entities to wait for the checkpoint.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	waiters map[*checkpointWaiter]struct{} `state:"nosave"`
 }
 
@@ -203,8 +204,8 @@ type CheckpointWaitable struct {
 // held. It must not call methods that acquire either mutex. checklocks cannot
 // attach these owner-lock requirements to the supplied function value.
 //
-// +checklocksexclude:w.mu
-// +checklocksexclude:w.k.checkpointMu
+//checklocks:exclude w.mu
+//checklocks:exclude w.k.checkpointMu
 func (w *CheckpointWaitable) Register(cb func(CheckpointGeneration, error), count uint32) any {
 	w.mu.Lock()
 	waiter := &checkpointWaiter{
@@ -236,7 +237,7 @@ func (w *CheckpointWaitable) Register(cb func(CheckpointGeneration, error), coun
 // Unregister unregisters a waiter. It must be called even if the callback
 // has already run.
 //
-// +checklocksexclude:w.mu
+//checklocks:exclude w.mu
 func (w *CheckpointWaitable) Unregister(key any) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -249,7 +250,7 @@ func (w *CheckpointWaitable) Unregister(key any) {
 
 // signal notifies waiters whose desired generation has been reached.
 //
-// +checklocksexclude:w.mu
+//checklocks:exclude w.mu
 func (w *CheckpointWaitable) signal(gen CheckpointGeneration, err error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()

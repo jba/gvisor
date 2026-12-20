@@ -24,12 +24,12 @@ type PCIDs struct {
 
 	// cache are the assigned page tables.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	cache map[*PageTables]uint16
 
 	// avail are available PCIDs.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	avail []uint16
 }
 
@@ -58,7 +58,7 @@ func NewPCIDs(start, size uint16) *PCIDs {
 // This may overwrite any previous assignment provided. If this in the case,
 // true is returned to indicate that the PCID should be flushed.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *PCIDs) Assign(pt *PageTables) (uint16, bool) {
 	p.mu.Lock()
 	if pcid, ok := p.cache[pt]; ok {
@@ -97,7 +97,7 @@ func (p *PCIDs) Assign(pt *PageTables) (uint16, bool) {
 
 // Drop drops references to a set of page tables.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *PCIDs) Drop(pt *PageTables) {
 	p.mu.Lock()
 	if pcid, ok := p.cache[pt]; ok {

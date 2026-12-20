@@ -20,7 +20,7 @@ func (mc *ManualClock) StateFields() []string {
 
 func (mc *ManualClock) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mc *ManualClock) StateSave(stateSinkObject state.Sink) {
 	mc.beforeSave()
 	muValue := mc.saveMu()
@@ -30,12 +30,12 @@ func (mc *ManualClock) StateSave(stateSinkObject state.Sink) {
 
 func (mc *ManualClock) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mc *ManualClock) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*int64)(nil), mc)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (mc *ManualClock) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:

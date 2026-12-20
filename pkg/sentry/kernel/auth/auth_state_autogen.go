@@ -37,7 +37,7 @@ func (c *Credentials) StateFields() []string {
 
 func (c *Credentials) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *Credentials) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.SaveUint32(0, (*uint32)(&c.RealKUID))
@@ -62,7 +62,7 @@ func (c *Credentials) StateSave(stateSinkObject state.Sink) {
 
 func (c *Credentials) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *Credentials) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, (*uint32)(&c.RealKUID))
 	stateSourceObject.LoadUint32(1, (*uint32)(&c.EffectiveKUID))
@@ -98,7 +98,7 @@ func (i *IDMapEntry) StateFields() []string {
 
 func (i *IDMapEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IDMapEntry) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveUint32(0, &i.FirstID)
@@ -108,7 +108,7 @@ func (i *IDMapEntry) StateSave(stateSinkObject state.Sink) {
 
 func (i *IDMapEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IDMapEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &i.FirstID)
 	stateSourceObject.LoadUint32(1, &i.FirstParentID)
@@ -128,7 +128,7 @@ func (r *idMapRange) StateFields() []string {
 
 func (r *idMapRange) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *idMapRange) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.SaveUint32(0, &r.Start)
@@ -137,7 +137,7 @@ func (r *idMapRange) StateSave(stateSinkObject state.Sink) {
 
 func (r *idMapRange) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *idMapRange) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &r.Start)
 	stateSourceObject.LoadUint32(1, &r.End)
@@ -155,7 +155,7 @@ func (s *idMapSet) StateFields() []string {
 
 func (s *idMapSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *idMapSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -165,12 +165,12 @@ func (s *idMapSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *idMapSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *idMapSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]idMapFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *idMapSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -197,7 +197,7 @@ func (n *idMapnode) StateFields() []string {
 
 func (n *idMapnode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *idMapnode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -212,7 +212,7 @@ func (n *idMapnode) StateSave(stateSinkObject state.Sink) {
 
 func (n *idMapnode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *idMapnode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -238,7 +238,7 @@ func (i *idMapFlatSegment) StateFields() []string {
 
 func (i *idMapFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *idMapFlatSegment) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveUint32(0, &i.Start)
@@ -248,7 +248,7 @@ func (i *idMapFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (i *idMapFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *idMapFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &i.Start)
 	stateSourceObject.LoadUint32(1, &i.End)
@@ -271,7 +271,7 @@ func (k *Key) StateFields() []string {
 
 func (k *Key) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (k *Key) StateSave(stateSinkObject state.Sink) {
 	k.beforeSave()
 	permsValue := k.savePerms()
@@ -285,7 +285,7 @@ func (k *Key) StateSave(stateSinkObject state.Sink) {
 
 func (k *Key) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (k *Key) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt32(0, (*int32)(&k.ID))
 	stateSourceObject.LoadString(1, &k.Description)
@@ -294,7 +294,7 @@ func (k *Key) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(4, (*KeyPermissions)(nil), k)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (k *Key) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 4:
@@ -314,7 +314,7 @@ func (s *KeySet) StateFields() []string {
 
 func (s *KeySet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *KeySet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.keys)
@@ -322,7 +322,7 @@ func (s *KeySet) StateSave(stateSinkObject state.Sink) {
 
 func (s *KeySet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *KeySet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.keys)
 }
@@ -350,7 +350,7 @@ func (ns *UserNamespace) StateFields() []string {
 
 func (ns *UserNamespace) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ns *UserNamespace) StateSave(stateSinkObject state.Sink) {
 	ns.beforeSave()
 	stateSinkObject.Save(0, &ns.parent)
@@ -369,7 +369,7 @@ func (ns *UserNamespace) StateSave(stateSinkObject state.Sink) {
 
 func (ns *UserNamespace) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ns *UserNamespace) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &ns.parent)
 	stateSourceObject.LoadUint32(1, (*uint32)(&ns.owner))

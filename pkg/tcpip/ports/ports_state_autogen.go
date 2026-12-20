@@ -22,7 +22,7 @@ func (f *Flags) StateFields() []string {
 
 func (f *Flags) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *Flags) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.SaveBool(0, &f.MostRecent)
@@ -32,7 +32,7 @@ func (f *Flags) StateSave(stateSinkObject state.Sink) {
 
 func (f *Flags) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *Flags) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &f.MostRecent)
 	stateSourceObject.LoadBool(1, &f.LoadBalanced)
@@ -51,7 +51,7 @@ func (c *FlagCounter) StateFields() []string {
 
 func (c *FlagCounter) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *FlagCounter) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.refs)
@@ -59,7 +59,7 @@ func (c *FlagCounter) StateSave(stateSinkObject state.Sink) {
 
 func (c *FlagCounter) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *FlagCounter) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.refs)
 }
@@ -78,7 +78,7 @@ func (p *portDescriptor) StateFields() []string {
 
 func (p *portDescriptor) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *portDescriptor) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.network)
@@ -88,7 +88,7 @@ func (p *portDescriptor) StateSave(stateSinkObject state.Sink) {
 
 func (p *portDescriptor) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *portDescriptor) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.network)
 	stateSourceObject.Load(1, &p.transport)
@@ -109,7 +109,7 @@ func (pm *PortManager) StateFields() []string {
 
 func (pm *PortManager) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (pm *PortManager) StateSave(stateSinkObject state.Sink) {
 	pm.beforeSave()
 	stateSinkObject.Save(0, &pm.allocatedPorts)
@@ -119,7 +119,7 @@ func (pm *PortManager) StateSave(stateSinkObject state.Sink) {
 
 func (pm *PortManager) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (pm *PortManager) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &pm.allocatedPorts)
 	stateSourceObject.LoadUint16(1, &pm.firstEphemeral)

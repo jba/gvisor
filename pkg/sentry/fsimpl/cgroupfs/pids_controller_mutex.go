@@ -28,41 +28,47 @@ type pidsControllerlockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *pidsControllerMutex) Lock() {
 	locking.AddGLock(pidsControllerprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *pidsControllerMutex) NestedLock(i pidsControllerlockNameIndex) {
 	locking.AddGLock(pidsControllerprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *pidsControllerMutex) Unlock() {
 	locking.DelGLock(pidsControllerprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *pidsControllerMutex) NestedUnlock(i pidsControllerlockNameIndex) {
 	locking.DelGLock(pidsControllerprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *pidsControllerMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *pidsControllerMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

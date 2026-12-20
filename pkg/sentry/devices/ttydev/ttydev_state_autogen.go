@@ -18,14 +18,14 @@ func (t *ttyDevice) StateFields() []string {
 
 func (t *ttyDevice) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *ttyDevice) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 }
 
 func (t *ttyDevice) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *ttyDevice) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 

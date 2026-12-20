@@ -397,7 +397,7 @@ type TCPSndBufState struct {
 	// AutoTuneSndBufDisabled indicates that the auto tuning of send buffer
 	// is disabled.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	AutoTuneSndBufDisabled atomicbitops.Uint32
 }
 

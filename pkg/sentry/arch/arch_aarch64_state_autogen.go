@@ -24,7 +24,7 @@ func (r *Registers) StateFields() []string {
 
 func (r *Registers) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Registers) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.PtraceRegs)
@@ -33,7 +33,7 @@ func (r *Registers) StateSave(stateSinkObject state.Sink) {
 
 func (r *Registers) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Registers) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.PtraceRegs)
 	stateSourceObject.LoadUint64(1, &r.TPIDR_EL0)
@@ -53,7 +53,7 @@ func (s *State) StateFields() []string {
 
 func (s *State) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *State) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.Regs)
@@ -63,7 +63,7 @@ func (s *State) StateSave(stateSinkObject state.Sink) {
 
 func (s *State) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *State) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.Regs)
 	stateSourceObject.LoadWait(1, &s.fpState)

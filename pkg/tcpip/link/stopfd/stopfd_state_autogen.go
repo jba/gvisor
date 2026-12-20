@@ -21,17 +21,17 @@ func (sf *StopFD) StateFields() []string {
 
 func (sf *StopFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (sf *StopFD) StateSave(stateSinkObject state.Sink) {
 	sf.beforeSave()
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (sf *StopFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.AfterLoadTo(sf)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (sf *StopFD) StateAfterLoad(ctx context.Context) {
 	sf.afterLoad(ctx)
 }

@@ -28,7 +28,7 @@ func (n *NVOS64_PARAMETERS) StateFields() []string {
 
 func (n *NVOS64_PARAMETERS) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *NVOS64_PARAMETERS) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.Save(0, &n.HRoot)
@@ -44,7 +44,7 @@ func (n *NVOS64_PARAMETERS) StateSave(stateSinkObject state.Sink) {
 
 func (n *NVOS64_PARAMETERS) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *NVOS64_PARAMETERS) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &n.HRoot)
 	stateSourceObject.Load(1, &n.HObjectParent)
@@ -69,7 +69,7 @@ func (h *Handle) StateFields() []string {
 
 func (h *Handle) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (h *Handle) StateSave(stateSinkObject state.Sink) {
 	h.beforeSave()
 	stateSinkObject.SaveUint32(0, &h.Val)
@@ -77,7 +77,7 @@ func (h *Handle) StateSave(stateSinkObject state.Sink) {
 
 func (h *Handle) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (h *Handle) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &h.Val)
 }
@@ -94,7 +94,7 @@ func (r *RS_ACCESS_MASK) StateFields() []string {
 
 func (r *RS_ACCESS_MASK) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *RS_ACCESS_MASK) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.Limbs)
@@ -102,7 +102,7 @@ func (r *RS_ACCESS_MASK) StateSave(stateSinkObject state.Sink) {
 
 func (r *RS_ACCESS_MASK) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *RS_ACCESS_MASK) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.Limbs)
 }

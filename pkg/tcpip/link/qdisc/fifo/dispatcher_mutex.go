@@ -28,41 +28,47 @@ type queueDispatcherlockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *queueDispatcherMutex) Lock() {
 	locking.AddGLock(queueDispatcherprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *queueDispatcherMutex) NestedLock(i queueDispatcherlockNameIndex) {
 	locking.AddGLock(queueDispatcherprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *queueDispatcherMutex) Unlock() {
 	locking.DelGLock(queueDispatcherprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *queueDispatcherMutex) NestedUnlock(i queueDispatcherlockNameIndex) {
 	locking.DelGLock(queueDispatcherprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *queueDispatcherMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *queueDispatcherMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

@@ -24,7 +24,7 @@ func (c *sandboxNetstackCreator) StateFields() []string {
 
 func (c *sandboxNetstackCreator) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *sandboxNetstackCreator) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.clock)
@@ -36,7 +36,7 @@ func (c *sandboxNetstackCreator) StateSave(stateSinkObject state.Sink) {
 
 func (c *sandboxNetstackCreator) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *sandboxNetstackCreator) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.clock)
 	stateSourceObject.LoadBool(1, &c.allowPacketEndpointWrite)

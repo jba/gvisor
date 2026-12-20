@@ -173,7 +173,7 @@ var StopSignals = linux.MakeSignalSet(linux.SIGSTOP, linux.SIGTSTP, linux.SIGTTI
 // dequeueSignalLocked returns a pending signal that is *not* included in mask.
 // If there are no pending unmasked signals, dequeueSignalLocked returns nil.
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) dequeueSignalLocked(mask linux.SignalSet) *linux.SignalInfo {
 	if info := t.pendingSignals.dequeue(mask); info != nil {
 		return info
@@ -184,7 +184,7 @@ func (t *Task) dequeueSignalLocked(mask linux.SignalSet) *linux.SignalInfo {
 // discardSpecificLocked removes all instances of the given signal from all
 // signal queues in tg.
 //
-// +checklocks:tg.signalHandlers.mu
+//checklocks:guard tg.signalHandlers.mu
 func (tg *ThreadGroup) discardSpecificLocked(sig linux.Signal) {
 	tg.pendingSignals.discardSpecific(sig)
 	for t := tg.tasks.Front(); t != nil; t = t.Next() {
@@ -410,7 +410,7 @@ func (t *Task) Sigtimedwait(set linux.SignalSet, timeout time.Duration) (*linux.
 	defer sh.mu.Unlock()
 	// signalLock returned t.tg's current handler with sh.mu held.
 	// checklocks does not relate that result to the thread-group field.
-	if info := t.dequeueSignalLocked(mask); info != nil { // +checklocksforce
+	if info := t.dequeueSignalLocked(mask); info != nil { //checklocks:force
 		return info, nil
 	}
 
@@ -478,14 +478,14 @@ func (t *Task) sendSignal(info *linux.SignalInfo, group, forced bool) error {
 	defer sh.mu.Unlock()
 	// signalLock returned t.tg's current handler with sh.mu held;
 	// checklocks does not relate that result to the thread-group field.
-	return t.sendSignalTimerLocked(info, group, forced, nil) // +checklocksignore
+	return t.sendSignalTimerLocked(info, group, forced, nil) //checklocks:ignore
 }
 
 // SendSignal sends the given signal to tg, using tg's leader to determine if
 // the signal is blocked.
 //
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) SendSignal(info *linux.SignalInfo) error {
 	return tg.sendSignal(info, false /* forced */)
 }
@@ -493,8 +493,8 @@ func (tg *ThreadGroup) SendSignal(info *linux.SignalInfo) error {
 // SendSignalFrom sends the given signal to tg on behalf of sender; see
 // Task.SendSignalFrom.
 //
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) SendSignalFrom(sender *Task, info *linux.SignalInfo) error {
 	return tg.sendSignal(info, tg.signalForcedFrom(sender))
 }
@@ -502,14 +502,14 @@ func (tg *ThreadGroup) SendSignalFrom(sender *Task, info *linux.SignalInfo) erro
 // SendForcedSignal sends the given signal to tg as the sentry itself, analogous
 // to Linux's SEND_SIG_PRIV; see sendSignalTimerLocked for what forced means.
 //
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) SendForcedSignal(info *linux.SignalInfo) error {
 	return tg.sendSignal(info, true /* forced */)
 }
 
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) sendSignal(info *linux.SignalInfo, forced bool) error {
 	tg.pidns.owner.mu.RLock()
 	defer tg.pidns.owner.mu.RUnlock()
@@ -535,7 +535,7 @@ func (tg *ThreadGroup) signalForcedFrom(sender *Task) bool {
 	return true
 }
 
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) sendSignalLocked(info *linux.SignalInfo, group bool) error {
 	return t.sendSignalTimerLocked(info, group, false /* forced */, nil)
 }
@@ -544,7 +544,7 @@ func (t *Task) sendSignalLocked(info *linux.SignalInfo, group bool) error {
 // if group is true, on behalf of the sentry itself, analogous to Linux's
 // SEND_SIG_PRIV; see sendSignalTimerLocked.
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) sendForcedSignalLocked(info *linux.SignalInfo, group bool) error {
 	return t.sendSignalTimerLocked(info, group, true /* forced */, nil)
 }
@@ -561,7 +561,7 @@ func (t *Task) sendForcedSignalLocked(info *linux.SignalInfo, group bool) error 
 // ensures that a sandbox can always be torn down. This differs from Linux,
 // where no signal kills the root PID namespace's init.
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) sendSignalTimerLocked(info *linux.SignalInfo, group bool, forced bool, timer *IntervalTimer) error {
 	if t.ExitState() == TaskExitDead {
 		return linuxerr.ESRCH
@@ -631,7 +631,7 @@ func (t *Task) sendSignalTimerLocked(info *linux.SignalInfo, group bool, forced 
 // signalIgnoredLocked reports whether sig, sent to t, is discarded without
 // being queued. It is analogous to Linux's kernel/signal.c:sig_ignored().
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) signalIgnoredLocked(sig linux.Signal, forced bool) bool {
 	// Blocked signals are always queued. Even for group signals, it's the
 	// originally-targeted task's signal mask and tracer that matter; compare
@@ -651,7 +651,7 @@ func (t *Task) signalIgnoredLocked(sig linux.Signal, forced bool) bool {
 	return computeAction(sig, act) == SignalActionIgnore
 }
 
-// +checklocks:tg.signalHandlers.mu
+//checklocks:guard tg.signalHandlers.mu
 func (tg *ThreadGroup) applySignalSideEffectsLocked(sig linux.Signal) {
 	switch {
 	case linux.SignalSetOf(sig)&StopSignals != 0:
@@ -683,7 +683,7 @@ func (tg *ThreadGroup) applySignalSideEffectsLocked(sig linux.Signal) {
 		for t := tg.tasks.Front(); t != nil; t = t.Next() {
 			// The list contains tasks in tg; checklocks cannot infer
 			// that t uses the signal mutex required by this helper.
-			t.killLocked() // +checklocksignore
+			t.killLocked() //checklocks:ignore
 		}
 	}
 }
@@ -695,7 +695,7 @@ func (tg *ThreadGroup) applySignalSideEffectsLocked(sig linux.Signal) {
 // sendSignalTimerLocked): checking tg.leader.Kernel() here would race
 // without the taskset mutex, which this function's callers don't hold.
 //
-// +checklocks:tg.signalHandlers.mu
+//checklocks:guard tg.signalHandlers.mu
 func (tg *ThreadGroup) wakeFrozenTasksForFatalSignalLocked(sig linux.Signal) {
 	act := tg.signalHandlers.actions[sig]
 	if computeAction(sig, act) != SignalActionTerm {
@@ -705,7 +705,7 @@ func (tg *ThreadGroup) wakeFrozenTasksForFatalSignalLocked(sig linux.Signal) {
 		if _, ok := t.stop.(*frozenStop); ok {
 			// The list contains tasks in tg; checklocks cannot infer
 			// that t uses the signal mutex required by this helper.
-			t.endInternalStopLocked() // +checklocksignore
+			t.endInternalStopLocked() //checklocks:ignore
 		}
 	}
 }
@@ -714,7 +714,7 @@ func (tg *ThreadGroup) wakeFrozenTasksForFatalSignalLocked(sig linux.Signal) {
 // the given signal. canReceiveSignalLocked is analogous to Linux's
 // kernel/signal.c:wants_signal(), but see below for divergences.
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) canReceiveSignalLocked(sig linux.Signal) bool {
 	// Notify that the signal is queued.
 	t.signalQueue.Notify(waiter.EventMask(linux.MakeSignalSet(sig)))
@@ -745,11 +745,11 @@ func (t *Task) canReceiveSignalLocked(sig linux.Signal) bool {
 //
 // Linux actually records curr_target to balance the group signal targets.
 //
-// +checklocks:tg.signalHandlers.mu
+//checklocks:guard tg.signalHandlers.mu
 func (tg *ThreadGroup) findSignalReceiverLocked(sig linux.Signal) *Task {
 	for t := tg.tasks.Front(); t != nil; t = t.Next() {
 		// t.tg is tg, but checklocks can't infer that from tg.tasks.
-		if t.canReceiveSignalLocked(sig) { // +checklocksignore
+		if t.canReceiveSignalLocked(sig) { //checklocks:ignore
 			return t
 		}
 	}
@@ -767,7 +767,7 @@ func (t *Task) forceSignal(sig linux.Signal, unconditional bool) {
 	t.forceSignalLocked(sig, unconditional)
 }
 
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) forceSignalLocked(sig linux.Signal, unconditional bool) {
 	blocked := linux.SignalSetOf(sig)&linux.SignalSet(t.signalMask.RacyLoad()) != 0
 	act := t.tg.signalHandlers.actions[sig]
@@ -808,7 +808,7 @@ func (t *Task) SetSignalMask(mask linux.SignalSet) {
 
 // Sets the signal mask of the task and handles any side effects.
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) setSignalMaskLocked(mask linux.SignalSet) {
 	oldMask := linux.SignalSet(t.signalMask.RacyLoad())
 	t.signalMask.Store(uint64(mask))
@@ -824,7 +824,7 @@ func (t *Task) setSignalMaskLocked(mask linux.SignalSet) {
 		linux.ForEachSignal(blockedGroupPending, func(sig linux.Signal) {
 			// ForEachSignal calls this synchronously, so the signal mutex is
 			// still held, but checklocks analyzes the closure without it.
-			if nt := t.tg.findSignalReceiverLocked(sig); nt != nil { // +checklocksignore
+			if nt := t.tg.findSignalReceiverLocked(sig); nt != nil { //checklocks:ignore
 				nt.interrupt()
 				return
 			}
@@ -923,8 +923,8 @@ func (t *Task) SetSignalStack(alt linux.SignalStack) bool {
 // that tg has installed handlers for, respectively. This is analogous to
 // Linux's fs/proc/array.c:collect_sigign_sigcatch().
 //
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (tg *ThreadGroup) IgnoredAndCaughtSignals() (ignored, caught linux.SignalSet) {
 	tg.pidns.owner.mu.RLock()
 	defer tg.pidns.owner.mu.RUnlock()
@@ -1042,7 +1042,7 @@ func (t *Task) initiateGroupStop(info *linux.SignalInfo) {
 			if s, ok := t2.stop.(*ptraceStop); ok && s.listen {
 				// The list contains tasks in t.tg; checklocks cannot infer
 				// that t2 uses the signal mutex held above.
-				t2.endInternalStopLocked() // +checklocksignore
+				t2.endInternalStopLocked() //checklocks:ignore
 			}
 		}
 		t2.interrupt()
@@ -1055,7 +1055,7 @@ func (t *Task) initiateGroupStop(info *linux.SignalInfo) {
 // not stopping tg and will not stop tg in the future. If broadcast is true,
 // parent and tracer notification will be scheduled if appropriate.
 //
-// +checklocks:tg.signalHandlers.mu
+//checklocks:guard tg.signalHandlers.mu
 func (tg *ThreadGroup) endGroupStopLocked(broadcast bool) {
 	// Discard all previously-queued stop signals.
 	linux.ForEachSignal(StopSignals, tg.discardSpecificLocked)
@@ -1079,11 +1079,11 @@ func (tg *ThreadGroup) endGroupStopLocked(broadcast bool) {
 		if t.ptraceSeized {
 			t.trapNotifyPending = true
 			if s, ok := t.stop.(*ptraceStop); ok && s.listen {
-				t.endInternalStopLocked() // +checklocksignore
+				t.endInternalStopLocked() //checklocks:ignore
 			}
 		} else {
 			if _, ok := t.stop.(*groupStop); ok {
-				t.endInternalStopLocked() // +checklocksignore
+				t.endInternalStopLocked() //checklocks:ignore
 				// t may still be effectively frozen but couldn't enter
 				// frozenStop while parked (single t.stop slot); nudge it to recheck.
 				if t.freezeOrdered {
@@ -1119,7 +1119,7 @@ func (tg *ThreadGroup) endGroupStopLocked(broadcast bool) {
 // the caller must notify t.tg.leader's parent of a completed group stop (which
 // participateGroupStopLocked cannot do due to holding the wrong locks).
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) participateGroupStopLocked() bool {
 	if t.groupStopAcknowledged {
 		return false
@@ -1147,7 +1147,7 @@ func (t *Task) participateGroupStopLocked() bool {
 // All tasks share one TaskSet, so target.tg.pidns.owner.mu is the TaskSet
 // mutex. It's named through target because callers lock it that way.
 //
-// +checklocksread:target.tg.pidns.owner.mu
+//checklocks:read target.tg.pidns.owner.mu
 func (t *Task) signalStop(target *Task, code int32, status int32) {
 	t.tg.signalHandlers.mu.Lock()
 	defer t.tg.signalHandlers.mu.Unlock()

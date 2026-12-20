@@ -21,7 +21,7 @@ func (b *Buffer) StateFields() []string {
 
 func (b *Buffer) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (b *Buffer) StateSave(stateSinkObject state.Sink) {
 	b.beforeSave()
 	dataValue := b.saveData()
@@ -32,13 +32,13 @@ func (b *Buffer) StateSave(stateSinkObject state.Sink) {
 
 func (b *Buffer) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (b *Buffer) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt64(1, &b.size)
 	stateSourceObject.LoadValueTo(0, (*[]byte)(nil), b)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (b *Buffer) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -59,7 +59,7 @@ func (c *chunk) StateFields() []string {
 
 func (c *chunk) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *chunk) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.chunkRefs)
@@ -68,7 +68,7 @@ func (c *chunk) StateSave(stateSinkObject state.Sink) {
 
 func (c *chunk) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *chunk) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.chunkRefs)
 	stateSourceObject.Load(1, &c.data)
@@ -86,19 +86,19 @@ func (r *chunkRefs) StateFields() []string {
 
 func (r *chunkRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *chunkRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *chunkRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *chunkRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -117,7 +117,7 @@ func (v *View) StateFields() []string {
 
 func (v *View) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *View) StateSave(stateSinkObject state.Sink) {
 	v.beforeSave()
 	stateSinkObject.SaveInt(0, &v.read)
@@ -127,7 +127,7 @@ func (v *View) StateSave(stateSinkObject state.Sink) {
 
 func (v *View) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *View) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &v.read)
 	stateSourceObject.LoadInt(1, &v.write)
@@ -147,7 +147,7 @@ func (l *ViewList) StateFields() []string {
 
 func (l *ViewList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *ViewList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -156,7 +156,7 @@ func (l *ViewList) StateSave(stateSinkObject state.Sink) {
 
 func (l *ViewList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *ViewList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -175,7 +175,7 @@ func (e *ViewEntry) StateFields() []string {
 
 func (e *ViewEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *ViewEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -184,7 +184,7 @@ func (e *ViewEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *ViewEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *ViewEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)

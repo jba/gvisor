@@ -49,7 +49,7 @@ func (p *PtraceRegs) StateFields() []string {
 
 func (p *PtraceRegs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *PtraceRegs) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.SaveUint64(0, &p.R15)
@@ -83,7 +83,7 @@ func (p *PtraceRegs) StateSave(stateSinkObject state.Sink) {
 
 func (p *PtraceRegs) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *PtraceRegs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &p.R15)
 	stateSourceObject.LoadUint64(1, &p.R14)

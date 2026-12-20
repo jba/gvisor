@@ -22,7 +22,7 @@ func (c *scmCredentials) StateFields() []string {
 
 func (c *scmCredentials) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *scmCredentials) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.pids)
@@ -32,7 +32,7 @@ func (c *scmCredentials) StateSave(stateSinkObject state.Sink) {
 
 func (c *scmCredentials) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *scmCredentials) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.pids)
 	stateSourceObject.Load(1, &c.kuid)

@@ -32,15 +32,15 @@ type parkedFDs struct {
 	mu sync.Mutex
 
 	// fds are `dup`licates of the FDs to park.
-	// +checklocks:mu
+	//checklocks:guard mu
 	fds []int
 
 	// socket leads to the sidecar. `nil` if there is no sidecar.
-	// +checklocks:mu
+	//checklocks:guard mu
 	socket *fd.FD
 
 	// sent is true once `send` ran.
-	// +checklocks:mu
+	//checklocks:guard mu
 	sent bool
 }
 

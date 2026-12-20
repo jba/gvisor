@@ -20,7 +20,7 @@ func (p *pipe) StateFields() []string {
 
 func (p *pipe) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *pipe) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.buffer)
@@ -28,7 +28,7 @@ func (p *pipe) StateSave(stateSinkObject state.Sink) {
 
 func (p *pipe) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *pipe) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.buffer)
 }
@@ -47,7 +47,7 @@ func (r *Rx) StateFields() []string {
 
 func (r *Rx) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Rx) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.p)
@@ -57,7 +57,7 @@ func (r *Rx) StateSave(stateSinkObject state.Sink) {
 
 func (r *Rx) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Rx) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.p)
 	stateSourceObject.LoadUint64(1, &r.tail)
@@ -81,7 +81,7 @@ func (t *Tx) StateFields() []string {
 
 func (t *Tx) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *Tx) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.Save(0, &t.p)
@@ -94,7 +94,7 @@ func (t *Tx) StateSave(stateSinkObject state.Sink) {
 
 func (t *Tx) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *Tx) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &t.p)
 	stateSourceObject.LoadUint64(1, &t.maxPayloadSize)

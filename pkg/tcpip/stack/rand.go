@@ -24,11 +24,11 @@ import (
 type lockedRandomSource struct {
 	mu sync.Mutex
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	src rand.Source
 }
 
-// +checklocksexclude:r.mu
+//checklocks:exclude r.mu
 func (r *lockedRandomSource) Int63() (n int64) {
 	r.mu.Lock()
 	n = r.src.Int63()
@@ -36,7 +36,7 @@ func (r *lockedRandomSource) Int63() (n int64) {
 	return n
 }
 
-// +checklocksexclude:r.mu
+//checklocks:exclude r.mu
 func (r *lockedRandomSource) Seed(seed int64) {
 	r.mu.Lock()
 	r.src.Seed(seed)

@@ -27,7 +27,7 @@ func (sfd *SignalFileDescription) StateFields() []string {
 
 func (sfd *SignalFileDescription) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (sfd *SignalFileDescription) StateSave(stateSinkObject state.Sink) {
 	sfd.beforeSave()
 	stateSinkObject.Save(0, &sfd.vfsfd)
@@ -42,7 +42,7 @@ func (sfd *SignalFileDescription) StateSave(stateSinkObject state.Sink) {
 
 func (sfd *SignalFileDescription) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (sfd *SignalFileDescription) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &sfd.vfsfd)
 	stateSourceObject.Load(1, &sfd.FileDescriptionDefaultImpl)

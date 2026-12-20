@@ -22,7 +22,7 @@ func (a *AccessType) StateFields() []string {
 
 func (a *AccessType) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (a *AccessType) StateSave(stateSinkObject state.Sink) {
 	a.beforeSave()
 	stateSinkObject.SaveBool(0, &a.Read)
@@ -32,7 +32,7 @@ func (a *AccessType) StateSave(stateSinkObject state.Sink) {
 
 func (a *AccessType) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (a *AccessType) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &a.Read)
 	stateSourceObject.LoadBool(1, &a.Write)
@@ -60,7 +60,7 @@ func (r *AddrRange) StateFields() []string {
 
 func (r *AddrRange) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *AddrRange) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.SaveUintptr(0, (*uintptr)(&r.Start))
@@ -69,7 +69,7 @@ func (r *AddrRange) StateSave(stateSinkObject state.Sink) {
 
 func (r *AddrRange) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *AddrRange) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUintptr(0, (*uintptr)(&r.Start))
 	stateSourceObject.LoadUintptr(1, (*uintptr)(&r.End))

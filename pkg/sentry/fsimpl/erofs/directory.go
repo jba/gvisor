@@ -65,8 +65,8 @@ func (i *inode) lookup(name string) (uint64, error) {
 
 	// Lazily fetch dirents.
 	if i.dirMu.TryRLock() {
-		dirents = i.dirents // +checklocksforce: TryRLock.
-		i.dirMu.RUnlock()   // +checklocksforce: TryRLock.
+		dirents = i.dirents //checklocks:force TryRLock.
+		i.dirMu.RUnlock()   //checklocks:force TryRLock.
 	}
 
 	if dirents == nil {
@@ -141,7 +141,7 @@ type directoryFD struct {
 
 	// mu protects off.
 	mu sync.Mutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	off int64
 }
 

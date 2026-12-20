@@ -60,7 +60,7 @@ type endpoint struct {
 	// mu protects annotated fields below.
 	mu sync.Mutex `state:"nosave"`
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	dad ip.DAD
 }
 

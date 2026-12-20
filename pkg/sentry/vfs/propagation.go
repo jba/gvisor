@@ -40,7 +40,7 @@ const (
 	propagationFlags = linux.MS_SHARED | linux.MS_PRIVATE | linux.MS_SLAVE | linux.MS_UNBINDABLE
 )
 
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) commitChildren(ctx context.Context, mnt *Mount) {
 	for c := range mnt.children {
 		if c.neverConnected() {
@@ -52,7 +52,7 @@ func (vfs *VirtualFilesystem) commitChildren(ctx context.Context, mnt *Mount) {
 // commitMount attaches mnt to the parent and mountpoint specified by its
 // mountKey and recursively does the same for all of mnt's descendants.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) commitMount(ctx context.Context, mnt *Mount) {
 	mp := mnt.getKey()
 
@@ -80,7 +80,7 @@ func (vfs *VirtualFilesystem) commitMount(ctx context.Context, mnt *Mount) {
 	vfs.commitChildren(ctx, mnt)
 }
 
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) abortUncomittedChildren(ctx context.Context, mnt *Mount) {
 	for c := range mnt.children {
 		if c.neverConnected() {
@@ -93,7 +93,8 @@ func (vfs *VirtualFilesystem) abortUncomittedChildren(ctx context.Context, mnt *
 // abortUncommitedMount releases references on mnt and all its descendants.
 //
 // Prerequisite: mnt is not connected, i.e. mnt.ns == nil.
-// +checklocks:vfs.mountMu
+//
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) abortUncommitedMount(ctx context.Context, mnt *Mount) {
 	vfs.delayDecRef(mnt)
 	// The root of a cloned mount tree has no mount point.
@@ -146,7 +147,7 @@ func (vfs *VirtualFilesystem) SetMountPropagation(mnt *Mount, propFlag uint32, r
 // setPropagation sets the propagation on mnt for a propagation type. This
 // method is analogous to fs/pnode.c:change_mnt_propagation() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) setPropagation(mnt *Mount, propFlags uint32) {
 	if propFlags == linux.MS_SHARED {
 		mnt.isShared = true
@@ -226,7 +227,7 @@ type propState struct {
 // up until that point so they can be properly released. This method is
 // analogous to fs/pnode.c:propagate_mnt() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) doPropagation(ctx context.Context, src *Mount, dst VirtualDentry) (map[*Mount]struct{}, error) {
 	if !dst.mount.isShared {
 		return nil, nil
@@ -261,7 +262,7 @@ func (vfs *VirtualFilesystem) doPropagation(ctx context.Context, src *Mount, dst
 
 // peers returns if two mounts are in the same peer group.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) peers(m1, m2 *Mount) bool {
 	return m1.groupID == m2.groupID && m1.groupID != 0
 }
@@ -269,7 +270,7 @@ func (vfs *VirtualFilesystem) peers(m1, m2 *Mount) bool {
 // propagateMount propagates state.srcMount to dstMount at dstPoint.
 // This method is analogous to fs/pnode.c:propagate_one() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) propagateMount(ctx context.Context, dstMnt *Mount, dstPoint *Dentry, state *propState) error {
 	// Skip newly added mounts.
 	if dstMnt.neverConnected() || dstMnt.umounted {
@@ -422,7 +423,7 @@ func nextPropMount(mnt, start *Mount) *Mount {
 // have the correct number of references before a call to umount. It is
 // analogous to fs/pnode.c:propagate_mount_busy() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) arePropMountsBusy(mnt *Mount) bool {
 	parent := mnt.parent()
 	if parent == nil {
@@ -451,7 +452,7 @@ func (vfs *VirtualFilesystem) arePropMountsBusy(mnt *Mount) bool {
 // double the size of the bitmap before allocating the new group id. It is
 // analogous to fs/namespace.c:mnt_alloc_group_id() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) allocateGroupID(mnt *Mount) error {
 	groupID, err := vfs.groupIDBitmap.FirstZero(1)
 	if err != nil {
@@ -471,7 +472,7 @@ func (vfs *VirtualFilesystem) allocateGroupID(mnt *Mount) error {
 // freeGroupID marks a groupID as available for reuse. It is analogous to
 // fs/namespace.c:mnt_release_group_id() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) freeGroupID(mnt *Mount) {
 	vfs.groupIDBitmap.Remove(mnt.groupID)
 	mnt.groupID = 0
@@ -481,7 +482,7 @@ func (vfs *VirtualFilesystem) freeGroupID(mnt *Mount) {
 // to the pool of available ids. It is analogous to
 // fs/namespace.c:cleanup_group_ids() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) cleanupGroupIDs(mnts []*Mount) {
 	for _, m := range mnts {
 		if m.groupID != 0 && !m.isShared {
@@ -494,7 +495,7 @@ func (vfs *VirtualFilesystem) cleanupGroupIDs(mnts []*Mount) {
 // also allocates a new group id for all mounts children. It is analogous to
 // fs/namespace.c:invent_group_ids() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) allocMountGroupIDs(mnt *Mount, recursive bool) error {
 	var mnts []*Mount
 	if recursive {
@@ -518,7 +519,7 @@ func (vfs *VirtualFilesystem) allocMountGroupIDs(mnt *Mount, recursive bool) err
 //
 // Prerequisites: all the mounts in mnts have had vfs.umount() called on them.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) propagateUmount(mnts []*Mount) []*Mount {
 	const (
 		umountVisited = iota
@@ -648,7 +649,7 @@ func (vfs *VirtualFilesystem) propagateUmount(mnts []*Mount) []*Mount {
 // of mnt propagates to. It is analogous to fs/pnode.c:propagate_mount_unlock()
 // in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) unlockPropagationMounts(mnt *Mount) {
 	parent := mnt.parent()
 	if parent == nil {
@@ -667,7 +668,7 @@ func (vfs *VirtualFilesystem) unlockPropagationMounts(mnt *Mount) {
 // ns and is reachable from root. This method is analogous to
 // fs/pnode.c:get_peer_under_root() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) peerUnderRoot(ctx context.Context, mnt *Mount, ns *MountNamespace, root VirtualDentry) *Mount {
 	m := mnt
 	for {
@@ -687,7 +688,7 @@ func (vfs *VirtualFilesystem) peerUnderRoot(ctx context.Context, mnt *Mount, ns 
 // isPathReachable returns true if vd is reachable from vfsroot. It is analogous
 // to fs/namespace.c:is_path_reachable() in Linux.
 //
-// +checklocks:vfs.mountMu
+//checklocks:guard vfs.mountMu
 func (vfs *VirtualFilesystem) isPathReachable(ctx context.Context, vfsroot VirtualDentry, vd VirtualDentry) bool {
 	for vd.mount != vfsroot.mount && vd.mount.parent() != nil {
 		vd = vd.mount.getKey()

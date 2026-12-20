@@ -977,7 +977,7 @@ func (e *baseEndpoint) EventRegister(we *waiter.Entry) error {
 	return e.eventRegisterLocked(we, nil)
 }
 
-// +checklocks:e.endpointMutex
+//checklocks:guard e.endpointMutex
 func (e *baseEndpoint) eventRegisterLocked(we *waiter.Entry, bound BoundSocketFD) error {
 	e.WaitQueue.EventRegister(we)
 	if err := e.updateEventsLocked(bound); err != nil {
@@ -991,7 +991,7 @@ func (e *baseEndpoint) eventRegisterLocked(we *waiter.Entry, bound BoundSocketFD
 // readiness. A connected socket gets its readiness from its peer. Only a
 // listening socket gets readiness from the host pathname it bound.
 //
-// +checklocks:e.endpointMutex
+//checklocks:guard e.endpointMutex
 func (e *baseEndpoint) updateEventsLocked(bound BoundSocketFD) error {
 	if e.peer != nil {
 		return e.peer.EventUpdate()
@@ -1009,7 +1009,7 @@ func (e *baseEndpoint) EventUnregister(we *waiter.Entry) {
 	e.eventUnregisterLocked(we, nil)
 }
 
-// +checklocks:e.endpointMutex
+//checklocks:guard e.endpointMutex
 func (e *baseEndpoint) eventUnregisterLocked(we *waiter.Entry, bound BoundSocketFD) {
 	e.WaitQueue.EventUnregister(we)
 	if err := e.updateEventsLocked(bound); err != nil {

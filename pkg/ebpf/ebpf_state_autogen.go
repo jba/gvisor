@@ -20,7 +20,7 @@ func (uprog *UnverifiedProgram) StateFields() []string {
 
 func (uprog *UnverifiedProgram) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (uprog *UnverifiedProgram) StateSave(stateSinkObject state.Sink) {
 	uprog.beforeSave()
 	stateSinkObject.Save(0, &uprog.instructions)
@@ -28,7 +28,7 @@ func (uprog *UnverifiedProgram) StateSave(stateSinkObject state.Sink) {
 
 func (uprog *UnverifiedProgram) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (uprog *UnverifiedProgram) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &uprog.instructions)
 }
@@ -47,7 +47,7 @@ func (p *Program) StateFields() []string {
 
 func (p *Program) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *Program) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.instructions)
@@ -57,7 +57,7 @@ func (p *Program) StateSave(stateSinkObject state.Sink) {
 
 func (p *Program) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *Program) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.instructions)
 	stateSourceObject.LoadUint32(1, (*uint32)(&p.id))

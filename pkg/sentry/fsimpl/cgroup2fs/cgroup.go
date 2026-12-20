@@ -57,8 +57,9 @@ const limitMax = -1
 // cgroup is a cgroup2 directory inode. A parent and its children share the
 // same filesystem and tree mutex.
 //
-// +checklocksalias:parent.fs.treeMu=fs.treeMu
 // +stateify savable
+//
+//checklocks:alias parent.fs.treeMu fs.treeMu
 type cgroup struct {
 	kernfs.InodeAttrs
 	kernfs.InodeDirectoryNoNewChildren // But we override NewDir() and RmDir().
@@ -83,25 +84,25 @@ type cgroup struct {
 	level int
 
 	// Used to make operations on FDs pointing to deleted cgroups fail.
-	// +checklocks:fs.treeMu
-	// +checkatomic
+	//checklocks:guard fs.treeMu
+	//checklocks:atomic
 	deleted atomicbitops.Bool
 
 	// children contains all sub-cgroups in this directory.
-	// +checklocks:fs.treeMu
+	//checklocks:guard fs.treeMu
 	children map[*cgroup]struct{}
 	// subtreeCtrls tracks the controller types that this cgroup has enabled for its children.
-	// +checklocks:fs.treeMu
+	//checklocks:guard fs.treeMu
 	subtreeCtrls [kernel.Cgroup2NumControllers]bool
 
 	// Task membership.
-	// +checklocks:fs.tasksMu
+	//checklocks:guard fs.tasksMu
 	tasks map[*kernel.Task]struct{}
-	// +checkatomic
+	//checklocks:atomic
 	tasksCount atomicbitops.Int64
 
 	// ctrls stores pointers to active controllers attached to this cgroup.
-	// +checklocks:fs.treeMu
+	//checklocks:guard fs.treeMu
 	ctrls ctrlSet
 	// closestCtrls stores an array of deepest ancestor controllers that are enabled.
 	// It is an atomic pointer so that when we do implement hotpath charging, it can be
@@ -112,68 +113,69 @@ type cgroup struct {
 
 	// The field below counts the number of immediate children considered populated.
 	// It helps answer quickly if the subtree beneath a cgroup is considered populated.
-	// +checklocks:fs.tasksMu
-	// +checkatomic
+	//checklocks:guard fs.tasksMu
+	//checklocks:atomic
 	nrPopulatedChildren atomicbitops.Int64
 
 	// Backing field for cgroup.max.descendants.
-	// +checklocks:fs.treeMu
-	// +checkatomic
+	//checklocks:guard fs.treeMu
+	//checklocks:atomic
 	maxDescendants atomicbitops.Int64
 	// Backing field for cgroup.max.depth.
-	// +checklocks:fs.treeMu
-	// +checkatomic
+	//checklocks:guard fs.treeMu
+	//checklocks:atomic
 	maxDepth atomicbitops.Int64
 	// The total number of cgroups nested inside this cgroup at all depths.
 	// Backs the nr_descendants field in cgroup.stat.
-	// +checklocks:fs.treeMu
-	// +checkatomic
+	//checklocks:guard fs.treeMu
+	//checklocks:atomic
 	nrDescendants atomicbitops.Int64
 
 	// killSeq tracks cgroup.kill invocations.
-	// +checklocks:fs.tasksMu
+	//checklocks:guard fs.tasksMu
 	killSeq uint64
 	// freezeRequested is this cgroup's own cgroup.freeze value; see
 	// freezeOrderedLocked for the effective (ancestor-inclusive) state.
-	// +checklocks:fs.tasksMu
+	//checklocks:guard fs.tasksMu
 	freezeRequested bool
 
 	// nrFreezeCredits counts this cgroup's direct tasks with an
 	// outstanding freeze credit (kernel.Task.hasFreezeCredit), unresolved
 	// by parking, thaw, exit, or migration.
-	// +checklocks:fs.tasksMu
-	// +checkatomic
+	//checklocks:guard fs.tasksMu
+	//checklocks:atomic
 	nrFreezeCredits atomicbitops.Int64
 	// nrChildrenWithCredits lets hasFreezeCredits() answer in O(1),
 	// mirroring nrPopulatedChildren/populated().
-	// +checklocks:fs.tasksMu
-	// +checkatomic
+	//checklocks:guard fs.tasksMu
+	//checklocks:atomic
 	nrChildrenWithCredits atomicbitops.Int64
 
 	// xattrs stores extended attributes on this cgroup directory.
 	xattrs memxattr.SimpleExtendedAttributes
 
 	// bpf contains eBPF programs associated with the cgroup.
-	// +checklocks:fs.treeMu
+	//checklocks:guard fs.treeMu
 	bpf *kernel.Cgroup2BPF
 }
 
 // freezeOrderedLocked reports whether c.freezeRequested is set on this
 // cgroup or any ancestor (parent pointers are immutable, so fs.tasksMu
 // suffices).
-// +checklocksread:c.fs.tasksMu
+//
+//checklocks:read c.fs.tasksMu
 func (c *cgroup) freezeOrderedLocked() bool {
 	for cg := c; cg != nil; cg = cg.parent {
 		// cg.fs.tasksMu == c.fs.tasksMu (one fs per tree), but checklocks
 		// can't prove that across the parent walk.
-		if cg.freezeRequested { // +checklocksforce: c.fs.tasksMu is locked
+		if cg.freezeRequested { //checklocks:force c.fs.tasksMu is locked
 			return true
 		}
 	}
 	return false
 }
 
-// +checklocks:c.fs.treeMu
+//checklocks:guard c.fs.treeMu
 func (c *cgroup) initRoot(ctx context.Context) {
 	arr := new(ctrlSet)
 	for i := firstController; i < numControllers; i++ {
@@ -186,7 +188,7 @@ func (c *cgroup) initRoot(ctx context.Context) {
 	c.closestCtrls.Store(arr)
 }
 
-// +checklocks:c.fs.treeMu
+//checklocks:guard c.fs.treeMu
 func (c *cgroup) init(ctx context.Context) {
 	var parentSet *ctrlSet
 	if c.parent != nil {
@@ -279,7 +281,7 @@ func (c *cgroup) NewDir(ctx context.Context, name string, opts vfs.MkdirOptions)
 			childPath += "/"
 		}
 		childPath += name
-		return c.fs.newCgroupLocked(ctx, auth.CredentialsFromContext(ctx), mode, childPath, c) // +checklocksforce: c.fs.treeMu is locked
+		return c.fs.newCgroupLocked(ctx, auth.CredentialsFromContext(ctx), mode, childPath, c) //checklocks:force c.fs.treeMu is locked
 	})
 }
 
@@ -315,11 +317,11 @@ func (c *cgroup) RmDir(ctx context.Context, name string, child kernfs.Inode) err
 	c.InodeAttrs.DecLinks()
 
 	delete(c.children, childCgroup)
-	childCgroup.deleted.Store(true) // +checklocksforce: c.fs.treeMu is locked
+	childCgroup.deleted.Store(true) //checklocks:force c.fs.treeMu is locked
 
 	// Walk up the ancestry to keep nrDescendants up to date.
 	for curr := c; curr != nil; curr = curr.parent {
-		curr.nrDescendants.Add(-1) // +checklocksforce: c.fs.treeMu is locked
+		curr.nrDescendants.Add(-1) //checklocks:force c.fs.treeMu is locked
 	}
 	return nil
 }
@@ -344,7 +346,8 @@ func (c *cgroup) populated() bool {
 // updatePopulated propagates task population changes up the ancestry.
 // When an ancestor transitions between empty and populated, it updates
 // its parent's populated child counters and triggers cgroup.events notifications.
-// +checklocks:c.fs.tasksMu
+//
+//checklocks:guard c.fs.tasksMu
 func (c *cgroup) updatePopulated(ctx context.Context, populated bool) {
 	// c's own tasksCount just crossed the 0<->1 boundary (see callers). If
 	// c still has populated children, its populated() state did not change:
@@ -365,7 +368,7 @@ func (c *cgroup) updatePopulated(ctx context.Context, populated bool) {
 		wasPopulated := curr.populated()
 
 		if child != nil {
-			curr.nrPopulatedChildren.Add(diff) // +checklocksforce: c.fs.tasksMu is locked
+			curr.nrPopulatedChildren.Add(diff) //checklocks:force c.fs.tasksMu is locked
 		}
 
 		if child != nil && wasPopulated == curr.populated() {
@@ -409,7 +412,8 @@ func (c *cgroup) frozen() bool {
 // task in c's freeze-ordered scope has actually parked. Used by freeze()
 // (already holds fs.tasksMu for writing; frozen() would self-deadlock on
 // RLock).
-// +checklocksread:c.fs.tasksMu
+//
+//checklocks:read c.fs.tasksMu
 func (c *cgroup) frozenLocked() bool {
 	return c.freezeOrderedLocked() && !c.hasFreezeCredits()
 }
@@ -431,7 +435,8 @@ func (c *cgroup) frozenLocked() bool {
 // notify is false to suppress eventsFile.Notify (e.g. freeze()'s bulk loop,
 // which notifies via its own snapshot diff instead); counter propagation
 // always runs regardless.
-// +checklocks:c.fs.tasksMu
+//
+//checklocks:guard c.fs.tasksMu
 func (c *cgroup) propagateHasCreditsLocked(ctx context.Context, hasCredits, notify bool) {
 	// A child with credits already makes hasFreezeCredits() true
 	// regardless of this transition, so there's nothing to propagate.
@@ -454,7 +459,7 @@ func (c *cgroup) propagateHasCreditsLocked(ctx context.Context, hasCredits, noti
 	var h *cgroup
 	if notify {
 		for node := c; node != nil; node = node.parent {
-			if node.freezeRequested { // +checklocksforce: c.fs.tasksMu is locked
+			if node.freezeRequested { //checklocks:force c.fs.tasksMu is locked
 				h = node
 			}
 		}
@@ -468,7 +473,7 @@ func (c *cgroup) propagateHasCreditsLocked(ctx context.Context, hasCredits, noti
 		hadCredits := curr.hasFreezeCredits()
 
 		if child != nil {
-			curr.nrChildrenWithCredits.Add(diff) // +checklocksforce: c.fs.tasksMu is locked
+			curr.nrChildrenWithCredits.Add(diff) //checklocks:force c.fs.tasksMu is locked
 		}
 
 		if child != nil && hadCredits == curr.hasFreezeCredits() {
@@ -494,14 +499,14 @@ func (c *cgroup) propagateHasCreditsLocked(ctx context.Context, hasCredits, noti
 func applyFreezeCreditDeltaLocked(ctx context.Context, delta kernel.FreezeCreditDelta, creditCg kernel.Cgroup2, notify bool) {
 	if creditCg != nil {
 		c := creditCg.(*cgroup)
-		c.applyFreezeCreditDeltaLocked(ctx, delta, notify) // +checklocksignore: caller holds the credit owner's tasksMu.
+		c.applyFreezeCreditDeltaLocked(ctx, delta, notify) //checklocks:ignore caller holds the credit owner's tasksMu.
 	}
 }
 
 // applyFreezeCreditDeltaLocked updates the direct credit count and propagates
 // a change in credit presence to the ancestors.
 //
-// +checklocks:c.fs.tasksMu
+//checklocks:guard c.fs.tasksMu
 func (c *cgroup) applyFreezeCreditDeltaLocked(ctx context.Context, delta kernel.FreezeCreditDelta, notify bool) {
 	switch delta {
 	case kernel.FreezeCreditNone:
@@ -527,7 +532,8 @@ func (c *cgroup) ApplyFreezeCreditDelta(ctx context.Context, delta kernel.Freeze
 
 // setControllersLocked modifies the set of enabled controllers for the children of the
 // given cgroup and updates impacted descendants.
-// +checklocks:c.fs.treeMu
+//
+//checklocks:guard c.fs.treeMu
 func (c *cgroup) setControllersLocked(ctx context.Context, enable []kernel.Cgroup2Ctrl, disable []kernel.Cgroup2Ctrl) {
 	var cTypes []kernel.Cgroup2Ctrl
 
@@ -546,13 +552,14 @@ func (c *cgroup) setControllersLocked(ctx context.Context, enable []kernel.Cgrou
 
 	if len(cTypes) > 0 {
 		for child := range c.children {
-			child.rebuildCtrlsLocked(ctx, cTypes) // +checklocksforce: c.fs.treeMu is locked
+			child.rebuildCtrlsLocked(ctx, cTypes) //checklocks:force c.fs.treeMu is locked
 		}
 	}
 }
 
 // rebuildCtrls reconciles the child's active controllers with the parent's subtree_control.
-// +checklocks:c.fs.treeMu
+//
+//checklocks:guard c.fs.treeMu
 func (c *cgroup) rebuildCtrlsLocked(ctx context.Context, cTypes []kernel.Cgroup2Ctrl) {
 	if c.parent == nil {
 		panic("cgroup tree inconsistency: rebuildCtrlsLocked called on root")
@@ -583,7 +590,7 @@ func (c *cgroup) rebuildCtrlsLocked(ctx context.Context, cTypes []kernel.Cgroup2
 		return
 	}
 	c.walkSubtreeLocked(func(child *cgroup) bool {
-		return child.updateClosestCtrlsLocked(cTypes) // +checklocksforce: c.fs.treeMu is locked
+		return child.updateClosestCtrlsLocked(cTypes) //checklocks:force c.fs.treeMu is locked
 	})
 
 	for _, cType := range cTypes {
@@ -593,7 +600,7 @@ func (c *cgroup) rebuildCtrlsLocked(ctx context.Context, cTypes []kernel.Cgroup2
 			c.fs.tasksMu.Lock()
 			c.updateTaskMemoryCgIDsLocked()
 			c.walkSubtreeLocked(func(child *cgroup) bool {
-				child.updateTaskMemoryCgIDsLocked() // +checklocksforce: child.fs.treeMu and child.fs.tasksMu are locked.
+				child.updateTaskMemoryCgIDsLocked() //checklocks:force child.fs.treeMu and child.fs.tasksMu are locked.
 				return true
 			})
 			c.fs.tasksMu.Unlock()
@@ -605,7 +612,8 @@ func (c *cgroup) rebuildCtrlsLocked(ctx context.Context, cTypes []kernel.Cgroup2
 // controller for the tasks already present in c's subtree. Those tasks were
 // charged to the controller's ancestors when they entered their cgroups, but
 // predate this controller, so nothing else accounts for them.
-// +checklocksread:c.fs.treeMu
+//
+//checklocks:read c.fs.treeMu
 func (c *cgroup) chargePidsForExistingTasksLocked(p *pids) {
 	c.fs.tasksMu.RLock()
 	defer c.fs.tasksMu.RUnlock()
@@ -622,7 +630,8 @@ func (c *cgroup) chargePidsForExistingTasksLocked(p *pids) {
 
 // updateClosestCtrls updates the cached nearest active controller for the given types.
 // Returns true if the cache was actually modified.
-// +checklocks:c.fs.treeMu
+//
+//checklocks:guard c.fs.treeMu
 func (c *cgroup) updateClosestCtrlsLocked(cTypes []kernel.Cgroup2Ctrl) bool {
 	curSet := c.closestCtrls.Load()
 	if curSet == nil {
@@ -712,7 +721,7 @@ func (c *cgroup) CanEnter(ctx context.Context, t *kernel.Task) (func(), func(), 
 
 // removeTaskLocked removes a task and updates the populated state.
 //
-// +checklocks:c.fs.tasksMu
+//checklocks:guard c.fs.tasksMu
 func (c *cgroup) removeTaskLocked(ctx context.Context, t *kernel.Task) {
 	delete(c.tasks, t)
 	if c.tasksCount.Add(-1) == 0 {
@@ -746,7 +755,8 @@ func (c *cgroup) Exit(ctx context.Context, t *kernel.Task) {
 // CanCloneInto implements kernel.Cgroup2.CanCloneInto.
 // It is used to check permissions for CLONE_CGROUP_INTO. ns is the forking
 // task's cgroup namespace.
-// +checklocksread:c.fs.treeMu
+//
+//checklocks:read c.fs.treeMu
 func (c *cgroup) CanCloneInto(ctx context.Context, creds *auth.Credentials, ns *kernel.CgroupNamespace) error {
 	if c.deleted.Load() {
 		return linuxerr.ENOENT
@@ -829,7 +839,7 @@ func (c *cgroup) attach(ctx context.Context, actx *attachCtx) {
 		}
 
 		// Both cgroups belong to the kernel's singleton cgroup2 filesystem.
-		oldNode.removeTaskLocked(ctx, t) // +checklocksignore: oldNode.fs.tasksMu aliases c.fs.tasksMu.
+		oldNode.removeTaskLocked(ctx, t) //checklocks:ignore oldNode.fs.tasksMu aliases c.fs.tasksMu.
 
 		c.tasks[t] = struct{}{}
 		if c.tasksCount.Add(1) == 1 {
@@ -972,11 +982,11 @@ func (c *cgroup) WriteBPF(f func(*kernel.Cgroup2BPF, []*kernel.Cgroup2BPF) error
 // getAncestorsBPF returns the eBPF programs of each ancestor of c,
 // starting with its immediate parent.
 //
-// +checklocksread:c.fs.treeMu
+//checklocks:read c.fs.treeMu
 func (c *cgroup) getAncestorsBPF() []*kernel.Cgroup2BPF {
 	parents := make([]*kernel.Cgroup2BPF, 0, c.level)
 	for cur := c.parent; cur != nil; cur = cur.parent {
-		parents = append(parents, cur.bpf) // +checklocksforce: c.fs.treeMu is locked
+		parents = append(parents, cur.bpf) //checklocks:force c.fs.treeMu is locked
 	}
 	return parents
 }
@@ -988,7 +998,7 @@ func (c *cgroup) KillSeq() uint64 {
 	return c.killSeq
 }
 
-// +checklocksread:c.fs.treeMu
+//checklocks:read c.fs.treeMu
 func (c *cgroup) isControllerAvailableLocked(i kernel.Cgroup2Ctrl) bool {
 	if c.parent != nil {
 		return c.parent.subtreeCtrls[i]
@@ -998,11 +1008,12 @@ func (c *cgroup) isControllerAvailableLocked(i kernel.Cgroup2Ctrl) bool {
 
 // walkSubtree walks the subtree rooted at c, calling f on each descendant.
 // If f returns false, the subtree walk stops descending down that branch.
-// +checklocksread:c.fs.treeMu
+//
+//checklocks:read c.fs.treeMu
 func (c *cgroup) walkSubtreeLocked(f func(n *cgroup) bool) {
 	for child := range c.children {
 		if f(child) {
-			child.walkSubtreeLocked(f) // +checklocksforce: c.fs.treeMu is locked
+			child.walkSubtreeLocked(f) //checklocks:force c.fs.treeMu is locked
 		}
 	}
 }
@@ -1010,7 +1021,8 @@ func (c *cgroup) walkSubtreeLocked(f func(n *cgroup) bool) {
 // checkMigrationPermsLocked checks whether the caller may migrate a process
 // from oldNode to c. nsRoot is the root cgroup of the calling task's cgroup
 // namespace.
-// +checklocksread:c.fs.treeMu
+//
+//checklocks:read c.fs.treeMu
 func (c *cgroup) checkMigrationPermsLocked(ctx context.Context, creds *auth.Credentials, oldNode, nsRoot *cgroup) error {
 	lca := lowestCommonAncestor(oldNode, c)
 	if lca == nil {
@@ -1091,7 +1103,8 @@ func lowestCommonAncestor(a, b *cgroup) *cgroup {
 }
 
 // checkLimitsLocked checks if we are hitting cgroup dir limits.
-// +checklocksread:c.fs.treeMu
+//
+//checklocks:read c.fs.treeMu
 func (c *cgroup) checkLimitsLocked() error {
 	for curr := c; curr != nil; curr = curr.parent {
 		maxDepth := curr.maxDepth.Load()
@@ -1112,7 +1125,7 @@ func (c *cgroup) checkLimitsLocked() error {
 	return nil
 }
 
-// +checklocksread:c.fs.treeMu
+//checklocks:read c.fs.treeMu
 func (c *cgroup) hasControllersEnabledLocked() bool {
 	for _, enabled := range c.subtreeCtrls {
 		if enabled {
@@ -1245,7 +1258,7 @@ func (c *cgroup) setSubtreeControl(ctx context.Context, enable []kernel.Cgroup2C
 		// Cannot disable if a child cgroup has this controller enabled.
 		inUse := false
 		for child := range c.children {
-			if child.subtreeCtrls[cType] { // +checklocksforce: c.fs.treeMu is locked
+			if child.subtreeCtrls[cType] { //checklocks:force c.fs.treeMu is locked
 				inUse = true
 				break
 			}
@@ -1275,7 +1288,7 @@ func (c *cgroup) kill(ctx context.Context) error {
 	// Mark the kill intention across the subtree.
 	c.killSeq++
 	c.walkSubtreeLocked(func(child *cgroup) bool {
-		child.killSeq++ // +checklocksforce: c.fs.tasksMu is locked
+		child.killSeq++ //checklocks:force c.fs.tasksMu is locked
 		return true
 	})
 
@@ -1285,7 +1298,7 @@ func (c *cgroup) kill(ctx context.Context) error {
 		toKill = append(toKill, t)
 	}
 	c.walkSubtreeLocked(func(child *cgroup) bool {
-		for t := range child.tasks { // +checklocksforce: c.fs.tasksMu is locked
+		for t := range child.tasks { //checklocks:force c.fs.tasksMu is locked
 			toKill = append(toKill, t)
 		}
 		return true
@@ -1326,7 +1339,7 @@ func (c *cgroup) freeze(ctx context.Context, freezeRequested bool) error {
 	}
 	snapshots := []frozenSnapshot{{c, c.frozenLocked()}}
 	c.walkSubtreeLocked(func(child *cgroup) bool {
-		snapshots = append(snapshots, frozenSnapshot{child, child.frozenLocked()}) // +checklocksforce: c.fs.tasksMu is locked
+		snapshots = append(snapshots, frozenSnapshot{child, child.frozenLocked()}) //checklocks:force c.fs.tasksMu is locked
 		return true
 	})
 
@@ -1347,9 +1360,9 @@ func (c *cgroup) freeze(ctx context.Context, freezeRequested bool) error {
 		applyFreezeCreditDeltaLocked(ctx, delta, creditCg, false)
 	}
 	c.walkSubtreeLocked(func(child *cgroup) bool {
-		childEff := child.freezeOrderedLocked() // +checklocksforce: c.fs.tasksMu is locked
-		for t := range child.tasks {            // +checklocksforce: c.fs.tasksMu is locked
-			delta, creditCg := t.ApplyFreezeTasksLocked(child, childEff) // +checklocksforce: c.fs.tasksMu is locked
+		childEff := child.freezeOrderedLocked() //checklocks:force c.fs.tasksMu is locked
+		for t := range child.tasks {            //checklocks:force c.fs.tasksMu is locked
+			delta, creditCg := t.ApplyFreezeTasksLocked(child, childEff) //checklocks:force c.fs.tasksMu is locked
 			applyFreezeCreditDeltaLocked(ctx, delta, creditCg, false)
 		}
 		return true
@@ -1358,7 +1371,7 @@ func (c *cgroup) freeze(ctx context.Context, freezeRequested bool) error {
 	// Notify watchers on every node whose frozenLocked() actually changed
 	// (see the snapshot comment above).
 	for _, s := range snapshots {
-		if s.cg.frozenLocked() != s.was && s.cg.eventsFile != nil { // +checklocksforce: c.fs.tasksMu is locked
+		if s.cg.frozenLocked() != s.was && s.cg.eventsFile != nil { //checklocks:force c.fs.tasksMu is locked
 			s.cg.eventsFile.Notify(ctx)
 		}
 	}
@@ -1366,7 +1379,8 @@ func (c *cgroup) freeze(ctx context.Context, freezeRequested bool) error {
 }
 
 // stealController detaches a controller from the root cgroup V2 tree.
-// +checklocks:c.fs.treeMu
+//
+//checklocks:guard c.fs.treeMu
 func (c *cgroup) stealController(ctx context.Context, cType kernel.Cgroup2Ctrl) error {
 	if c.parent != nil {
 		panic("Unified cgroups inconsistency: stealController called on non-root")
@@ -1384,7 +1398,7 @@ func (c *cgroup) stealController(ctx context.Context, cType kernel.Cgroup2Ctrl) 
 	cTypes := []kernel.Cgroup2Ctrl{cType}
 	c.updateClosestCtrlsLocked(cTypes)
 	for child := range c.children {
-		child.rebuildCtrlsLocked(ctx, cTypes) // +checklocksforce: c.fs.treeMu is locked
+		child.rebuildCtrlsLocked(ctx, cTypes) //checklocks:force c.fs.treeMu is locked
 	}
 	if cType == kernel.Cgroup2Memory {
 		// Update tasks residing in the root cgroup itself to charge to system ID 0
@@ -1397,7 +1411,8 @@ func (c *cgroup) stealController(ctx context.Context, cType kernel.Cgroup2Ctrl) 
 }
 
 // returnController attaches a controller back to the root cgroup V2 tree.
-// +checklocks:c.fs.treeMu
+//
+//checklocks:guard c.fs.treeMu
 func (c *cgroup) returnController(ctx context.Context, cType kernel.Cgroup2Ctrl) {
 	if c.parent != nil {
 		panic("Unified cgroups inconsistency: returnController called on non-root")
@@ -1413,7 +1428,7 @@ func (c *cgroup) returnController(ctx context.Context, cType kernel.Cgroup2Ctrl)
 	cTypes := []kernel.Cgroup2Ctrl{cType}
 	c.updateClosestCtrlsLocked(cTypes)
 	for child := range c.children {
-		child.rebuildCtrlsLocked(ctx, cTypes) // +checklocksforce: c.fs.treeMu is locked
+		child.rebuildCtrlsLocked(ctx, cTypes) //checklocks:force c.fs.treeMu is locked
 	}
 	if cType == kernel.Cgroup2Memory {
 		// Update tasks residing in the root cgroup itself to charge to the root
@@ -1424,8 +1439,8 @@ func (c *cgroup) returnController(ctx context.Context, cType kernel.Cgroup2Ctrl)
 	}
 }
 
-// +checklocks:c.fs.treeMu
-// +checklocks:c.fs.tasksMu
+//checklocks:guard c.fs.treeMu
+//checklocks:guard c.fs.tasksMu
 func (c *cgroup) updateTaskMemoryCgIDsLocked() {
 	var memCgID uint32
 	if mem := c.closestCtrls.Load()[kernel.Cgroup2Memory]; mem != nil {

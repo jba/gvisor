@@ -76,7 +76,7 @@ type nic struct {
 	// disabledNetworkProtocols indicates network protocols disabled on
 	// this NIC.
 	//
-	// +checklocks:enableDisableMu
+	//checklocks:guard enableDisableMu
 	disabledNetworkProtocols []tcpip.NetworkProtocolNumber
 
 	// enabled indicates whether the NIC is enabled.
@@ -102,7 +102,7 @@ type nic struct {
 
 	// eps is protected by the mutex, but the values contained in it are not.
 	//
-	// +checklocks:packetEPsMu
+	//checklocks:guard packetEPsMu
 	packetEPs map[tcpip.NetworkProtocolNumber]*packetEndpointList
 
 	qDisc QueueingDiscipline
@@ -141,7 +141,7 @@ type packetEndpointList struct {
 
 	// eps is protected by mu, but the contained PacketEndpoint values are not.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	eps []PacketEndpoint
 }
 
@@ -271,7 +271,7 @@ func (n *nic) Enabled() bool {
 //
 // Returns true if the enabled status was updated.
 //
-// +checklocks:n.enableDisableMu
+//checklocks:guard n.enableDisableMu
 func (n *nic) setEnabled(v bool) bool {
 	return n.enabled.Swap(v) != v
 }
@@ -289,7 +289,7 @@ func (n *nic) disable() {
 //
 // It undoes the work done by enable.
 //
-// +checklocks:n.enableDisableMu
+//checklocks:guard n.enableDisableMu
 func (n *nic) disableLocked() {
 	if !n.Enabled() {
 		return
@@ -336,7 +336,7 @@ func (n *nic) enable() tcpip.Error {
 
 // enableLocked enables n. See enable.
 //
-// +checklocks:n.enableDisableMu
+//checklocks:guard n.enableDisableMu
 func (n *nic) enableLocked() tcpip.Error {
 	if !n.setEnabled(true) {
 		return nil
@@ -354,7 +354,7 @@ func (n *nic) enableLocked() tcpip.Error {
 	return nil
 }
 
-// +checklocksread:n.enableDisableMu
+//checklocks:read n.enableDisableMu
 func (n *nic) isNetworkProtocolDisabledRLocked(protocol tcpip.NetworkProtocolNumber) bool {
 	return slices.Contains(n.disabledNetworkProtocols, protocol)
 }

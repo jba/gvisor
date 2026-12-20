@@ -91,28 +91,28 @@ type timer struct {
 type neighborEntryMu struct {
 	neighborEntryRWMutex `state:"nosave"`
 
-	// +checklocks:neighborEntryRWMutex
+	//checklocks:guard neighborEntryRWMutex
 	neigh NeighborEntry
 
 	// done is closed when address resolution is complete. It is nil iff s is
 	// incomplete and resolution is not yet in progress.
-	// +checklocks:neighborEntryRWMutex
+	//checklocks:guard neighborEntryRWMutex
 	done chan struct{} `state:"nosave"`
 
 	// onResolve is called with the result of address resolution.
-	// +checklocks:neighborEntryRWMutex
+	//checklocks:guard neighborEntryRWMutex
 	onResolve []func(LinkResolutionResult) `state:"nosave"`
 
-	// +checklocks:neighborEntryRWMutex
+	//checklocks:guard neighborEntryRWMutex
 	isRouter bool
 
-	// +checklocks:neighborEntryRWMutex
+	//checklocks:guard neighborEntryRWMutex
 	timer timer
 
-	// +checklocks:neighborEntryRWMutex
+	//checklocks:guard neighborEntryRWMutex
 	localAddr netip.Addr
 
-	// +checklocks:neighborEntryRWMutex
+	//checklocks:guard neighborEntryRWMutex
 	pendingPackets []pendingPacket
 }
 
@@ -175,7 +175,7 @@ func newStaticNeighborEntry(cache *neighborCache, addr netip.Addr, linkAddr tcpi
 // notifyCompletionLocked notifies those waiting for address resolution, with
 // the link address if resolution completed successfully.
 //
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) notifyCompletionLocked(err tcpip.Error) {
 	res := LinkResolutionResult{LinkAddress: e.mu.neigh.LinkAddr, Err: err}
 	for _, callback := range e.mu.onResolve {
@@ -205,7 +205,7 @@ func (e *neighborEntry) notifyCompletionLocked(err tcpip.Error) {
 // dispatchAddEventLocked signals to stack's NUD Dispatcher that the entry has
 // been added.
 //
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) dispatchAddEventLocked() {
 	if nudDisp := e.cache.nic.stack.nudDisp; nudDisp != nil {
 		nudDisp.OnNeighborAdded(e.cache.nic.id, e.mu.neigh)
@@ -215,7 +215,7 @@ func (e *neighborEntry) dispatchAddEventLocked() {
 // dispatchChangeEventLocked signals to stack's NUD Dispatcher that the entry
 // has changed state or link-layer address.
 //
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) dispatchChangeEventLocked() {
 	if nudDisp := e.cache.nic.stack.nudDisp; nudDisp != nil {
 		nudDisp.OnNeighborChanged(e.cache.nic.id, e.mu.neigh)
@@ -225,7 +225,7 @@ func (e *neighborEntry) dispatchChangeEventLocked() {
 // dispatchRemoveEventLocked signals to stack's NUD Dispatcher that the entry
 // has been removed.
 //
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) dispatchRemoveEventLocked() {
 	if nudDisp := e.cache.nic.stack.nudDisp; nudDisp != nil {
 		nudDisp.OnNeighborRemoved(e.cache.nic.id, e.mu.neigh)
@@ -235,7 +235,7 @@ func (e *neighborEntry) dispatchRemoveEventLocked() {
 // cancelTimerLocked cancels the currently scheduled action, if there is one.
 // Entries in Unknown, Stale, or Static state do not have a scheduled action.
 //
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) cancelTimerLocked() {
 	if e.mu.timer.timer != nil {
 		e.mu.timer.timer.Stop()
@@ -247,7 +247,7 @@ func (e *neighborEntry) cancelTimerLocked() {
 
 // removeLocked prepares the entry for removal.
 //
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) removeLocked() {
 	e.mu.neigh.UpdatedAt = e.cache.nic.stack.clock.NowMonotonic()
 	e.dispatchRemoveEventLocked()
@@ -267,7 +267,7 @@ func (e *neighborEntry) removeLocked() {
 //
 // Follows the logic defined in RFC 4861 section 7.3.3.
 //
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) setStateLocked(next NeighborState) {
 	e.cancelTimerLocked()
 
@@ -375,7 +375,7 @@ func (e *neighborEntry) setStateLocked(next NeighborState) {
 //
 // Follows the logic defined in RFC 4861 section 7.3.3.
 //
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) handlePacketQueuedLocked(localAddr netip.Addr) {
 	switch e.mu.neigh.State {
 	case Unknown, Unreachable:
@@ -405,7 +405,7 @@ func (e *neighborEntry) handlePacketQueuedLocked(localAddr netip.Addr) {
 	}
 }
 
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) scheduleMulticastProbeLocked() {
 	config := e.nudState.Config()
 
@@ -461,7 +461,7 @@ func (e *neighborEntry) scheduleMulticastProbeLocked() {
 //
 // Follows the logic defined in RFC 4861 section 7.2.3.
 //
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) handleProbeLocked(remoteLinkAddr tcpip.LinkAddress) {
 	// Probes MUST be silently discarded if the target address is tentative, does
 	// not exist, or not bound to the NIC as per RFC 4861 section 7.2.3. These
@@ -524,7 +524,7 @@ func (e *neighborEntry) handleProbeLocked(remoteLinkAddr tcpip.LinkAddress) {
 // Generated Addresses (CGA), as defined in RFC 3972. This ensures that the
 // claimed source of an NDP message is the owner of the claimed address.
 //
-// +checklocks:e.mu.neighborEntryRWMutex
+//checklocks:guard e.mu.neighborEntryRWMutex
 func (e *neighborEntry) handleConfirmationLocked(linkAddr tcpip.LinkAddress, flags ReachabilityConfirmationFlags) {
 	switch e.mu.neigh.State {
 	case Incomplete:

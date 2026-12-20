@@ -51,13 +51,13 @@ type cpuacctController struct {
 	// taskCommittedCharges tracks charges for a task already attributed to this
 	// cgroup. This is used to avoid double counting usage for live tasks.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	taskCommittedCharges map[*kernel.Task]usage.CPUStats
 
 	// usage is the cumulative CPU time used by past tasks in this cgroup. Note
 	// that this doesn't include usage by live tasks currently in the cgroup.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	usage usage.CPUStats
 }
 
@@ -94,7 +94,7 @@ func (c *cpuacctController) Enter(t *kernel.Task) {}
 
 // Leave implements controller.Leave.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *cpuacctController) Leave(t *kernel.Task) {
 	charge := t.CPUStats()
 	c.mu.Lock()
@@ -114,7 +114,7 @@ func (c *cpuacctController) PrepareMigrate(t *kernel.Task, src controller) error
 // The caller must also not hold src's controller mutex. checklocks cannot
 // name that concrete mutex through the controller interface.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *cpuacctController) CommitMigrate(t *kernel.Task, src controller) {
 	charge := t.CPUStats()
 
@@ -150,7 +150,7 @@ func (c *cpuacctCgroup) cpuacctController() *cpuacctController {
 // It acquires each visited controller's mutex. The caller must not hold those
 // mutexes; checklocks cannot name their owners through the controller map.
 //
-// +checklocksread:c.fs.tasksMu
+//checklocks:read c.fs.tasksMu
 func (c *cpuacctCgroup) collectCPUStatsLocked(acc *usage.CPUStats) {
 	ctl := c.cpuacctController()
 	for t := range c.ts {
@@ -169,11 +169,11 @@ func (c *cpuacctCgroup) collectCPUStatsLocked(acc *usage.CPUStats) {
 		// forEachChildDir visits the same filesystem synchronously while
 		// c.fs.tasksMu is read-locked. checklocks cannot carry that lock or
 		// relate cg.fs to c.fs through the callback's directory argument.
-		cg.collectCPUStatsLocked(acc) // +checklocksignore
+		cg.collectCPUStatsLocked(acc) //checklocks:ignore
 	})
 }
 
-// +checklocksexclude:c.fs.tasksMu
+//checklocks:exclude c.fs.tasksMu
 func (c *cpuacctCgroup) collectCPUStats() usage.CPUStats {
 	c.fs.tasksMu.RLock()
 	defer c.fs.tasksMu.RUnlock()
@@ -190,7 +190,7 @@ type cpuacctStatData struct {
 
 // Generate implements vfs.DynamicBytesSource.Generate.
 //
-// +checklocksexclude:d.fs.tasksMu
+//checklocks:exclude d.fs.tasksMu
 func (d *cpuacctStatData) Generate(ctx context.Context, buf *bytes.Buffer) error {
 	cs := d.collectCPUStats()
 	fmt.Fprintf(buf, "user %d\n", linux.ClockTFromDuration(cs.UserTime))
@@ -205,7 +205,7 @@ type cpuacctUsageData struct {
 
 // Generate implements vfs.DynamicBytesSource.Generate.
 //
-// +checklocksexclude:d.fs.tasksMu
+//checklocks:exclude d.fs.tasksMu
 func (d *cpuacctUsageData) Generate(ctx context.Context, buf *bytes.Buffer) error {
 	cs := d.collectCPUStats()
 	fmt.Fprintf(buf, "%d\n", cs.UserTime.Nanoseconds()+cs.SysTime.Nanoseconds())
@@ -219,7 +219,7 @@ type cpuacctUsageUserData struct {
 
 // Generate implements vfs.DynamicBytesSource.Generate.
 //
-// +checklocksexclude:d.fs.tasksMu
+//checklocks:exclude d.fs.tasksMu
 func (d *cpuacctUsageUserData) Generate(ctx context.Context, buf *bytes.Buffer) error {
 	cs := d.collectCPUStats()
 	fmt.Fprintf(buf, "%d\n", cs.UserTime.Nanoseconds())
@@ -233,7 +233,7 @@ type cpuacctUsageSysData struct {
 
 // Generate implements vfs.DynamicBytesSource.Generate.
 //
-// +checklocksexclude:d.fs.tasksMu
+//checklocks:exclude d.fs.tasksMu
 func (d *cpuacctUsageSysData) Generate(ctx context.Context, buf *bytes.Buffer) error {
 	cs := d.collectCPUStats()
 	fmt.Fprintf(buf, "%d\n", cs.SysTime.Nanoseconds())

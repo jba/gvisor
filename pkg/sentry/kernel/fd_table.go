@@ -83,7 +83,7 @@ type FDTable struct {
 
 	// fdBitmap shows which fds are already in use.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	fdBitmap bitmap.Bitmap `state:"nosave"`
 
 	// descriptorTable holds descriptors.
@@ -113,10 +113,10 @@ func (f *FDTable) loadDescriptorTable(_ goContext.Context, m map[int32]descripto
 			panic(fmt.Sprintf("FD is not supposed to be negative. FD: %d", fd))
 		}
 
-		if df := f.set(fd, d.file, d.flags); df != nil { // +checklocksignore: f is not yet published.
+		if df := f.set(fd, d.file, d.flags); df != nil { //checklocks:ignore f is not yet published.
 			panic("file set")
 		}
-		f.fdBitmap.Add(uint32(fd)) // +checklocksignore: f is not yet published.
+		f.fdBitmap.Add(uint32(fd)) //checklocks:ignore f is not yet published.
 		// Note that we do _not_ need to acquire a extra table reference here. The
 		// table reference will already be accounted for in the file, so we drop the
 		// reference taken by set above.
@@ -156,7 +156,7 @@ func (f *FDTable) DecRef(ctx context.Context) {
 
 // forEachUpTo iterates over all non-nil files upto maxFds (non-inclusive) in sorted order.
 //
-// +checklocks:f.mu
+//checklocks:guard f.mu
 func (f *FDTable) forEachUpTo(ctx context.Context, maxFd int32, fn func(fd int32, file *vfs.FileDescription, flags FDFlags) bool) {
 	// Iterate through the fdBitmap.
 	f.fdBitmap.ForEach(0, uint32(maxFd), func(ufd uint32) bool {
@@ -182,7 +182,7 @@ func (f *FDTable) ForEach(ctx context.Context, fn func(fd int32, file *vfs.FileD
 
 // forEach iterates over all non-nil files upto maxFd in sorted order.
 //
-// +checklocks:f.mu
+//checklocks:guard f.mu
 func (f *FDTable) forEach(ctx context.Context, fn func(fd int32, file *vfs.FileDescription, flags FDFlags) bool) {
 	f.forEachUpTo(ctx, MaxFdLimit, fn)
 }
@@ -458,10 +458,10 @@ func (f *FDTable) Fork(ctx context.Context, maxFd int32) *FDTable {
 	f.forEachUpTo(ctx, maxFd, func(fd int32, file *vfs.FileDescription, flags FDFlags) bool {
 		// clone is private until Fork returns, so its writers need no lock.
 		// set acquires the clone's reference on file.
-		if df := clone.set(fd, file, flags); df != nil { // +checklocksignore
+		if df := clone.set(fd, file, flags); df != nil { //checklocks:ignore
 			panic("file set")
 		}
-		clone.fdBitmap.Add(uint32(fd)) // +checklocksignore: clone is still private.
+		clone.fdBitmap.Add(uint32(fd)) //checklocks:ignore clone is still private.
 		return true
 	})
 	return clone
@@ -498,8 +498,8 @@ func (f *FDTable) RemoveIf(ctx context.Context, cond func(*vfs.FileDescription, 
 		if cond(file, flags) {
 			// forEach invokes this callback with f.mu held, but checklocks
 			// cannot propagate the lock through a callback argument.
-			if df := f.set(fd, nil, FDFlags{}); df != nil { // +checklocksignore
-				f.fdBitmap.Remove(uint32(fd)) // +checklocksignore
+			if df := f.set(fd, nil, FDFlags{}); df != nil { //checklocks:ignore
+				f.fdBitmap.Remove(uint32(fd)) //checklocks:ignore
 				files = append(files, df)
 			}
 		}

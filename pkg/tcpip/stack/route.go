@@ -37,11 +37,11 @@ type Route struct {
 	mu routeRWMutex
 
 	// localAddressEndpoint is the local address this route is associated with.
-	// +checklocks:mu
+	//checklocks:guard mu
 	localAddressEndpoint AssignableAddressEndpoint
 
 	// remoteLinkAddress is the link-layer (MAC) address of the next hop.
-	// +checklocks:mu
+	//checklocks:guard mu
 	remoteLinkAddress tcpip.LinkAddress
 
 	// outgoingNIC is the interface this route uses to write packets.
@@ -53,7 +53,7 @@ type Route struct {
 
 	// neighborEntry is the cached result of fetching a neighbor entry from the
 	// neighbor cache.
-	// +checklocks:mu
+	//checklocks:guard mu
 	neighborEntry *neighborEntry
 
 	// mtu is the maximum transmission unit to use for this route.
@@ -134,7 +134,7 @@ func (r *Route) Fields() RouteInfo {
 	return r.fieldsLocked()
 }
 
-// +checklocksread:r.mu
+//checklocks:read r.mu
 func (r *Route) fieldsLocked() RouteInfo {
 	return RouteInfo{
 		routeInfo:         r.routeInfo,
@@ -471,7 +471,7 @@ func (r *Route) IsResolutionRequired() bool {
 	return r.isResolutionRequiredRLocked()
 }
 
-// +checklocksread:r.mu
+//checklocks:read r.mu
 func (r *Route) isResolutionRequiredRLocked() bool {
 	return len(r.remoteLinkAddress) == 0 && r.linkRes != nil && r.isValidForOutgoingRLocked() && !r.local()
 }
@@ -482,7 +482,7 @@ func (r *Route) isValidForOutgoing() bool {
 	return r.isValidForOutgoingRLocked()
 }
 
-// +checklocksread:r.mu
+//checklocks:read r.mu
 func (r *Route) isValidForOutgoingRLocked() bool {
 	if !r.outgoingNIC.Enabled() {
 		return false
@@ -554,7 +554,7 @@ func (r *Route) Acquire() {
 	r.acquireLocked()
 }
 
-// +checklocksread:r.mu
+//checklocks:read r.mu
 func (r *Route) acquireLocked() {
 	if ep := r.localAddressEndpoint; ep != nil {
 		if !ep.TryIncRef() {

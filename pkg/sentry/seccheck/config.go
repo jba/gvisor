@@ -203,7 +203,7 @@ func Delete(name string) error {
 	return deleteLocked(name)
 }
 
-// +checklocks:sessionsMu
+//checklocks:guard sessionsMu
 func deleteLocked(name string) error {
 	session := sessions[name]
 	if session == nil {

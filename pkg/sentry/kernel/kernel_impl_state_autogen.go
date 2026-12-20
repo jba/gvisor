@@ -21,14 +21,14 @@ func (p *pidNamespaceData) StateFields() []string {
 
 func (p *pidNamespaceData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *pidNamespaceData) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 }
 
 func (p *pidNamespaceData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *pidNamespaceData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 

@@ -70,8 +70,8 @@ func (mm *MemoryManager) SetMmapLayout(ac *arch.Context64, r *limits.LimitSet) (
 // Preconditions:
 //   - A vma must contain pseg.Start(), and vseg must not be after it.
 //
-// +checklocksread:mm.mappingMu
-// +checklocks:mm.activeMu
+//checklocks:read mm.mappingMu
+//checklocks:guard mm.activeMu
 func (mm *MemoryManager) isolatePMAToVMALocked(pseg pmaIterator, vseg vmaIterator) (pmaIterator, vmaIterator) {
 	vseg = vseg.seekNextLowerBound(pseg.Start())
 	if checkInvariants {
@@ -93,7 +93,7 @@ func (mm *MemoryManager) isolatePMAToVMALocked(pseg pmaIterator, vseg vmaIterato
 // Preconditions:
 //   - mm must not yet be visible outside of Fork.
 //
-// +checklocks:mm.activeMu
+//checklocks:guard mm.activeMu
 func (mm *MemoryManager) abortForkLocked(ctx context.Context, droppedIDs []memmap.MappingIdentity) []memmap.MappingIdentity {
 	for pseg := mm.pmas.FirstSegment(); pseg.Ok(); pseg = pseg.NextSegment() {
 		pseg.ValuePtr().file.DecRef(pseg.fileRange())
@@ -102,7 +102,7 @@ func (mm *MemoryManager) abortForkLocked(ctx context.Context, droppedIDs []memma
 	// Fork still exclusively owns mm2's VMA and mapping-accounting
 	// state. AddMapping only exposes its activeMu-protected
 	// invalidation state.
-	_, droppedIDs = mm.removeVMAsLocked(ctx, mm.applicationAddrRange(), droppedIDs) // +checklocksignore
+	_, droppedIDs = mm.removeVMAsLocked(ctx, mm.applicationAddrRange(), droppedIDs) //checklocks:ignore
 	mm.as.Release()
 	return droppedIDs
 }
@@ -110,9 +110,9 @@ func (mm *MemoryManager) abortForkLocked(ctx context.Context, droppedIDs []memma
 // Fork creates a copy of mm with 1 user, as for Linux syscalls fork() or
 // clone() (without CLONE_VM).
 //
-// +checklocksexclude:mm.metadataMu
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.metadataMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) Fork(ctx context.Context) (*MemoryManager, error) {
 	// Systrap syscall patching state is address-space state, but the platform
 	// address space is recreated by Fork.
@@ -195,7 +195,7 @@ func (mm *MemoryManager) Fork(ctx context.Context) (*MemoryManager, error) {
 				// Fork still exclusively owns mm2's VMA and mapping-accounting
 				// state. AddMapping only exposes its activeMu-protected
 				// invalidation state.
-				_, droppedIDs = mm2.removeVMAsLocked(ctx, mm2.applicationAddrRange(), droppedIDs) // +checklocksignore
+				_, droppedIDs = mm2.removeVMAsLocked(ctx, mm2.applicationAddrRange(), droppedIDs) //checklocks:ignore
 				as.Release()
 				return nil, err
 			}
@@ -380,8 +380,8 @@ func (mm *MemoryManager) Fork(ctx context.Context) (*MemoryManager, error) {
 //   - dstpgap must be the gap in mm2.pmas at which the new pma should be
 //     inserted.
 //
-// +checklocks:mm.activeMu
-// +checklocks:mm2.activeMu
+//checklocks:guard mm.activeMu
+//checklocks:guard mm2.activeMu
 func (mm *MemoryManager) forkCopyPMALocked(mm2 *MemoryManager, srcpseg pmaIterator, dstpgap pmaGapIterator, memCgID uint32) (pmaGapIterator, error) {
 	copyAR := srcpseg.Range()
 	ims, err := srcpseg.getInternalMappingsLocked(copyAR)
@@ -433,10 +433,10 @@ func (mm *MemoryManager) IncUsers() bool {
 // DecUsers decrements mm's user count. If the user count reaches 0, all
 // mappings in mm are unmapped.
 //
-// +checklocksexclude:mm.aioManager.mu
-// +checklocksexclude:mm.metadataMu
-// +checklocksexclude:mm.activeMu
-// +checklocksexclude:mm.mappingMu
+//checklocks:exclude mm.aioManager.mu
+//checklocks:exclude mm.metadataMu
+//checklocks:exclude mm.activeMu
+//checklocks:exclude mm.mappingMu
 func (mm *MemoryManager) DecUsers(ctx context.Context) {
 	if users := mm.users.Add(-1); users > 0 {
 		return

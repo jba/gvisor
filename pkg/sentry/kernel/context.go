@@ -54,7 +54,7 @@ const (
 // requirements; checklocks does not propagate contracts through this
 // context function value.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func ContextCanTrace(ctx context.Context, t *Task, attach bool) bool {
 	if v := ctx.Value(CtxCanTrace); v != nil {
 		return v.(func(*Task, bool) bool)(t, attach)

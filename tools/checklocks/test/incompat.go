@@ -20,26 +20,26 @@ import (
 
 // badFieldsStruct verifies that referring invalid fields fails.
 type badFieldsStruct struct {
-	// +checklocks:mu
-	x int // +checklocksfail
+	//checklocks:guard mu
+	x int //checklocks:fail
 }
 
 // redundantStruct verifies that redundant annotations fail.
 type redundantStruct struct {
 	mu sync.Mutex
 
-	// +checklocks:mu
-	// +checklocks:mu
-	x int // +checklocksfail
+	//checklocks:guard mu
+	//checklocks:guard mu
+	x int //checklocks:fail
 }
 
 // conflictsStruct verifies that conflicting annotations fail.
 type conflictsStruct struct {
-	// +checkatomicignore
-	// +checkatomic
-	x int // +checklocksfail
+	//checklocks:atomic
+	//checklocks:atomic
+	x int //checklocks:fail
 
-	// +checkatomic
-	// +checkatomicignore
-	y int // +checklocksfail
+	//checklocks:atomic
+	//checklocks:atomic
+	y int //checklocks:fail
 }

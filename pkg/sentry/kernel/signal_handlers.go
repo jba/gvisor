@@ -31,7 +31,7 @@ type SignalHandlers struct {
 
 	// actions is the action to be taken upon receiving each signal.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	actions map[linux.Signal]linux.SigAction
 }
 
@@ -45,7 +45,7 @@ func NewSignalHandlers() *SignalHandlers {
 
 // Fork returns a copy of sh for a new thread group.
 //
-// +checklocksexclude:sh.mu
+//checklocks:exclude sh.mu
 func (sh *SignalHandlers) Fork() *SignalHandlers {
 	sh.mu.Lock()
 	defer sh.mu.Unlock()
@@ -58,7 +58,7 @@ func (sh *SignalHandlers) Fork() *SignalHandlers {
 // Reset returns a copy of sh with non-ignored handlers reset to SIG_DFL
 // and all other action fields cleared. Used for CLONE_CLEAR_SIGHAND.
 //
-// +checklocksexclude:sh.mu
+//checklocks:exclude sh.mu
 func (sh *SignalHandlers) Reset() *SignalHandlers {
 	sh.mu.Lock()
 	defer sh.mu.Unlock()
@@ -78,7 +78,7 @@ func (sh *SignalHandlers) Reset() *SignalHandlers {
 // copyForExecLocked returns a copy of sh for a thread group undergoing execve.
 // Only ignored signals are retained, with all other action fields cleared.
 //
-// +checklocks:sh.mu
+//checklocks:guard sh.mu
 func (sh *SignalHandlers) copyForExecLocked() *SignalHandlers {
 	actions := make(map[linux.Signal]linux.SigAction, len(sh.actions))
 	for sig, act := range sh.actions {
@@ -93,7 +93,7 @@ func (sh *SignalHandlers) copyForExecLocked() *SignalHandlers {
 
 // IsIgnored returns true if the signal is ignored.
 //
-// +checklocksexclude:sh.mu
+//checklocks:exclude sh.mu
 func (sh *SignalHandlers) IsIgnored(sig linux.Signal) bool {
 	sh.mu.Lock()
 	defer sh.mu.Unlock()
@@ -104,7 +104,7 @@ func (sh *SignalHandlers) IsIgnored(sig linux.Signal) bool {
 // dequeueAction returns the action for sig, resetting it to the default for
 // subsequent signals if SA_RESETHAND is set.
 //
-// +checklocks:sh.mu
+//checklocks:guard sh.mu
 func (sh *SignalHandlers) dequeueAction(sig linux.Signal) linux.SigAction {
 	act := sh.actions[sig]
 	if act.Flags&linux.SA_RESETHAND != 0 {

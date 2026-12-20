@@ -24,7 +24,7 @@ func (fs *FeatureSet) StateFields() []string {
 
 func (fs *FeatureSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *FeatureSet) StateSave(stateSinkObject state.Sink) {
 	fs.beforeSave()
 	FunctionValue := fs.saveFunction()
@@ -35,13 +35,13 @@ func (fs *FeatureSet) StateSave(stateSinkObject state.Sink) {
 
 func (fs *FeatureSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *FeatureSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(1, &fs.hwCap)
 	stateSourceObject.LoadValueTo(0, (*[]byte)(nil), fs)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *FeatureSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -62,7 +62,7 @@ func (i *In) StateFields() []string {
 
 func (i *In) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *In) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveUint32(0, &i.Eax)
@@ -71,7 +71,7 @@ func (i *In) StateSave(stateSinkObject state.Sink) {
 
 func (i *In) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *In) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &i.Eax)
 	stateSourceObject.LoadUint32(1, &i.Ecx)
@@ -92,7 +92,7 @@ func (o *Out) StateFields() []string {
 
 func (o *Out) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *Out) StateSave(stateSinkObject state.Sink) {
 	o.beforeSave()
 	stateSinkObject.SaveUint32(0, &o.Eax)
@@ -103,7 +103,7 @@ func (o *Out) StateSave(stateSinkObject state.Sink) {
 
 func (o *Out) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *Out) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &o.Eax)
 	stateSourceObject.LoadUint32(1, &o.Ebx)

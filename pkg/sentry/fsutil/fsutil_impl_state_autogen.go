@@ -20,7 +20,7 @@ func (s *DirtySet) StateFields() []string {
 
 func (s *DirtySet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *DirtySet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -30,12 +30,12 @@ func (s *DirtySet) StateSave(stateSinkObject state.Sink) {
 
 func (s *DirtySet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *DirtySet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]DirtyFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *DirtySet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -62,7 +62,7 @@ func (n *Dirtynode) StateFields() []string {
 
 func (n *Dirtynode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *Dirtynode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -77,7 +77,7 @@ func (n *Dirtynode) StateSave(stateSinkObject state.Sink) {
 
 func (n *Dirtynode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *Dirtynode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -103,7 +103,7 @@ func (d *DirtyFlatSegment) StateFields() []string {
 
 func (d *DirtyFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *DirtyFlatSegment) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.SaveUint64(0, &d.Start)
@@ -113,7 +113,7 @@ func (d *DirtyFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (d *DirtyFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *DirtyFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &d.Start)
 	stateSourceObject.LoadUint64(1, &d.End)
@@ -132,7 +132,7 @@ func (s *FileRangeSet) StateFields() []string {
 
 func (s *FileRangeSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *FileRangeSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -142,12 +142,12 @@ func (s *FileRangeSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *FileRangeSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *FileRangeSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]FileRangeFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *FileRangeSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -174,7 +174,7 @@ func (n *FileRangenode) StateFields() []string {
 
 func (n *FileRangenode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *FileRangenode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -189,7 +189,7 @@ func (n *FileRangenode) StateSave(stateSinkObject state.Sink) {
 
 func (n *FileRangenode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *FileRangenode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -215,7 +215,7 @@ func (f *FileRangeFlatSegment) StateFields() []string {
 
 func (f *FileRangeFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *FileRangeFlatSegment) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.SaveUint64(0, &f.Start)
@@ -225,7 +225,7 @@ func (f *FileRangeFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (f *FileRangeFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *FileRangeFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &f.Start)
 	stateSourceObject.LoadUint64(1, &f.End)
@@ -244,7 +244,7 @@ func (s *FrameRefSet) StateFields() []string {
 
 func (s *FrameRefSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *FrameRefSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -254,12 +254,12 @@ func (s *FrameRefSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *FrameRefSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *FrameRefSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]FrameRefFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *FrameRefSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -286,7 +286,7 @@ func (n *FrameRefnode) StateFields() []string {
 
 func (n *FrameRefnode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *FrameRefnode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -301,7 +301,7 @@ func (n *FrameRefnode) StateSave(stateSinkObject state.Sink) {
 
 func (n *FrameRefnode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *FrameRefnode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -327,7 +327,7 @@ func (f *FrameRefFlatSegment) StateFields() []string {
 
 func (f *FrameRefFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *FrameRefFlatSegment) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.SaveUint64(0, &f.Start)
@@ -337,7 +337,7 @@ func (f *FrameRefFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (f *FrameRefFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *FrameRefFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &f.Start)
 	stateSourceObject.LoadUint64(1, &f.End)

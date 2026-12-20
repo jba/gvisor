@@ -55,24 +55,24 @@ type notifier struct {
 	// fdMap maps file descriptors to their notification queues and waiting
 	// status.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	fdMap map[int32]*fdInfo
 
 	// queues maps live epoll registrations to their waiters. The host FD may
 	// already have been reused when we dispatch a batch from epollWait.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	queues map[uint64]*waiter.Queue
 
 	// lastID is the last ID assigned by EPOLL_CTL_ADD.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	lastID uint64
 }
 
 // waitFD waits on mask for fd.
 //
-// +checklocks:n.mu
+//checklocks:guard n.mu
 func (n *notifier) waitFD(fd int32, fi *fdInfo, mask waiter.EventMask) error {
 	if mask == 0 {
 		if fi.id != 0 {
@@ -111,8 +111,8 @@ func (n *notifier) waitFD(fd int32, fi *fdInfo, mask waiter.EventMask) error {
 
 // addFD adds an FD to the list of FDs observed by n.
 //
-// +checklocksexclude:n.mu
-// +checklocksexclude:queue.mu
+//checklocks:exclude n.mu
+//checklocks:exclude queue.mu
 func (n *notifier) addFD(fd int32, queue *waiter.Queue) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -148,7 +148,7 @@ func (n *notifier) addFD(fd int32, queue *waiter.Queue) error {
 // The caller must not hold the registered waiter's queue mutex. checklocks
 // cannot name that queue through the FD's entry in fdMap.
 //
-// +checklocksexclude:n.mu
+//checklocks:exclude n.mu
 func (n *notifier) updateFD(fd int32) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -162,7 +162,7 @@ func (n *notifier) updateFD(fd int32) error {
 
 // RemoveFD removes an FD from the list of FDs observed by n.
 //
-// +checklocksexclude:n.mu
+//checklocks:exclude n.mu
 func (n *notifier) removeFD(fd int32) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -174,7 +174,7 @@ func (n *notifier) removeFD(fd int32) {
 
 // hasFD returns true if the fd is in the list of observed FDs.
 //
-// +checklocksexclude:n.mu
+//checklocks:exclude n.mu
 func (n *notifier) hasFD(fd int32) bool {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -233,7 +233,7 @@ var shared notifier
 
 // AddFD adds an FD to the list of observed FDs.
 //
-// +checklocksexclude:queue.mu
+//checklocks:exclude queue.mu
 func AddFD(fd int32, queue *waiter.Queue) error {
 	return shared.addFD(fd, queue)
 }

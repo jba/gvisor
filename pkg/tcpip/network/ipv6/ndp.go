@@ -641,7 +641,7 @@ type slaacPrefixState struct {
 // This function must only be called by IPv6 addresses that are currently
 // tentative.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) startDuplicateAddressDetection(addr netip.Addr, addressEndpoint stack.AddressEndpoint) tcpip.Error {
 	// addr must be a valid unicast IPv6 address.
 	if !header.IsV6UnicastAddress(addr) {
@@ -682,9 +682,9 @@ func (ndp *ndpState) startDuplicateAddressDetection(addr netip.Addr, addressEndp
 			if addressEndpoint.ConfigType() == stack.AddressConfigSlaac && !addressEndpoint.Temporary() {
 				// Reset the generation attempts counter as we are starting the
 				// generation of a new address for the SLAAC prefix.
-				ndp.regenerateTempSLAACAddr(addressEndpoint.AddressWithPrefix().Masked(), true /* resetGenAttempts */) // +checklocksforce: DAD calls its handlers with ndp.ep.mu held.
+				ndp.regenerateTempSLAACAddr(addressEndpoint.AddressWithPrefix().Masked(), true /* resetGenAttempts */) //checklocks:force DAD calls its handlers with ndp.ep.mu held.
 			}
-			ndp.ep.onAddressAssignedLocked(addr) // +checklocksforce: DAD calls its handlers with ndp.ep.mu held.
+			ndp.ep.onAddressAssignedLocked(addr) //checklocks:force DAD calls its handlers with ndp.ep.mu held.
 		}
 	})
 
@@ -714,7 +714,7 @@ func (ndp *ndpState) startDuplicateAddressDetection(addr netip.Addr, addressEndp
 // (implying another node is attempting to use addr)). It is up to the caller
 // of this function to handle such a scenario.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) stopDuplicateAddressDetection(addr netip.Addr, reason stack.DADResult) {
 	ndp.dad.StopLocked(addr, reason)
 }
@@ -722,7 +722,7 @@ func (ndp *ndpState) stopDuplicateAddressDetection(addr netip.Addr, reason stack
 // handleRA handles a Router Advertisement message that arrived on the NIC
 // this ndp is for. Does nothing if the NIC is configured to not handle RAs.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) handleRA(ip netip.Addr, ra header.NDPRouterAdvert) {
 	// Is the IPv6 endpoint configured to handle RAs at all?
 	//
@@ -860,7 +860,7 @@ func (ndp *ndpState) handleRA(ip netip.Addr, ra header.NDPRouterAdvert) {
 
 // invalidateOffLinkRoute invalidates a discovered off-link route.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) invalidateOffLinkRoute(route offLinkRoute) {
 	state, ok := ndp.offLinkRoutes[route]
 	if !ok {
@@ -878,7 +878,7 @@ func (ndp *ndpState) invalidateOffLinkRoute(route offLinkRoute) {
 
 // handleOffLinkRouteDiscovery handles the discovery of an off-link route.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) handleOffLinkRouteDiscovery(route offLinkRoute, lifetime time.Duration, prf header.NDPRoutePreference) {
 	ndpDisp := ndp.ep.protocol.options.NDPDisp
 	if ndpDisp == nil {
@@ -929,7 +929,7 @@ func (ndp *ndpState) handleOffLinkRouteDiscovery(route offLinkRoute, lifetime ti
 
 func (ndp *ndpState) offLinkRouteInvalidationFunc(route offLinkRoute) func() {
 	return func() {
-		ndp.invalidateOffLinkRoute(route) // +checklocksforce: Job calls back with ndp.ep.mu held.
+		ndp.invalidateOffLinkRoute(route) //checklocks:force Job calls back with ndp.ep.mu held.
 	}
 }
 
@@ -938,7 +938,7 @@ func (ndp *ndpState) offLinkRouteInvalidationFunc(route offLinkRoute) func() {
 //
 // The prefix identified by prefix MUST NOT already be known.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) rememberOnLinkPrefix(prefix netip.Prefix, l time.Duration) {
 	ndpDisp := ndp.ep.protocol.options.NDPDisp
 	if ndpDisp == nil {
@@ -961,13 +961,13 @@ func (ndp *ndpState) rememberOnLinkPrefix(prefix netip.Prefix, l time.Duration) 
 
 func (ndp *ndpState) onLinkPrefixInvalidationFunc(prefix netip.Prefix) func() {
 	return func() {
-		ndp.invalidateOnLinkPrefix(prefix) // +checklocksforce: Job calls back with ndp.ep.mu held.
+		ndp.invalidateOnLinkPrefix(prefix) //checklocks:force Job calls back with ndp.ep.mu held.
 	}
 }
 
 // invalidateOnLinkPrefix invalidates a discovered on-link prefix.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) invalidateOnLinkPrefix(prefix netip.Prefix) {
 	s, ok := ndp.onLinkPrefixes[prefix]
 
@@ -992,7 +992,7 @@ func (ndp *ndpState) invalidateOnLinkPrefix(prefix netip.Prefix) {
 // handleOnLinkPrefixInformation assumes that the prefix this pi is for is
 // not the link-local prefix and the on-link flag is set.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) handleOnLinkPrefixInformation(pi header.NDPPrefixInformation) {
 	prefix := pi.Subnet()
 	prefixState, ok := ndp.onLinkPrefixes[prefix]
@@ -1045,7 +1045,7 @@ func (ndp *ndpState) handleOnLinkPrefixInformation(pi header.NDPPrefixInformatio
 // handleAutonomousPrefixInformation assumes that the prefix this pi is for is
 // not the link-local prefix and the autonomous flag is set.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) handleAutonomousPrefixInformation(pi header.NDPPrefixInformation) {
 	vl := pi.ValidLifetime()
 	pl := pi.PreferredLifetime()
@@ -1086,7 +1086,7 @@ func (ndp *ndpState) handleAutonomousPrefixInformation(pi header.NDPPrefixInform
 //
 // pl is the new preferred lifetime. vl is the new valid lifetime.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) doSLAAC(prefix netip.Prefix, pl, vl time.Duration) {
 	// If we do not already have an address for this prefix and the valid
 	// lifetime is 0, no need to do anything further, as per RFC 4862
@@ -1158,7 +1158,7 @@ func (ndp *ndpState) slaacPrefixDeprecationFunc(prefix netip.Prefix) func() {
 			panic(fmt.Sprintf("ndp: must have a slaacPrefixes entry for the deprecated SLAAC prefix %s", prefix))
 		}
 
-		ndp.deprecateSLAACAddress(state.stableAddr.addressEndpoint) // +checklocksforce: Job calls back with ndp.ep.mu held.
+		ndp.deprecateSLAACAddress(state.stableAddr.addressEndpoint) //checklocks:force Job calls back with ndp.ep.mu held.
 	}
 }
 
@@ -1169,13 +1169,13 @@ func (ndp *ndpState) slaacPrefixInvalidationFunc(prefix netip.Prefix) func() {
 			panic(fmt.Sprintf("ndp: must have a slaacPrefixes entry for the invalidated SLAAC prefix %s", prefix))
 		}
 
-		ndp.invalidateSLAACPrefix(prefix, state) // +checklocksforce: Job calls back with ndp.ep.mu held.
+		ndp.invalidateSLAACPrefix(prefix, state) //checklocks:force Job calls back with ndp.ep.mu held.
 	}
 }
 
 // addAndAcquireSLAACAddr adds a SLAAC address to the IPv6 endpoint.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) addAndAcquireSLAACAddr(addr netip.Prefix, temporary bool, lifetimes stack.AddressLifetimes) stack.AddressEndpoint {
 	addressEndpoint, err := ndp.ep.addAndAcquirePermanentAddressLocked(addr, stack.AddressProperties{
 		PEB:        stack.FirstPrimaryEndpoint,
@@ -1203,7 +1203,7 @@ func (ndp *ndpState) addAndAcquireSLAACAddr(addr netip.Prefix, temporary bool, l
 //
 // Panics if the prefix is not a SLAAC prefix or it already has an address.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) generateSLAACAddr(prefix netip.Prefix, state *slaacPrefixState) bool {
 	if addressEndpoint := state.stableAddr.addressEndpoint; addressEndpoint != nil {
 		panic(fmt.Sprintf("ndp: SLAAC prefix %s already has a permanent address %s", prefix, addressEndpoint.AddressWithPrefix()))
@@ -1297,7 +1297,7 @@ func (ndp *ndpState) generateSLAACAddr(prefix netip.Prefix, state *slaacPrefixSt
 //
 // If generating a new address for the prefix fails, the prefix is invalidated.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) regenerateSLAACAddr(prefix netip.Prefix) {
 	state, ok := ndp.slaacPrefixes[prefix]
 	if !ok {
@@ -1321,7 +1321,7 @@ func (ndp *ndpState) regenerateSLAACAddr(prefix netip.Prefix) {
 //
 // Returns true if a new address was generated.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) generateTempSLAACAddr(prefix netip.Prefix, prefixState *slaacPrefixState, resetGenAttempts bool) bool {
 	// Are we configured to auto-generate new temporary global addresses for the
 	// prefix?
@@ -1437,7 +1437,7 @@ func (ndp *ndpState) tempSLAACAddrDeprecationFunc(prefix netip.Prefix, generated
 			panic(fmt.Sprintf("ndp: must have a tempAddr entry to deprecate temporary address %s", generatedAddr))
 		}
 
-		ndp.deprecateSLAACAddress(tempAddrState.addressEndpoint) // +checklocksforce: Job calls back with ndp.ep.mu held.
+		ndp.deprecateSLAACAddress(tempAddrState.addressEndpoint) //checklocks:force Job calls back with ndp.ep.mu held.
 	}
 }
 
@@ -1453,7 +1453,7 @@ func (ndp *ndpState) tempSLAACAddrInvalidationFunc(prefix netip.Prefix, generate
 			panic(fmt.Sprintf("ndp: must have a tempAddr entry to invalidate temporary address %s", generatedAddr))
 		}
 
-		ndp.invalidateTempSLAACAddr(prefixState.tempAddrs, generatedAddr.Addr(), tempAddrState) // +checklocksforce: Job calls back with ndp.ep.mu held.
+		ndp.invalidateTempSLAACAddr(prefixState.tempAddrs, generatedAddr.Addr(), tempAddrState) //checklocks:force Job calls back with ndp.ep.mu held.
 	}
 }
 
@@ -1477,7 +1477,7 @@ func (ndp *ndpState) tempSLAACAddrRegenFunc(prefix netip.Prefix, generatedAddr n
 
 		// Reset the generation attempts counter as we are starting the generation
 		// of a new address for the SLAAC prefix.
-		tempAddrState.regenerated = ndp.generateTempSLAACAddr(prefix, &prefixState, true /* resetGenAttempts */) // +checklocksforce: Job calls back with ndp.ep.mu held.
+		tempAddrState.regenerated = ndp.generateTempSLAACAddr(prefix, &prefixState, true /* resetGenAttempts */) //checklocks:force Job calls back with ndp.ep.mu held.
 		prefixState.tempAddrs[generatedAddr.Addr()] = tempAddrState
 		ndp.slaacPrefixes[prefix] = prefixState
 	}
@@ -1485,7 +1485,7 @@ func (ndp *ndpState) tempSLAACAddrRegenFunc(prefix netip.Prefix, generatedAddr n
 
 // regenerateTempSLAACAddr regenerates a temporary address for a SLAAC prefix.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) regenerateTempSLAACAddr(prefix netip.Prefix, resetGenAttempts bool) {
 	state, ok := ndp.slaacPrefixes[prefix]
 	if !ok {
@@ -1500,7 +1500,7 @@ func (ndp *ndpState) regenerateTempSLAACAddr(prefix netip.Prefix, resetGenAttemp
 //
 // pl is the new preferred lifetime. vl is the new valid lifetime.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) refreshSLAACPrefixLifetimes(prefix netip.Prefix, prefixState *slaacPrefixState, pl, vl time.Duration) {
 	// If prefix was preferred for some finite lifetime before, cancel the
 	// deprecation job so it can be reset.
@@ -1686,7 +1686,7 @@ func (ndp *ndpState) refreshSLAACPrefixLifetimes(prefix netip.Prefix, prefixStat
 //
 // deprecateSLAACAddress does nothing if the address is already deprecated.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) deprecateSLAACAddress(addressEndpoint stack.AddressEndpoint) {
 	if addressEndpoint.Deprecated() {
 		return
@@ -1700,7 +1700,7 @@ func (ndp *ndpState) deprecateSLAACAddress(addressEndpoint stack.AddressEndpoint
 
 // invalidateSLAACPrefix invalidates a SLAAC prefix.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) invalidateSLAACPrefix(prefix netip.Prefix, state slaacPrefixState) {
 	ndp.cleanupSLAACPrefixResources(prefix, state)
 
@@ -1718,7 +1718,7 @@ func (ndp *ndpState) invalidateSLAACPrefix(prefix netip.Prefix, state slaacPrefi
 // cleanupSLAACAddrResourcesAndNotify cleans up an invalidated SLAAC address's
 // resources.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) cleanupSLAACAddrResourcesAndNotify(addr netip.Prefix, invalidatePrefix bool) {
 	if ndpDisp := ndp.ep.protocol.options.NDPDisp; ndpDisp != nil {
 		ndpDisp.OnAutoGenAddressInvalidated(ndp.ep.nic.ID(), addr)
@@ -1746,7 +1746,7 @@ func (ndp *ndpState) cleanupSLAACAddrResourcesAndNotify(addr netip.Prefix, inval
 //
 // Panics if the SLAAC prefix is not known.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) cleanupSLAACPrefixResources(prefix netip.Prefix, state slaacPrefixState) {
 	// Invalidate all temporary addresses.
 	for tempAddr, tempAddrState := range state.tempAddrs {
@@ -1764,7 +1764,7 @@ func (ndp *ndpState) cleanupSLAACPrefixResources(prefix netip.Prefix, state slaa
 
 // invalidateTempSLAACAddr invalidates a temporary SLAAC address.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) invalidateTempSLAACAddr(tempAddrs map[netip.Addr]tempSLAACAddrState, tempAddr netip.Addr, tempAddrState tempSLAACAddrState) {
 	ndp.cleanupTempSLAACAddrResourcesAndNotifyInner(tempAddrs, tempAddr, tempAddrState)
 
@@ -1777,7 +1777,7 @@ func (ndp *ndpState) invalidateTempSLAACAddr(tempAddrs map[netip.Addr]tempSLAACA
 // SLAAC address's resources from ndp and notifies the NDP dispatcher that the
 // address was invalidated.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) cleanupTempSLAACAddrResourcesAndNotify(addr netip.Prefix) {
 	prefix := addr.Masked()
 	state, ok := ndp.slaacPrefixes[prefix]
@@ -1797,7 +1797,7 @@ func (ndp *ndpState) cleanupTempSLAACAddrResourcesAndNotify(addr netip.Prefix) {
 // cleanupTempSLAACAddrResourcesAndNotify except it does not lookup the
 // temporary address's state in ndp - it assumes the passed state is valid.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) cleanupTempSLAACAddrResourcesAndNotifyInner(tempAddrs map[netip.Addr]tempSLAACAddrState, tempAddr netip.Addr, tempAddrState tempSLAACAddrState) {
 	if ndpDisp := ndp.ep.protocol.options.NDPDisp; ndpDisp != nil {
 		ndpDisp.OnAutoGenAddressInvalidated(ndp.ep.nic.ID(), tempAddrState.addressEndpoint.AddressWithPrefix())
@@ -1816,7 +1816,7 @@ func (ndp *ndpState) cleanupTempSLAACAddrResourcesAndNotifyInner(tempAddrs map[n
 // This function invalidates all discovered on-link prefixes, discovered
 // routers, and auto-generated addresses.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) cleanupState() {
 	for prefix, state := range ndp.slaacPrefixes {
 		ndp.invalidateSLAACPrefix(prefix, state)
@@ -1848,7 +1848,7 @@ func (ndp *ndpState) cleanupState() {
 // be solicited as there is no point soliciting routers if we don't handle their
 // advertisements.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) startSolicitingRouters() {
 	if ndp.rtrSolicitTimer.timer != nil {
 		// We are already soliciting routers.
@@ -1965,7 +1965,7 @@ func (ndp *ndpState) startSolicitingRouters() {
 // router solicitation will be stopped if NDP is not configured to handle RAs
 // as a router.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) forwardingChanged(forwarding bool) {
 	if forwarding {
 		if ndp.configs.HandleRAs.enabled(forwarding) {
@@ -1988,7 +1988,7 @@ func (ndp *ndpState) forwardingChanged(forwarding bool) {
 // stopSolicitingRouters stops soliciting routers. If routers are not currently
 // being solicited, this function does nothing.
 //
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) stopSolicitingRouters() {
 	if ndp.rtrSolicitTimer.timer == nil {
 		// Nothing to do.
@@ -2016,7 +2016,7 @@ func (ndp *ndpState) init(ep *endpoint, dadOptions ip.DADOptions) {
 	ndp.temporaryAddressDesyncFactor = time.Duration(ep.protocol.stack.InsecureRNG().Int63n(int64(MaxDesyncFactor)))
 }
 
-// +checklocks:ndp.ep.mu.RWMutex
+//checklocks:guard ndp.ep.mu.RWMutex
 func (ndp *ndpState) restore() {
 	ndp.dad.Restore(&ndp.ep.mu, ndp.ep.protocol.stack.SecureRNG().Reader)
 	for route, state := range ndp.offLinkRoutes {

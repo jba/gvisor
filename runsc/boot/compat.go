@@ -52,7 +52,7 @@ type compatEmitter struct {
 
 	// trackers map syscall number to the respective tracker instance.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	trackers map[uint64]syscallTracker
 }
 
@@ -79,7 +79,7 @@ func newCompatEmitter(logFD int) (*compatEmitter, error) {
 
 // Emit implements eventchannel.Emitter.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *compatEmitter) Emit(msg proto.Message) (bool, error) {
 	switch m := msg.(type) {
 	case *spb.UnimplementedSyscall:
@@ -89,7 +89,7 @@ func (c *compatEmitter) Emit(msg proto.Message) (bool, error) {
 	return false, nil
 }
 
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *compatEmitter) emitUnimplementedSyscall(us *spb.UnimplementedSyscall) {
 	regs := us.Registers
 

@@ -158,7 +158,7 @@ type Timekeeper struct {
 
 	// afterFuncSchedulerCancel stops the AfterFunc scheduler and
 	// waits for the callbacks to exit.
-	// +checklocks:mu
+	//checklocks:guard mu
 	afterFuncSchedulerCancel func() `state:"nosave"`
 
 	// activeAfterFuncs tracks running AfterFunc callbacks.
@@ -170,7 +170,7 @@ type Timekeeper struct {
 	// afterFuncQueue holds expired AfterFunc timers that have not
 	// yet been dispatched.
 	//
-	// +checklocks:afterFuncQueueMu
+	//checklocks:guard afterFuncQueueMu
 	afterFuncQueue []func() `state:"nosave"`
 
 	// afterFuncSchedulerTarget is the earliest time that the AfterFunc
@@ -277,7 +277,7 @@ func (t *Timekeeper) SetClocks(c sentrytime.Clocks, params *VDSOParamPage) {
 // update samples the backing clocks and writes the new parameters to the VDSO
 // parameter page.
 //
-// +checklocks:t.updateMu
+//checklocks:guard t.updateMu
 func (t *Timekeeper) update(parked bool) {
 	// Call Update within a Write block to prevent the VDSO from using the old
 	// params between Update and Write.
@@ -321,7 +321,7 @@ func (t *Timekeeper) vdsoParamsLocked(res sentrytime.UpdateResult) vdsoParams {
 
 // startUpdater starts an update goroutine that keeps the clocks updated.
 //
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *Timekeeper) startUpdater(params *VDSOParamPage) {
 	if t.stop != nil {
 		// Timekeeper already started
@@ -430,7 +430,7 @@ func (t *Timekeeper) release() {
 
 // stopUpdater stops the update goroutine, blocking until it exits.
 //
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *Timekeeper) stopUpdater() {
 	if t.stop == nil {
 		// Updater not running.
@@ -663,7 +663,7 @@ func (t *Timekeeper) NowMonotonic() tcpip.MonotonicTime {
 
 // startAfterFuncSchedulerLocked starts the scheduler.
 //
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *Timekeeper) startAfterFuncSchedulerLocked() {
 	if t.afterFuncSchedulerCancel != nil {
 		return
@@ -754,7 +754,7 @@ func (t *Timekeeper) dispatchAfterFuncs() {
 
 // stopAfterFuncSchedulerLocked stops the AfterFunc scheduler goroutine and waits for it to exit.
 //
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *Timekeeper) stopAfterFuncSchedulerLocked() {
 	if t.afterFuncSchedulerCancel != nil {
 		t.afterFuncSchedulerCancel()

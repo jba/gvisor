@@ -60,16 +60,16 @@ type UserNamespace struct {
 	// All ID maps, once set, cannot be changed. This means that successful
 	// UID/GID translations cannot be racy.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	uidMapFromParent idMapSet
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	uidMapToParent idMapSet
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	gidMapFromParent idMapSet
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	gidMapToParent idMapSet
 
 	// parentHadSetfcap is true if the creator had CAP_SETFCAP in the parent
@@ -79,13 +79,13 @@ type UserNamespace struct {
 
 	// setgroupsAllowed mirrors USERNS_SETGROUPS_ALLOWED in Linux.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	setgroupsAllowed bool
 
 	// inode is the nsfs inode associated with this namespace. This is stored as
 	// refs.TryRefCounter instead of *nsfs.Inode because nsfs imports auth.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	inode refs.TryRefCounter
 }
 
@@ -167,7 +167,7 @@ func (ns *UserNamespace) UserNamespace() *UserNamespace {
 // the task or kernel ref for a newly-created user namespace, so those callers
 // don't need a separate IncRef.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) SetInode(inode refs.TryRefCounter) {
 	ns.mu.Lock()
 	defer ns.mu.Unlock()
@@ -176,7 +176,7 @@ func (ns *UserNamespace) SetInode(inode refs.TryRefCounter) {
 
 // IncRef increments ns's inode refcount.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) IncRef() {
 	ns.mu.Lock()
 	defer ns.mu.Unlock()
@@ -187,7 +187,7 @@ func (ns *UserNamespace) IncRef() {
 
 // TryGetInode returns ns's inode with an incremented refcount.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) TryGetInode() refs.TryRefCounter {
 	ns.mu.Lock()
 	defer ns.mu.Unlock()
@@ -199,7 +199,7 @@ func (ns *UserNamespace) TryGetInode() refs.TryRefCounter {
 
 // DecRef decrements ns's inode refcount.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) DecRef(ctx context.Context) {
 	ns.mu.Lock()
 	defer ns.mu.Unlock()
@@ -229,7 +229,7 @@ func (ns *UserNamespace) depth() int {
 // NewChildUserNamespace returns a new user namespace created by a caller with
 // credentials c.
 //
-// +checklocksexclude:c.UserNamespace.mu
+//checklocks:exclude c.UserNamespace.mu
 func (c *Credentials) NewChildUserNamespace() (*UserNamespace, error) {
 	if c.UserNamespace.depth() >= maxUserNamespaceDepth {
 		// "... Calls to unshare(2) or clone(2) that would cause this limit to
@@ -303,7 +303,7 @@ func uncharge(from, end *UserNamespace) {
 
 // SetgroupsAllowed returns ns's USERNS_SETGROUPS_ALLOWED bit.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) SetgroupsAllowed() bool {
 	ns.mu.Lock()
 	defer ns.mu.Unlock()
@@ -312,7 +312,7 @@ func (ns *UserNamespace) SetgroupsAllowed() bool {
 
 // MaySetgroups mirrors userns_may_setgroups in Linux.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) MaySetgroups() bool {
 	ns.mu.Lock()
 	defer ns.mu.Unlock()
@@ -321,7 +321,7 @@ func (ns *UserNamespace) MaySetgroups() bool {
 
 // SetSetgroupsAllowed mirrors proc_setgroups_write in Linux.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) SetSetgroupsAllowed(ctx context.Context, allow bool) error {
 	c := CredentialsFromContext(ctx)
 	if !c.HasCapabilityIn(linux.CAP_SYS_ADMIN, ns) {

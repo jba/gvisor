@@ -22,7 +22,7 @@ func (v *DriverVersion) StateFields() []string {
 
 func (v *DriverVersion) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *DriverVersion) StateSave(stateSinkObject state.Sink) {
 	v.beforeSave()
 	stateSinkObject.SaveInt(0, &v.major)
@@ -32,7 +32,7 @@ func (v *DriverVersion) StateSave(stateSinkObject state.Sink) {
 
 func (v *DriverVersion) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *DriverVersion) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &v.major)
 	stateSourceObject.LoadInt(1, &v.minor)

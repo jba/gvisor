@@ -30,41 +30,47 @@ const (
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *futexBucketMutex) Lock() {
 	locking.AddGLock(futexBucketprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *futexBucketMutex) NestedLock(i futexBucketlockNameIndex) {
 	locking.AddGLock(futexBucketprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *futexBucketMutex) Unlock() {
 	locking.DelGLock(futexBucketprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *futexBucketMutex) NestedUnlock(i futexBucketlockNameIndex) {
 	locking.DelGLock(futexBucketprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *futexBucketMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *futexBucketMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

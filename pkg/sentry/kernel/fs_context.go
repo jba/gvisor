@@ -33,24 +33,24 @@ type FSContext struct {
 
 	// root is the filesystem root.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	root vfs.VirtualDentry
 
 	// cwd is the current working directory.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	cwd vfs.VirtualDentry
 
 	// umask is the current file mode creation mask. When a thread using this
 	// context invokes a syscall that creates a file, bits set in umask are
 	// removed from the permissions that the file is created with.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	umask uint
 
 	// preventSharing is true for the duration of an associated Task's execve
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	preventSharing bool
 }
 
@@ -71,7 +71,7 @@ func NewFSContext(root, cwd vfs.VirtualDentry, umask uint) *FSContext {
 //
 // Preconditions: f must have no refcount.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) destroy(ctx context.Context) {
 	// Hold f.mu so that we don't race with RootDirectory() and
 	// WorkingDirectory().
@@ -94,7 +94,7 @@ func (f *FSContext) destroy(ctx context.Context) {
 // (that return nil).  This is because valid references may still be held via
 // proc files or other mechanisms.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) DecRef(ctx context.Context) {
 	f.FSContextRefs.DecRef(func() {
 		f.destroy(ctx)
@@ -105,7 +105,7 @@ func (f *FSContext) DecRef(ctx context.Context) {
 //
 // This is not a valid call after f is destroyed.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) Fork() *FSContext {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -130,7 +130,7 @@ func (f *FSContext) Fork() *FSContext {
 // This will return an empty vfs.VirtualDentry if called after f is
 // destroyed, otherwise it will return a Dirent with a reference taken.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) WorkingDirectory() vfs.VirtualDentry {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -146,7 +146,7 @@ func (f *FSContext) WorkingDirectory() vfs.VirtualDentry {
 //
 // This is not a valid call after f is destroyed.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) SetWorkingDirectory(ctx context.Context, d vfs.VirtualDentry) {
 	f.mu.Lock()
 
@@ -167,7 +167,7 @@ func (f *FSContext) SetWorkingDirectory(ctx context.Context, d vfs.VirtualDentry
 // This will return an empty vfs.VirtualDentry if called after f is
 // destroyed, otherwise it will return a Dirent with a reference taken.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) RootDirectory() vfs.VirtualDentry {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -182,7 +182,7 @@ func (f *FSContext) RootDirectory() vfs.VirtualDentry {
 //
 // This is not a valid call after f is destroyed.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) SetRootDirectory(ctx context.Context, vd vfs.VirtualDentry) {
 	if !vd.Ok() {
 		panic("FSContext.SetRootDirectory called with zero-value VirtualDentry")
@@ -204,7 +204,7 @@ func (f *FSContext) SetRootDirectory(ctx context.Context, vd vfs.VirtualDentry) 
 
 // Umask returns the current umask.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) Umask() uint {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -213,7 +213,7 @@ func (f *FSContext) Umask() uint {
 
 // SwapUmask atomically sets the current umask and returns the old umask.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) SwapUmask(mask uint) uint {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -230,8 +230,8 @@ func (f *FSContext) SwapUmask(mask uint) uint {
 //
 // See Linux's fs_struct->in_exec.
 //
-// +checklocksexclude:f.mu
-// +checklocksexclude:tg.pidns.owner.mu
+//checklocks:exclude f.mu
+//checklocks:exclude tg.pidns.owner.mu
 func (f *FSContext) checkAndPreventSharingOutsideTG(tg *ThreadGroup) bool {
 	tg.pidns.owner.mu.RLock()
 	defer tg.pidns.owner.mu.RUnlock()
@@ -254,7 +254,7 @@ func (f *FSContext) checkAndPreventSharingOutsideTG(tg *ThreadGroup) bool {
 
 // allowSharing allows the FSContext to be shared again via clone(2).
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) allowSharing() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -264,7 +264,7 @@ func (f *FSContext) allowSharing() {
 // share is a wrapper around IncRef. It returns false if a concurrent execve(2) in one of
 // the thread groups that uses this FSContext has prevented sharing.
 //
-// +checklocksexclude:f.mu
+//checklocks:exclude f.mu
 func (f *FSContext) share() bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -284,8 +284,8 @@ func (f *FSContext) share() bool {
 //
 // Preconditions: The caller must be on the task goroutine.
 //
-// +checklocks:t.mu
-// +checklocksexclude:f.mu
+//checklocks:guard t.mu
+//checklocks:exclude f.mu
 func (f *FSContext) unshareFromTask(t *Task, newF *FSContext) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()

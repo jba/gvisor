@@ -39,7 +39,7 @@ type Notifier struct {
 	// eventMap maps file descriptors to their notification queues
 	// and waiting status.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	eventMap map[uint32]*plugin.EventInfo
 }
 
@@ -69,7 +69,7 @@ func NewNotifier() *Notifier {
 
 // AddFD adds fd and its event notification state to n.eventMap.
 //
-// +checklocksexclude:n.mu
+//checklocks:exclude n.mu
 func (n *Notifier) AddFD(fd uint32, eventInfo *plugin.EventInfo) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -85,7 +85,7 @@ func (n *Notifier) AddFD(fd uint32, eventInfo *plugin.EventInfo) {
 
 // RemoveFD removes fd's event notification state from n.eventMap.
 //
-// +checklocksexclude:n.mu
+//checklocks:exclude n.mu
 func (n *Notifier) RemoveFD(fd uint32) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -98,7 +98,7 @@ func (n *Notifier) RemoveFD(fd uint32) {
 // Callers must not hold the registered queue's mutex. checklocks cannot
 // express the queue selected by eventMap[fd] in an entry contract.
 //
-// +checklocksexclude:n.mu
+//checklocks:exclude n.mu
 func (n *Notifier) UpdateFD(fd uint32) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -163,8 +163,8 @@ func (n *Notifier) waitAndNotify(ioInit chan int32) error {
 //
 // Preconditions: eventInfo == n.eventMap[fd].
 //
-// +checklocks:n.mu
-// +checklocksexclude:eventInfo.Wq.mu
+//checklocks:guard n.mu
+//checklocks:exclude eventInfo.Wq.mu
 func (n *Notifier) waitFD(fd uint32, eventInfo *plugin.EventInfo) {
 	mask := eventInfo.Wq.Events()
 

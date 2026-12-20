@@ -95,14 +95,14 @@ type Writer struct {
 	// when the writer works again.
 	// Atomic reads allow checking for errors without taking mu.
 	//
-	// +checklocks:mu
-	// +checkatomic
+	//checklocks:guard mu
+	//checklocks:atomic
 	atomicErrors int32
 }
 
 // Write writes out the given bytes, handling non-blocking sockets.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Writer) Write(data []byte) (int, error) {
 	n := 0
 
@@ -149,7 +149,7 @@ func (l *Writer) Write(data []byte) (int, error) {
 
 // Emit emits the message.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (l *Writer) Emit(_ int, _ Level, _ time.Time, format string, args ...any) {
 	fmt.Fprintf(l, format, args...)
 }
@@ -200,7 +200,7 @@ type Logger interface {
 
 // BasicLogger is the default implementation of Logger.
 type BasicLogger struct {
-	// +checkatomic
+	//checklocks:atomic
 	Level
 
 	// Emitter receives enabled log messages. BasicLogger does not synchronize
@@ -260,8 +260,8 @@ var logMu sync.Mutex
 
 // log is the default logger.
 //
-// +checklocks:logMu
-// +checkatomic
+//checklocks:guard logMu
+//checklocks:atomic
 var log atomic.Pointer[BasicLogger]
 
 // Log retrieves the global logger.
@@ -277,7 +277,7 @@ func Log() *BasicLogger {
 // responsible for emitter synchronization and for keeping old targets usable
 // while loggers may still use them.
 //
-// +checklocksexclude:logMu
+//checklocks:exclude logMu
 func SetTarget(target Emitter) {
 	logMu.Lock()
 	defer logMu.Unlock()
@@ -417,5 +417,5 @@ func CopyStandardLogTo(l Level) error {
 
 func init() {
 	// Package initialization is exclusive, which checklocks does not model.
-	log.Store(&BasicLogger{Level: Info, Emitter: GoogleEmitter{&Writer{Next: os.Stderr}}}) // +checklocksignore
+	log.Store(&BasicLogger{Level: Info, Emitter: GoogleEmitter{&Writer{Next: os.Stderr}}}) //checklocks:ignore
 }

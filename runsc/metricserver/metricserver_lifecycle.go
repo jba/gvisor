@@ -46,7 +46,7 @@ type serverData struct{}
 // their metadata if that hasn't been loaded yet, and tries to pick up new sandboxes that
 // failed to register for whatever reason.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *metricServer) verify(ctx context.Context) {
 	_, err := container.ListSandboxes(m.rootDir)
 	if err != nil {
@@ -84,7 +84,7 @@ func (m *metricServer) startVerifyLoop(ctx context.Context) error {
 
 // shutdown starts shutdown once and signals when the attempt returns.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *metricServer) shutdown(ctx context.Context) {
 	m.mu.Lock()
 	if m.shuttingDown {

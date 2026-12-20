@@ -38,8 +38,8 @@ const SignalDumpGoroutines = linux.SIGUSR1
 //
 // If the kernel has no init process, the signal is dropped.
 //
-// +checklocksexclude:k.tasks.mu
-// +checklocksexclude:k.globalInit.signalHandlers.mu
+//checklocks:exclude k.tasks.mu
+//checklocks:exclude k.globalInit.signalHandlers.mu
 func (k *Kernel) sendExternalSignal(info *linux.SignalInfo, context string) {
 	switch linux.Signal(info.Signo) {
 	case linux.SIGURG:

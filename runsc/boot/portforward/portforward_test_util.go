@@ -79,13 +79,13 @@ type mockApplicationFDImpl struct {
 	vfs.DentryMetadataFileDescriptionImpl
 	mu sync.Mutex
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	readBuf bytes.Buffer
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	writeBuf bytes.Buffer
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	released bool
 
 	queue      waiter.Queue
@@ -102,7 +102,7 @@ func newMockApplicationFDImpl() *mockApplicationFDImpl {
 
 // Read implements vfs.FileDescriptionImpl.Read.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *mockApplicationFDImpl) Read(ctx context.Context, dst usermem.IOSequence, opts vfs.ReadOptions) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -119,7 +119,7 @@ func (s *mockApplicationFDImpl) Read(ctx context.Context, dst usermem.IOSequence
 
 // Write implements vfs.FileDescriptionImpl.Write.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *mockApplicationFDImpl) Write(ctx context.Context, src usermem.IOSequence, opts vfs.WriteOptions) (int64, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -135,7 +135,7 @@ func (s *mockApplicationFDImpl) Write(ctx context.Context, src usermem.IOSequenc
 
 // write implements mockEndpoint.write.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *mockApplicationFDImpl) write(buf []byte) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -148,7 +148,7 @@ func (s *mockApplicationFDImpl) write(buf []byte) (int, error) {
 
 // read implements mockEndpoint.read.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *mockApplicationFDImpl) read(n int) ([]byte, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -174,7 +174,7 @@ func (s *mockApplicationFDImpl) doNotify() {
 	}
 }
 
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *mockApplicationFDImpl) IsReadable() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -184,7 +184,7 @@ func (s *mockApplicationFDImpl) IsReadable() bool {
 	return s.readBuf.Len() > 0
 }
 
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *mockApplicationFDImpl) IsWritable() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -193,7 +193,7 @@ func (s *mockApplicationFDImpl) IsWritable() bool {
 
 // EventRegister implements vfs.FileDescriptionImpl.EventRegister.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *mockApplicationFDImpl) EventRegister(we *waiter.Entry) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -203,7 +203,7 @@ func (s *mockApplicationFDImpl) EventRegister(we *waiter.Entry) error {
 
 // EventUnregister implements vfs.FileDescriptionImpl.EventUnregister.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *mockApplicationFDImpl) EventUnregister(we *waiter.Entry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -212,7 +212,7 @@ func (s *mockApplicationFDImpl) EventUnregister(we *waiter.Entry) {
 
 // Release implements vfs.FileDescriptionImpl.Release.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *mockApplicationFDImpl) Release(context.Context) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

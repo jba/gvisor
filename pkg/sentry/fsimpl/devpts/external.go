@@ -94,7 +94,7 @@ func (er *ExternalReplica) Index() uint32 {
 // Remove removes the node from its devpts filesystem, and clears the device
 // number of its terminal.
 //
-// +checklocksexclude:er.root.mu
+//checklocks:exclude er.root.mu
 func (er *ExternalReplica) Remove(context.Context) {
 	er.root.mu.Lock()
 	defer er.root.mu.Unlock()
@@ -120,7 +120,7 @@ func (er *ExternalReplica) Open(ctx context.Context, rp *vfs.ResolvingPath, d *k
 
 // Valid implements kernfs.Inode.Valid.
 //
-// +checklocksexclude:er.root.mu
+//checklocks:exclude er.root.mu
 func (er *ExternalReplica) Valid(context.Context, *kernfs.Dentry, string) bool {
 	er.root.mu.Lock()
 	defer er.root.mu.Unlock()

@@ -110,7 +110,7 @@ type Key struct {
 	// in different namespaces may then update the same key without sharing
 	// a KeySet lock.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	perms atomicbitops.Uint64 `state:".(KeyPermissions)"`
 }
 
@@ -318,7 +318,7 @@ type KeySet struct {
 
 	// keys maps key IDs to the underlying Key struct.
 	// It is initialized on the first successful Add.
-	// +checklocks:mu
+	//checklocks:guard mu
 	keys map[KeySerial]*Key
 }
 
@@ -326,7 +326,7 @@ type KeySet struct {
 // Callers must exercise care to verify that the key can be accessed with
 // proper credentials.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *KeySet) Lookup(keyID KeySerial) (*Key, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -343,7 +343,7 @@ func (s *KeySet) Lookup(keyID KeySerial) (*Key, error) {
 //
 // fn runs with s.mu read-locked and must not reacquire that mutex.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *KeySet) ForEach(fn func(*Key) bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -372,7 +372,7 @@ func getNewID() (KeySerial, error) {
 
 // Add adds a new Key to the KeySet.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *KeySet) Add(description string, creds *Credentials, perms KeyPermissions, keySizeLimit int) (*Key, error) {
 	if len(description) >= MaxKeyDescSize {
 		return nil, linuxerr.EINVAL

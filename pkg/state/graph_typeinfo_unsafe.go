@@ -87,10 +87,10 @@ func itabType(itab unsafe.Pointer) unsafe.Pointer {
 
 var (
 	typeInfosMu   sync.RWMutex
-	typeInfos     map[unsafe.Pointer]*typeInfo // +checklocks:typeInfosMu
-	typeInfoCount int32                        // +checklocks:typeInfosMu
-	typeInfoSlab  []typeInfo                   // +checklocks:typeInfosMu
-	slotsSlab     []atomic.Pointer[slotEntry]  // +checklocks:typeInfosMu
+	typeInfos     map[unsafe.Pointer]*typeInfo //checklocks:guard typeInfosMu
+	typeInfoCount int32                        //checklocks:guard typeInfosMu
+	typeInfoSlab  []typeInfo                   //checklocks:guard typeInfosMu
+	slotsSlab     []atomic.Pointer[slotEntry]  //checklocks:guard typeInfosMu
 )
 
 // typeInfoSlabSize is the number of typeInfos per allocation.
@@ -128,7 +128,7 @@ func typeInfoOf(t reflect.Type) *typeInfo {
 
 // newSlots returns n slot cache entries.
 //
-// +checklocks:typeInfosMu
+//checklocks:guard typeInfosMu
 func newSlots(n int) []atomic.Pointer[slotEntry] {
 	if n > typeInfoSlabSize {
 		return make([]atomic.Pointer[slotEntry], n)
@@ -204,7 +204,7 @@ func isDirect(t reflect.Type) bool {
 	return efaceOf(&v).data == nil
 }
 
-// +checklocks:typeInfosMu
+//checklocks:guard typeInfosMu
 func (b *typeInfoBuilder) get(t reflect.Type) *typeInfo {
 	rtype := rtypeOf(t)
 	if ti := typeInfos[rtype]; ti != nil {
@@ -328,7 +328,7 @@ func (b *typeInfoBuilder) get(t reflect.Type) *typeInfo {
 // plainFields returns true if all fields of the struct t are saved plain data
 // with no padding, so that the memory representation of t can be saved.
 //
-// +checklocks:typeInfosMu
+//checklocks:guard typeInfosMu
 func (b *typeInfoBuilder) plainFields(t reflect.Type) bool {
 	var off uintptr
 	for i := 0; i < t.NumField(); i++ {

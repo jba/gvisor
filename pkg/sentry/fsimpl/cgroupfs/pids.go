@@ -70,21 +70,21 @@ type pidsController struct {
 	// We also track which task owns the pending charge so we can cancel the
 	// charge if a task creation fails after the Charge call.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	pendingTotal int64
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	pendingPool map[*kernel.Task]int64
 
 	// committed represent charges for tasks that have already started and
 	// called Enter.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	committed int64
 
 	// max is the PID limit for this cgroup.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	max int64
 }
 
@@ -104,7 +104,7 @@ func newRootPIDsController(fs *filesystem) *pidsController {
 
 // Clone implements controller.Clone.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *pidsController) Clone() controller {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -134,7 +134,7 @@ func (c *pidsController) AddControlFiles(ctx context.Context, creds *auth.Creden
 // charge, and the net change in total charges is zero. If no charge is pending,
 // a new charge is added directly to the committed pool.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *pidsController) Enter(t *kernel.Task) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -159,7 +159,7 @@ func (c *pidsController) Enter(t *kernel.Task) {
 
 // Leave implements controller.Leave.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *pidsController) Leave(t *kernel.Task) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -196,7 +196,7 @@ func (c *pidsController) PrepareMigrate(t *kernel.Task, src controller) error {
 // The caller must also not hold src's controller mutex. checklocks cannot
 // name that concrete mutex through the controller interface.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *pidsController) CommitMigrate(t *kernel.Task, src controller) {
 	// Note: The charge is allowed to exceed max on migration. The charge may
 	// not exceed max when incurred due to a fork/clone, which will call
@@ -222,7 +222,7 @@ func (c *pidsController) AbortMigrate(t *kernel.Task, src controller) {}
 // responsible for ensuring negative charges correspond to previous positive
 // charges. Negative charges that cause an underflow result in a panic.
 //
-// +checklocksexclude:c.mu
+//checklocks:exclude c.mu
 func (c *pidsController) Charge(t *kernel.Task, res kernel.CgroupResourceType, value int64) error {
 	if res != kernel.CgroupResourcePID {
 		panic(fmt.Sprintf("cgroupfs: pids controller invalid resource type %v", res))
@@ -273,7 +273,7 @@ type pidsCurrentData struct {
 
 // Generate implements vfs.DynamicBytesSource.Generate.
 //
-// +checklocksexclude:d.c.mu
+//checklocks:exclude d.c.mu
 func (d *pidsCurrentData) Generate(ctx context.Context, buf *bytes.Buffer) error {
 	d.c.mu.Lock()
 	defer d.c.mu.Unlock()
@@ -288,7 +288,7 @@ type pidsMaxData struct {
 
 // Generate implements vfs.DynamicBytesSource.Generate.
 //
-// +checklocksexclude:d.c.mu
+//checklocks:exclude d.c.mu
 func (d *pidsMaxData) Generate(ctx context.Context, buf *bytes.Buffer) error {
 	d.c.mu.Lock()
 	defer d.c.mu.Unlock()
@@ -304,14 +304,14 @@ func (d *pidsMaxData) Generate(ctx context.Context, buf *bytes.Buffer) error {
 
 // Write implements vfs.WritableDynamicBytesSource.Write.
 //
-// +checklocksexclude:d.c.mu
+//checklocks:exclude d.c.mu
 func (d *pidsMaxData) Write(ctx context.Context, _ *vfs.FileDescription, src usermem.IOSequence, offset int64) (int64, error) {
 	return d.WriteBackground(ctx, src)
 }
 
 // WriteBackground implements writableControllerFileImpl.WriteBackground.
 //
-// +checklocksexclude:d.c.mu
+//checklocks:exclude d.c.mu
 func (d *pidsMaxData) WriteBackground(ctx context.Context, src usermem.IOSequence) (int64, error) {
 	buf := copyScratchBufferFromContext(ctx, int(hostarch.PageSize))
 	ncpy, err := src.CopyIn(ctx, buf)

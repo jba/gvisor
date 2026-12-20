@@ -23,7 +23,7 @@ func (i *IOEvent) StateFields() []string {
 
 func (i *IOEvent) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IOEvent) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveUint64(0, &i.Data)
@@ -34,7 +34,7 @@ func (i *IOEvent) StateSave(stateSinkObject state.Sink) {
 
 func (i *IOEvent) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IOEvent) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &i.Data)
 	stateSourceObject.LoadUint64(1, &i.Obj)
@@ -57,7 +57,7 @@ func (b *BPFInstruction) StateFields() []string {
 
 func (b *BPFInstruction) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (b *BPFInstruction) StateSave(stateSinkObject state.Sink) {
 	b.beforeSave()
 	stateSinkObject.SaveUint16(0, &b.OpCode)
@@ -68,7 +68,7 @@ func (b *BPFInstruction) StateSave(stateSinkObject state.Sink) {
 
 func (b *BPFInstruction) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (b *BPFInstruction) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint16(0, &b.OpCode)
 	stateSourceObject.LoadUint8(1, &b.JumpIfTrue)
@@ -91,7 +91,7 @@ func (e *EBPFInstruction) StateFields() []string {
 
 func (e *EBPFInstruction) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *EBPFInstruction) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.SaveUint8(0, &e.Code)
@@ -102,7 +102,7 @@ func (e *EBPFInstruction) StateSave(stateSinkObject state.Sink) {
 
 func (e *EBPFInstruction) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *EBPFInstruction) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint8(0, &e.Code)
 	stateSourceObject.LoadUint8(1, &e.Registers)
@@ -128,7 +128,7 @@ func (f *FUSEHeaderIn) StateFields() []string {
 
 func (f *FUSEHeaderIn) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *FUSEHeaderIn) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.SaveUint32(0, &f.Len)
@@ -142,7 +142,7 @@ func (f *FUSEHeaderIn) StateSave(stateSinkObject state.Sink) {
 
 func (f *FUSEHeaderIn) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *FUSEHeaderIn) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &f.Len)
 	stateSourceObject.LoadUint32(1, (*uint32)(&f.Opcode))
@@ -167,7 +167,7 @@ func (f *FUSEHeaderOut) StateFields() []string {
 
 func (f *FUSEHeaderOut) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *FUSEHeaderOut) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.SaveUint32(0, &f.Len)
@@ -177,7 +177,7 @@ func (f *FUSEHeaderOut) StateSave(stateSinkObject state.Sink) {
 
 func (f *FUSEHeaderOut) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *FUSEHeaderOut) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &f.Len)
 	stateSourceObject.LoadInt32(1, &f.Error)
@@ -198,7 +198,7 @@ func (i *IOUringCqe) StateFields() []string {
 
 func (i *IOUringCqe) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IOUringCqe) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveUint64(0, &i.UserData)
@@ -208,7 +208,7 @@ func (i *IOUringCqe) StateSave(stateSinkObject state.Sink) {
 
 func (i *IOUringCqe) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IOUringCqe) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &i.UserData)
 	stateSourceObject.LoadInt32(1, &i.Res)
@@ -228,7 +228,7 @@ func (i *IOUring) StateFields() []string {
 
 func (i *IOUring) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IOUring) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveUint32(0, &i.Head)
@@ -237,7 +237,7 @@ func (i *IOUring) StateSave(stateSinkObject state.Sink) {
 
 func (i *IOUring) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IOUring) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &i.Head)
 	stateSourceObject.LoadUint32(1, &i.Tail)
@@ -264,7 +264,7 @@ func (i *IORings) StateFields() []string {
 
 func (i *IORings) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IORings) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.Sq)
@@ -281,7 +281,7 @@ func (i *IORings) StateSave(stateSinkObject state.Sink) {
 
 func (i *IORings) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IORings) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.Sq)
 	stateSourceObject.Load(1, &i.Cq)
@@ -319,7 +319,7 @@ func (i *IOUringSqe) StateFields() []string {
 
 func (i *IOUringSqe) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IOUringSqe) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveUint8(0, &i.Opcode)
@@ -339,7 +339,7 @@ func (i *IOUringSqe) StateSave(stateSinkObject state.Sink) {
 
 func (i *IOUringSqe) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IOUringSqe) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint8(0, &i.Opcode)
 	stateSourceObject.LoadUint8(1, &i.Flags)
@@ -371,7 +371,7 @@ func (s *SigAction) StateFields() []string {
 
 func (s *SigAction) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *SigAction) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.SaveUint64(0, &s.Handler)
@@ -382,7 +382,7 @@ func (s *SigAction) StateSave(stateSinkObject state.Sink) {
 
 func (s *SigAction) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *SigAction) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &s.Handler)
 	stateSourceObject.LoadUint64(1, &s.Flags)
@@ -404,7 +404,7 @@ func (s *SignalStack) StateFields() []string {
 
 func (s *SignalStack) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *SignalStack) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.SaveUint64(0, &s.Addr)
@@ -414,7 +414,7 @@ func (s *SignalStack) StateSave(stateSinkObject state.Sink) {
 
 func (s *SignalStack) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *SignalStack) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &s.Addr)
 	stateSourceObject.LoadUint32(1, &s.Flags)
@@ -436,7 +436,7 @@ func (s *SignalInfo) StateFields() []string {
 
 func (s *SignalInfo) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *SignalInfo) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.SaveInt32(0, &s.Signo)
@@ -447,7 +447,7 @@ func (s *SignalInfo) StateSave(stateSinkObject state.Sink) {
 
 func (s *SignalInfo) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *SignalInfo) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt32(0, &s.Signo)
 	stateSourceObject.LoadInt32(1, &s.Errno)
@@ -469,7 +469,7 @@ func (c *ControlMessageIPPacketInfo) StateFields() []string {
 
 func (c *ControlMessageIPPacketInfo) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *ControlMessageIPPacketInfo) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.SaveInt32(0, &c.NIC)
@@ -479,7 +479,7 @@ func (c *ControlMessageIPPacketInfo) StateSave(stateSinkObject state.Sink) {
 
 func (c *ControlMessageIPPacketInfo) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *ControlMessageIPPacketInfo) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt32(0, &c.NIC)
 	stateSourceObject.Load(1, &c.LocalAddr)
@@ -499,7 +499,7 @@ func (c *ControlMessageIPv6PacketInfo) StateFields() []string {
 
 func (c *ControlMessageIPv6PacketInfo) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *ControlMessageIPv6PacketInfo) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.Addr)
@@ -508,7 +508,7 @@ func (c *ControlMessageIPv6PacketInfo) StateSave(stateSinkObject state.Sink) {
 
 func (c *ControlMessageIPv6PacketInfo) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *ControlMessageIPv6PacketInfo) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.Addr)
 	stateSourceObject.LoadUint32(1, &c.NIC)
@@ -526,7 +526,7 @@ func (i *ICMP6Filter) StateFields() []string {
 
 func (i *ICMP6Filter) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *ICMP6Filter) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.Filter)
@@ -534,7 +534,7 @@ func (i *ICMP6Filter) StateSave(stateSinkObject state.Sink) {
 
 func (i *ICMP6Filter) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *ICMP6Filter) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.Filter)
 }
@@ -554,7 +554,7 @@ func (w *Winsize) StateFields() []string {
 
 func (w *Winsize) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (w *Winsize) StateSave(stateSinkObject state.Sink) {
 	w.beforeSave()
 	stateSinkObject.SaveUint16(0, &w.Row)
@@ -565,7 +565,7 @@ func (w *Winsize) StateSave(stateSinkObject state.Sink) {
 
 func (w *Winsize) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (w *Winsize) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint16(0, &w.Row)
 	stateSourceObject.LoadUint16(1, &w.Col)
@@ -592,7 +592,7 @@ func (t *KernelTermios) StateFields() []string {
 
 func (t *KernelTermios) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *KernelTermios) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.SaveUint32(0, &t.InputFlags)
@@ -607,7 +607,7 @@ func (t *KernelTermios) StateSave(stateSinkObject state.Sink) {
 
 func (t *KernelTermios) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *KernelTermios) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &t.InputFlags)
 	stateSourceObject.LoadUint32(1, &t.OutputFlags)

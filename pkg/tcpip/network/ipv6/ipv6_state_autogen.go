@@ -18,14 +18,14 @@ func (i *icmpv6DestinationUnreachableSockError) StateFields() []string {
 
 func (i *icmpv6DestinationUnreachableSockError) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *icmpv6DestinationUnreachableSockError) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 }
 
 func (i *icmpv6DestinationUnreachableSockError) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *icmpv6DestinationUnreachableSockError) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -41,7 +41,7 @@ func (i *icmpv6DestinationNetworkUnreachableSockError) StateFields() []string {
 
 func (i *icmpv6DestinationNetworkUnreachableSockError) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *icmpv6DestinationNetworkUnreachableSockError) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.icmpv6DestinationUnreachableSockError)
@@ -49,7 +49,7 @@ func (i *icmpv6DestinationNetworkUnreachableSockError) StateSave(stateSinkObject
 
 func (i *icmpv6DestinationNetworkUnreachableSockError) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *icmpv6DestinationNetworkUnreachableSockError) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.icmpv6DestinationUnreachableSockError)
 }
@@ -66,7 +66,7 @@ func (i *icmpv6DestinationPortUnreachableSockError) StateFields() []string {
 
 func (i *icmpv6DestinationPortUnreachableSockError) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *icmpv6DestinationPortUnreachableSockError) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.icmpv6DestinationUnreachableSockError)
@@ -74,7 +74,7 @@ func (i *icmpv6DestinationPortUnreachableSockError) StateSave(stateSinkObject st
 
 func (i *icmpv6DestinationPortUnreachableSockError) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *icmpv6DestinationPortUnreachableSockError) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.icmpv6DestinationUnreachableSockError)
 }
@@ -91,7 +91,7 @@ func (i *icmpv6DestinationAddressUnreachableSockError) StateFields() []string {
 
 func (i *icmpv6DestinationAddressUnreachableSockError) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *icmpv6DestinationAddressUnreachableSockError) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.icmpv6DestinationUnreachableSockError)
@@ -99,7 +99,7 @@ func (i *icmpv6DestinationAddressUnreachableSockError) StateSave(stateSinkObject
 
 func (i *icmpv6DestinationAddressUnreachableSockError) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *icmpv6DestinationAddressUnreachableSockError) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.icmpv6DestinationUnreachableSockError)
 }
@@ -116,7 +116,7 @@ func (e *icmpv6PacketTooBigSockError) StateFields() []string {
 
 func (e *icmpv6PacketTooBigSockError) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *icmpv6PacketTooBigSockError) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.SaveUint32(0, &e.mtu)
@@ -124,7 +124,7 @@ func (e *icmpv6PacketTooBigSockError) StateSave(stateSinkObject state.Sink) {
 
 func (e *icmpv6PacketTooBigSockError) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *icmpv6PacketTooBigSockError) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &e.mtu)
 }
@@ -143,7 +143,7 @@ func (e *endpointMu) StateFields() []string {
 
 func (e *endpointMu) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpointMu) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.addressableEndpointState)
@@ -153,7 +153,7 @@ func (e *endpointMu) StateSave(stateSinkObject state.Sink) {
 
 func (e *endpointMu) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpointMu) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.addressableEndpointState)
 	stateSourceObject.Load(1, &e.ndp)
@@ -172,7 +172,7 @@ func (d *dadMu) StateFields() []string {
 
 func (d *dadMu) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *dadMu) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.dad)
@@ -180,7 +180,7 @@ func (d *dadMu) StateSave(stateSinkObject state.Sink) {
 
 func (d *dadMu) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *dadMu) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.dad)
 }
@@ -197,7 +197,7 @@ func (e *endpointDAD) StateFields() []string {
 
 func (e *endpointDAD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpointDAD) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.mu)
@@ -205,7 +205,7 @@ func (e *endpointDAD) StateSave(stateSinkObject state.Sink) {
 
 func (e *endpointDAD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpointDAD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.mu)
 }
@@ -230,7 +230,7 @@ func (e *endpoint) StateFields() []string {
 
 func (e *endpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.nic)
@@ -246,7 +246,7 @@ func (e *endpoint) StateSave(stateSinkObject state.Sink) {
 
 func (e *endpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.nic)
 	stateSourceObject.Load(1, &e.dispatcher)
@@ -271,7 +271,7 @@ func (o *OpaqueInterfaceIdentifierOptions) StateFields() []string {
 
 func (o *OpaqueInterfaceIdentifierOptions) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *OpaqueInterfaceIdentifierOptions) StateSave(stateSinkObject state.Sink) {
 	o.beforeSave()
 	stateSinkObject.Save(0, &o.SecretKey)
@@ -279,7 +279,7 @@ func (o *OpaqueInterfaceIdentifierOptions) StateSave(stateSinkObject state.Sink)
 
 func (o *OpaqueInterfaceIdentifierOptions) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *OpaqueInterfaceIdentifierOptions) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &o.SecretKey)
 }
@@ -297,21 +297,21 @@ func (p *protocolMu) StateFields() []string {
 
 func (p *protocolMu) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocolMu) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.icmpRateLimitedTypes)
 	stateSinkObject.Save(1, &p.multicastForwardingDisp)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocolMu) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.icmpRateLimitedTypes)
 	stateSourceObject.Load(1, &p.multicastForwardingDisp)
 	stateSourceObject.AfterLoadTo(p)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocolMu) StateAfterLoad(ctx context.Context) {
 	p.afterLoad(ctx)
 }
@@ -334,7 +334,7 @@ func (p *protocol) StateFields() []string {
 
 func (p *protocol) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocol) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.stack)
@@ -348,7 +348,7 @@ func (p *protocol) StateSave(stateSinkObject state.Sink) {
 
 func (p *protocol) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *protocol) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.stack)
 	stateSourceObject.Load(1, &p.options)
@@ -378,7 +378,7 @@ func (o *Options) StateFields() []string {
 
 func (o *Options) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *Options) StateSave(stateSinkObject state.Sink) {
 	o.beforeSave()
 	stateSinkObject.Save(0, &o.NDPConfigs)
@@ -393,7 +393,7 @@ func (o *Options) StateSave(stateSinkObject state.Sink) {
 
 func (o *Options) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *Options) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &o.NDPConfigs)
 	stateSourceObject.LoadBool(1, &o.AutoGenLinkLocal)
@@ -417,7 +417,7 @@ func (m *MLDOptions) StateFields() []string {
 
 func (m *MLDOptions) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *MLDOptions) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.SaveBool(0, &m.Enabled)
@@ -425,7 +425,7 @@ func (m *MLDOptions) StateSave(stateSinkObject state.Sink) {
 
 func (m *MLDOptions) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *MLDOptions) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &m.Enabled)
 }
@@ -443,7 +443,7 @@ func (mld *mldState) StateFields() []string {
 
 func (mld *mldState) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mld *mldState) StateSave(stateSinkObject state.Sink) {
 	mld.beforeSave()
 	stateSinkObject.Save(0, &mld.ep)
@@ -452,7 +452,7 @@ func (mld *mldState) StateSave(stateSinkObject state.Sink) {
 
 func (mld *mldState) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mld *mldState) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &mld.ep)
 	stateSourceObject.Load(1, &mld.genericMulticastProtocol)
@@ -482,7 +482,7 @@ func (c *NDPConfigurations) StateFields() []string {
 
 func (c *NDPConfigurations) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *NDPConfigurations) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.SaveUint8(0, &c.MaxRtrSolicitations)
@@ -502,7 +502,7 @@ func (c *NDPConfigurations) StateSave(stateSinkObject state.Sink) {
 
 func (c *NDPConfigurations) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *NDPConfigurations) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint8(0, &c.MaxRtrSolicitations)
 	stateSourceObject.Load(1, &c.RtrSolicitationInterval)
@@ -531,7 +531,7 @@ func (t *timer) StateFields() []string {
 
 func (t *timer) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *timer) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.Save(0, &t.done)
@@ -539,7 +539,7 @@ func (t *timer) StateSave(stateSinkObject state.Sink) {
 
 func (t *timer) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *timer) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &t.done)
 }
@@ -557,7 +557,7 @@ func (o *offLinkRoute) StateFields() []string {
 
 func (o *offLinkRoute) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *offLinkRoute) StateSave(stateSinkObject state.Sink) {
 	o.beforeSave()
 	stateSinkObject.Save(0, &o.dest)
@@ -566,7 +566,7 @@ func (o *offLinkRoute) StateSave(stateSinkObject state.Sink) {
 
 func (o *offLinkRoute) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *offLinkRoute) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &o.dest)
 	stateSourceObject.Load(1, &o.router)
@@ -593,7 +593,7 @@ func (ndp *ndpState) StateFields() []string {
 
 func (ndp *ndpState) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ndp *ndpState) StateSave(stateSinkObject state.Sink) {
 	ndp.beforeSave()
 	stateSinkObject.Save(0, &ndp.ep)
@@ -610,7 +610,7 @@ func (ndp *ndpState) StateSave(stateSinkObject state.Sink) {
 
 func (ndp *ndpState) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ndp *ndpState) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &ndp.ep)
 	stateSourceObject.Load(1, &ndp.configs)
@@ -637,7 +637,7 @@ func (o *offLinkRouteState) StateFields() []string {
 
 func (o *offLinkRouteState) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *offLinkRouteState) StateSave(stateSinkObject state.Sink) {
 	o.beforeSave()
 	stateSinkObject.Save(0, &o.prf)
@@ -646,7 +646,7 @@ func (o *offLinkRouteState) StateSave(stateSinkObject state.Sink) {
 
 func (o *offLinkRouteState) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *offLinkRouteState) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &o.prf)
 	stateSourceObject.Load(1, &o.invalidationJob)
@@ -664,7 +664,7 @@ func (o *onLinkPrefixState) StateFields() []string {
 
 func (o *onLinkPrefixState) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *onLinkPrefixState) StateSave(stateSinkObject state.Sink) {
 	o.beforeSave()
 	stateSinkObject.Save(0, &o.invalidationJob)
@@ -672,7 +672,7 @@ func (o *onLinkPrefixState) StateSave(stateSinkObject state.Sink) {
 
 func (o *onLinkPrefixState) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *onLinkPrefixState) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &o.invalidationJob)
 }
@@ -694,7 +694,7 @@ func (t *tempSLAACAddrState) StateFields() []string {
 
 func (t *tempSLAACAddrState) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *tempSLAACAddrState) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.Save(0, &t.deprecationJob)
@@ -707,7 +707,7 @@ func (t *tempSLAACAddrState) StateSave(stateSinkObject state.Sink) {
 
 func (t *tempSLAACAddrState) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *tempSLAACAddrState) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &t.deprecationJob)
 	stateSourceObject.Load(1, &t.invalidationJob)
@@ -730,7 +730,7 @@ func (s *stableAddrState) StateFields() []string {
 
 func (s *stableAddrState) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *stableAddrState) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.addressEndpoint)
@@ -739,7 +739,7 @@ func (s *stableAddrState) StateSave(stateSinkObject state.Sink) {
 
 func (s *stableAddrState) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *stableAddrState) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.addressEndpoint)
 	stateSourceObject.LoadUint8(1, &s.localGenerationFailures)
@@ -764,7 +764,7 @@ func (s *slaacPrefixState) StateFields() []string {
 
 func (s *slaacPrefixState) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *slaacPrefixState) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.deprecationJob)
@@ -779,7 +779,7 @@ func (s *slaacPrefixState) StateSave(stateSinkObject state.Sink) {
 
 func (s *slaacPrefixState) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *slaacPrefixState) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.deprecationJob)
 	stateSourceObject.Load(1, &s.invalidationJob)
@@ -805,7 +805,7 @@ func (s *Stats) StateFields() []string {
 
 func (s *Stats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Stats) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.IP)
@@ -815,7 +815,7 @@ func (s *Stats) StateSave(stateSinkObject state.Sink) {
 
 func (s *Stats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Stats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.IP)
 	stateSourceObject.Load(1, &s.ICMP)
@@ -836,7 +836,7 @@ func (s *sharedStats) StateFields() []string {
 
 func (s *sharedStats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *sharedStats) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.localStats)
@@ -846,7 +846,7 @@ func (s *sharedStats) StateSave(stateSinkObject state.Sink) {
 
 func (s *sharedStats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *sharedStats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.localStats)
 	stateSourceObject.Load(1, &s.ip)
@@ -879,7 +879,7 @@ func (m *multiCounterICMPv6PacketStats) StateFields() []string {
 
 func (m *multiCounterICMPv6PacketStats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multiCounterICMPv6PacketStats) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.echoRequest)
@@ -901,7 +901,7 @@ func (m *multiCounterICMPv6PacketStats) StateSave(stateSinkObject state.Sink) {
 
 func (m *multiCounterICMPv6PacketStats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multiCounterICMPv6PacketStats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.echoRequest)
 	stateSourceObject.Load(1, &m.echoReply)
@@ -934,7 +934,7 @@ func (m *multiCounterICMPv6SentPacketStats) StateFields() []string {
 
 func (m *multiCounterICMPv6SentPacketStats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multiCounterICMPv6SentPacketStats) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.multiCounterICMPv6PacketStats)
@@ -944,7 +944,7 @@ func (m *multiCounterICMPv6SentPacketStats) StateSave(stateSinkObject state.Sink
 
 func (m *multiCounterICMPv6SentPacketStats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multiCounterICMPv6SentPacketStats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.multiCounterICMPv6PacketStats)
 	stateSourceObject.Load(1, &m.dropped)
@@ -966,7 +966,7 @@ func (m *multiCounterICMPv6ReceivedPacketStats) StateFields() []string {
 
 func (m *multiCounterICMPv6ReceivedPacketStats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multiCounterICMPv6ReceivedPacketStats) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.multiCounterICMPv6PacketStats)
@@ -977,7 +977,7 @@ func (m *multiCounterICMPv6ReceivedPacketStats) StateSave(stateSinkObject state.
 
 func (m *multiCounterICMPv6ReceivedPacketStats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multiCounterICMPv6ReceivedPacketStats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.multiCounterICMPv6PacketStats)
 	stateSourceObject.Load(1, &m.unrecognized)
@@ -998,7 +998,7 @@ func (m *multiCounterICMPv6Stats) StateFields() []string {
 
 func (m *multiCounterICMPv6Stats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multiCounterICMPv6Stats) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.packetsSent)
@@ -1007,7 +1007,7 @@ func (m *multiCounterICMPv6Stats) StateSave(stateSinkObject state.Sink) {
 
 func (m *multiCounterICMPv6Stats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *multiCounterICMPv6Stats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.packetsSent)
 	stateSourceObject.Load(1, &m.packetsReceived)

@@ -36,7 +36,7 @@ type regularFileFD struct {
 
 	// off is the file offset.
 	//
-	// +checklocks:offMu
+	//checklocks:guard offMu
 	off int64
 }
 

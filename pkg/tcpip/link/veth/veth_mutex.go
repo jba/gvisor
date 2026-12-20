@@ -26,75 +26,86 @@ type vethlockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) Lock() {
 	locking.AddGLock(vethprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) NestedLock(i vethlockNameIndex) {
 	locking.AddGLock(vethprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) Unlock() {
 	m.mu.Unlock()
 	locking.DelGLock(vethprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) NestedUnlock(i vethlockNameIndex) {
 	m.mu.Unlock()
 	locking.DelGLock(vethprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLock locks m for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) RLock() {
 	locking.AddGLock(vethprefixIndex, -1) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // NestedRLock locks m for reading knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) NestedRLock(i vethlockNameIndex) {
 	locking.AddGLock(vethprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // RUnlock undoes a single RLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) RUnlock() {
 	m.mu.RUnlock()
 	locking.DelGLock(vethprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedRUnlock undoes a single NestedRLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) NestedRUnlock(i vethlockNameIndex) {
 	m.mu.RUnlock()
 	locking.DelGLock(vethprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLockBypass locks m for reading without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) RLockBypass() {
 	m.mu.RLock()
 }
 
 // RUnlockBypass undoes a single RLockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) RUnlockBypass() {
 	m.mu.RUnlock()
 }
 
 // DowngradeLock atomically unlocks rw for writing and locks it for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *vethRWMutex) DowngradeLock() {
 	m.mu.DowngradeLock()
 }

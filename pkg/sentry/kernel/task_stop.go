@@ -109,7 +109,7 @@ func (t *Task) beginInternalStop(s TaskStop) {
 
 // Preconditions: Same as beginInternalStop.
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) beginInternalStopLocked(s TaskStop) {
 	if t.stop != nil {
 		panic(fmt.Sprintf("Attempting to enter internal stop %#v when already in internal stop %#v", s, t.stop))
@@ -132,7 +132,7 @@ func (t *Task) beginInternalStopLocked(s TaskStop) {
 //
 // Precondition: The task must be in an internal stop (i.e. t.stop != nil).
 //
-// +checklocks:t.tg.signalHandlers.mu
+//checklocks:guard t.tg.signalHandlers.mu
 func (t *Task) endInternalStopLocked() {
 	if t.stop == nil {
 		panic("Attempting to leave non-existent internal stop")
@@ -192,7 +192,7 @@ func (t *Task) endStopLocked() {
 // all current and future tasks in ts. BeginExternalStop does not wait for
 // task goroutines to stop.
 //
-// +checklocksexclude:ts.mu
+//checklocks:exclude ts.mu
 func (ts *TaskSet) BeginExternalStop() {
 	ts.mu.Lock()
 	defer ts.mu.Unlock()
@@ -231,7 +231,7 @@ func (ts *TaskSet) PullFullState() {
 // call to TaskSet.BeginExternalStop. EndExternalStop does not wait for task
 // goroutines to resume.
 //
-// +checklocksexclude:ts.mu
+//checklocks:exclude ts.mu
 func (ts *TaskSet) EndExternalStop() {
 	ts.mu.Lock()
 	defer ts.mu.Unlock()
@@ -252,7 +252,7 @@ func (ts *TaskSet) EndExternalStop() {
 // isExternallyStopped returns true if BeginExternalStop() has been called on
 // this TaskSet, without a corresponding call to EndExternalStop().
 //
-// +checklocksexclude:ts.mu
+//checklocks:exclude ts.mu
 func (ts *TaskSet) isExternallyStopped() bool {
 	ts.mu.Lock()
 	defer ts.mu.Unlock()

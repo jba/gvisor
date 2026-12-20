@@ -294,25 +294,25 @@ type CgroupRegistry struct {
 	// controllers is the set of currently known cgroup controllers on the
 	// system.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	controllers map[CgroupControllerType]CgroupController
 
 	// hierarchies is the active set of cgroup hierarchies. This contains all
 	// hierarchies on the system.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	hierarchies map[uint32]hierarchy
 
 	// hierarchiesByName is a map of named hierarchies. Only named hierarchies
 	// are tracked on this map.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	hierarchiesByName map[string]hierarchy
 
 	// cgroups is the active set of cgroups. This contains all the cgroups
 	// on the system.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	cgroups map[uint32]CgroupImpl
 }
 
@@ -577,7 +577,8 @@ func (r *CgroupRegistry) Unregister(ctx context.Context, hid uint32) {
 // releasing r.mu, while still holding the v2 tree lock.
 //
 // Precondition: Caller must hold r.mu and must have called c2fs.LockTree().
-// +checklocks:r.mu
+//
+//checklocks:guard r.mu
 func (r *CgroupRegistry) unregisterLocked(hid uint32) []Cgroup2Ctrl {
 	var returns []Cgroup2Ctrl
 	if h, ok := r.hierarchies[hid]; ok {

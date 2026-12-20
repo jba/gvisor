@@ -302,17 +302,19 @@ func (fs *filesystem) RUnlockTree() {
 }
 
 // StealControllerLocked implements kernel.Cgroup2FS.StealControllerLocked.
-// +checklocks:fs.treeMu
+//
+//checklocks:guard fs.treeMu
 func (fs *filesystem) StealControllerLocked(ctx context.Context, cType kernel.Cgroup2Ctrl) error {
 	rootCG := fs.root.Inode().(*cgroup)
-	return rootCG.stealController(ctx, cType) // +checklocksforce: fs.treeMu is locked
+	return rootCG.stealController(ctx, cType) //checklocks:force fs.treeMu is locked
 }
 
 // ReturnControllerLocked implements kernel.Cgroup2FS.ReturnControllerLocked.
-// +checklocks:fs.treeMu
+//
+//checklocks:guard fs.treeMu
 func (fs *filesystem) ReturnControllerLocked(ctx context.Context, cType kernel.Cgroup2Ctrl) {
 	rootCG := fs.root.Inode().(*cgroup)
-	rootCG.returnController(ctx, cType) // +checklocksforce: fs.treeMu is locked
+	rootCG.returnController(ctx, cType) //checklocks:force fs.treeMu is locked
 }
 
 // RootCgroup implements kernel.Cgroup2FS.RootCgroup.
@@ -361,7 +363,7 @@ func (fs *filesystem) newRootInode(ctx context.Context, mode linux.FileMode) ker
 	return c
 }
 
-// +checklocks:fs.treeMu
+//checklocks:guard fs.treeMu
 func (fs *filesystem) newCgroupLocked(ctx context.Context, creds *auth.Credentials, mode linux.FileMode, path string, parent *cgroup) kernfs.Inode {
 	c := &cgroup{
 		fs:       fs,
@@ -376,12 +378,12 @@ func (fs *filesystem) newCgroupLocked(ctx context.Context, creds *auth.Credentia
 
 	c.IncLinks(c.OrderedChildren.Populate(fs.cgroupInodes(ctx, creds.FilesystemKUID, creds.FilesystemKGID, c)))
 
-	c.init(ctx) // +checklocksforce: c.fs.treeMu is locked
+	c.init(ctx) //checklocks:force c.fs.treeMu is locked
 	c.maxDescendants.Store(limitMax)
 	c.maxDepth.Store(limitMax)
-	parent.children[c] = struct{}{} // +checklocksforce: c.fs.treeMu is locked
+	parent.children[c] = struct{}{} //checklocks:force c.fs.treeMu is locked
 	for curr := parent; curr != nil; curr = curr.parent {
-		curr.nrDescendants.Add(1) // +checklocksforce: c.fs.treeMu is locked
+		curr.nrDescendants.Add(1) //checklocks:force c.fs.treeMu is locked
 	}
 
 	return c

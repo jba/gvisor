@@ -68,7 +68,7 @@ type ControlFD struct {
 	// openFDs is a linked list of all FDs opened on this FD. As per reference
 	// model, all open FDs hold a ref on this FD.
 	//
-	// +checklocks:openFDsMu
+	//checklocks:guard openFDsMu
 	openFDs openFDList
 
 	// All the following fields are immutable.
@@ -90,9 +90,9 @@ var _ genericFD = (*ControlFD)(nil)
 // parameter should never be used. It exists solely to comply with the
 // refs.RefCounter interface.
 //
-// +checklocksexclude:fd.conn.server.renameMu
-// +checklocksexclude:fd.node.controlFDsMu
-// +checklocksexclude:fd.node.parent.childrenMu
+//checklocks:exclude fd.conn.server.renameMu
+//checklocks:exclude fd.node.controlFDsMu
+//checklocks:exclude fd.node.parent.childrenMu
 func (fd *ControlFD) DecRef(context.Context) {
 	fd.controlFDRefs.DecRef(func() {
 		fd.conn.server.renameMu.RLock()
@@ -104,23 +104,23 @@ func (fd *ControlFD) DecRef(context.Context) {
 // DecRefLocked drops a reference with the server's rename mutex already held
 // at least for reading, avoiding DecRef's acquisition of that mutex.
 //
-// +checklocksread:fd.conn.server.renameMu
-// +checklocksexclude:fd.node.controlFDsMu
-// +checklocksexclude:fd.node.parent.childrenMu
+//checklocks:read fd.conn.server.renameMu
+//checklocks:exclude fd.node.controlFDsMu
+//checklocks:exclude fd.node.parent.childrenMu
 func (fd *ControlFD) DecRefLocked() {
 	fd.controlFDRefs.DecRef(func() {
 		// The destructor runs synchronously with the required rename lock held.
 		// TODO(gvisor.dev/issue/16868): Propagate caller locks through refcount
 		// destructor callbacks.
-		fd.destroyLocked() // +checklocksignore
+		fd.destroyLocked() //checklocks:ignore
 	})
 }
 
 // destroyLocked releases fd's node and implementation under the rename mutex.
 //
-// +checklocksread:fd.conn.server.renameMu
-// +checklocksexclude:fd.node.controlFDsMu
-// +checklocksexclude:fd.node.parent.childrenMu
+//checklocks:read fd.conn.server.renameMu
+//checklocks:exclude fd.node.controlFDsMu
+//checklocks:exclude fd.node.parent.childrenMu
 func (fd *ControlFD) destroyLocked() {
 	// Update node's control FD list.
 	fd.node.removeFD(fd)
@@ -136,8 +136,8 @@ func (fd *ControlFD) destroyLocked() {
 //
 // Precondition: The caller must take a ref on node which is transferred to fd.
 //
-// +checklocksread:c.server.renameMu
-// +checklocksexclude:node.controlFDsMu
+//checklocks:read c.server.renameMu
+//checklocks:exclude node.controlFDsMu
 func (fd *ControlFD) Init(c *Connection, node *Node, mode linux.FileMode, impl ControlFDImpl) {
 	fd.conn = c
 	fd.node = node
@@ -186,9 +186,9 @@ func (fd *ControlFD) Node() *Node {
 //
 // Deprecated: Use DecRefLocked.
 //
-// +checklocksread:fd.conn.server.renameMu
-// +checklocksexclude:fd.node.controlFDsMu
-// +checklocksexclude:fd.node.parent.childrenMu
+//checklocks:read fd.conn.server.renameMu
+//checklocks:exclude fd.node.controlFDsMu
+//checklocks:exclude fd.node.parent.childrenMu
 func (fd *ControlFD) RemoveFromConn() {
 	fd.DecRefLocked()
 }
@@ -196,8 +196,8 @@ func (fd *ControlFD) RemoveFromConn() {
 // safelyRead executes the given operation with the local path node locked.
 // This guarantees that fd's path will not change. fn must not change paths.
 //
-// +checklocksexclude:fd.conn.server.renameMu
-// +checklocksexclude:fd.node.opMu
+//checklocks:exclude fd.conn.server.renameMu
+//checklocks:exclude fd.node.opMu
 func (fd *ControlFD) safelyRead(fn func() error) error {
 	fd.conn.server.renameMu.RLock()
 	defer fd.conn.server.renameMu.RUnlock()
@@ -210,8 +210,8 @@ func (fd *ControlFD) safelyRead(fn func() error) error {
 // a writable fashion. This guarantees that no other operation is executing on
 // this path node. fn may change paths inside fd.node.
 //
-// +checklocksexclude:fd.conn.server.renameMu
-// +checklocksexclude:fd.node.opMu
+//checklocks:exclude fd.conn.server.renameMu
+//checklocks:exclude fd.node.opMu
 func (fd *ControlFD) safelyWrite(fn func() error) error {
 	fd.conn.server.renameMu.RLock()
 	defer fd.conn.server.renameMu.RUnlock()
@@ -224,7 +224,7 @@ func (fd *ControlFD) safelyWrite(fn func() error) error {
 // This guarantees that no other operations is executing concurrently on this
 // server. fn may change any path.
 //
-// +checklocksexclude:fd.conn.server.renameMu
+//checklocks:exclude fd.conn.server.renameMu
 func (fd *ControlFD) safelyGlobal(fn func() error) (err error) {
 	fd.conn.server.renameMu.Lock()
 	defer fd.conn.server.renameMu.Unlock()
@@ -237,7 +237,7 @@ func (fd *ControlFD) safelyGlobal(fn func() error) (err error) {
 // acquire the same mutex for writing. checklocks does not propagate the held
 // lock through fn.
 //
-// +checklocksexclude:fd.openFDsMu
+//checklocks:exclude fd.openFDsMu
 func (fd *ControlFD) forEachOpenFD(fn func(ofd *OpenFD)) {
 	fd.openFDsMu.RLock()
 	defer fd.openFDsMu.RUnlock()
@@ -285,10 +285,10 @@ func (fd *OpenFD) ControlFD() ControlFDImpl {
 // parameter should never be used. It exists solely to comply with the
 // refs.RefCounter interface.
 //
-// +checklocksexclude:fd.controlFD.openFDsMu
-// +checklocksexclude:fd.controlFD.conn.server.renameMu
-// +checklocksexclude:fd.controlFD.node.controlFDsMu
-// +checklocksexclude:fd.controlFD.node.parent.childrenMu
+//checklocks:exclude fd.controlFD.openFDsMu
+//checklocks:exclude fd.controlFD.conn.server.renameMu
+//checklocks:exclude fd.controlFD.node.controlFDsMu
+//checklocks:exclude fd.controlFD.node.parent.childrenMu
 func (fd *OpenFD) DecRef(context.Context) {
 	fd.openFDRefs.DecRef(func() {
 		fd.controlFD.openFDsMu.Lock()
@@ -301,7 +301,7 @@ func (fd *OpenFD) DecRef(context.Context) {
 
 // Init initializes fd with one reference owned by the caller.
 //
-// +checklocksexclude:cfd.openFDsMu
+//checklocks:exclude cfd.openFDsMu
 func (fd *OpenFD) Init(cfd *ControlFD, flags uint32, impl OpenFDImpl) {
 	fd.openFDRefs.InitRefs()
 	fd.controlFD = cfd
@@ -344,9 +344,9 @@ func (fd *BoundSocketFD) ControlFD() ControlFDImpl {
 // parameter should never be used. It exists solely to comply with the
 // refs.RefCounter interface.
 //
-// +checklocksexclude:fd.controlFD.conn.server.renameMu
-// +checklocksexclude:fd.controlFD.node.controlFDsMu
-// +checklocksexclude:fd.controlFD.node.parent.childrenMu
+//checklocks:exclude fd.controlFD.conn.server.renameMu
+//checklocks:exclude fd.controlFD.node.controlFDsMu
+//checklocks:exclude fd.controlFD.node.parent.childrenMu
 func (fd *BoundSocketFD) DecRef(context.Context) {
 	fd.boundSocketFDRefs.DecRef(func() {
 		fd.controlFD.DecRef(nil) // Drop the ref on the control FD.

@@ -80,7 +80,7 @@ func (conn *connection) InitSend(creds *auth.Credentials, pid uint32) error {
 
 // InitRecv processes a FUSE_INIT reply.
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) InitRecv(res *Response, hasSysAdminCap bool) error {
 	if err := res.Error(); err != nil {
 		return err
@@ -99,7 +99,7 @@ func (conn *connection) InitRecv(res *Response, hasSysAdminCap bool) error {
 
 // initProcessReply applies the limits and flags negotiated with the FUSE server.
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) initProcessReply(out *linux.FUSEInitOut, hasSysAdminCap bool) error {
 
 	// No matter error or not, always set initialized.
@@ -211,7 +211,7 @@ func (conn *connection) Abort(ctx context.Context) {
 
 // sendError sends an error response to the waiting task (if any) by calling sendResponse().
 //
-// +checklocks:conn.mu
+//checklocks:guard conn.mu
 func (conn *connection) sendError(ctx context.Context, errno int32, unique linux.FUSEOpID) error {
 	// Return the error to the calling task.
 	respHdr := linux.FUSEHeaderOut{

@@ -23,7 +23,7 @@ func (d *Device) StateFields() []string {
 
 func (d *Device) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *Device) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.Queue)
@@ -34,7 +34,7 @@ func (d *Device) StateSave(stateSinkObject state.Sink) {
 
 func (d *Device) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *Device) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.Queue)
 	stateSourceObject.Load(1, &d.endpoint)
@@ -57,7 +57,7 @@ func (f *Flags) StateFields() []string {
 
 func (f *Flags) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *Flags) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.SaveBool(0, &f.TUN)
@@ -68,7 +68,7 @@ func (f *Flags) StateSave(stateSinkObject state.Sink) {
 
 func (f *Flags) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *Flags) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &f.TUN)
 	stateSourceObject.LoadBool(1, &f.TAP)
@@ -93,7 +93,7 @@ func (e *tunEndpoint) StateFields() []string {
 
 func (e *tunEndpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *tunEndpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.tunEndpointRefs)
@@ -106,7 +106,7 @@ func (e *tunEndpoint) StateSave(stateSinkObject state.Sink) {
 
 func (e *tunEndpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *tunEndpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.tunEndpointRefs)
 	stateSourceObject.Load(1, &e.Endpoint)
@@ -128,19 +128,19 @@ func (r *tunEndpointRefs) StateFields() []string {
 
 func (r *tunEndpointRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *tunEndpointRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *tunEndpointRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *tunEndpointRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }

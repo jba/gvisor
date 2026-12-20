@@ -136,7 +136,7 @@ type endpoint struct {
 	inboundDispatchers []linkDispatcher
 
 	mu endpointRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	dispatcher stack.NetworkDispatcher
 
 	// packetDispatchMode controls the packet dispatcher used by this
@@ -169,11 +169,11 @@ type endpoint struct {
 
 	// addr is the address of the endpoint.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	addr tcpip.LinkAddress
 
 	// mtu (maximum transmission unit) is the maximum size of a packet.
-	// +checklocks:mu
+	//checklocks:guard mu
 	mtu uint32
 }
 
@@ -944,7 +944,7 @@ type InjectableEndpoint struct {
 	endpoint
 
 	mu injectableEndpointRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	dispatcher stack.NetworkDispatcher
 }
 

@@ -19,28 +19,28 @@ package tcp
 // +stateify savable
 type segmentQueue struct {
 	mu segmentQueueMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	list segmentList `state:"wait"`
 	ep   *Endpoint
-	// +checklocks:mu
+	//checklocks:guard mu
 	frozen bool
 	// memUsed is the total memory, as given by segMemSize, of the segments
 	// in list.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	memUsed int64
 }
 
 // emptyLocked is equivalent to empty with q.mu already held.
 //
-// +checklocks:q.mu
+//checklocks:guard q.mu
 func (q *segmentQueue) emptyLocked() bool {
 	return q.list.Empty()
 }
 
 // empty determines if the queue is empty.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *segmentQueue) empty() bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -57,7 +57,7 @@ const zeroPayloadHeadroom = 64 << 10
 // If enqueue succeeds, the queue acquires its own reference and returns true.
 // Otherwise it returns false. The caller retains its reference in either case.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *segmentQueue) enqueue(s *segment) bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -90,7 +90,7 @@ func (q *segmentQueue) enqueue(s *segment) bool {
 // Ownership is transferred to the caller, who is responsible for decrementing
 // the ref count when done.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *segmentQueue) dequeue() *segment {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -108,7 +108,7 @@ func (q *segmentQueue) dequeue() *segment {
 // future segmentQueue.enqueue will return false and not add the segment to the
 // queue till the queue is unfroze with a corresponding segmentQueue.thaw call.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *segmentQueue) freeze() {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -118,7 +118,7 @@ func (q *segmentQueue) freeze() {
 // thaw unfreezes a previously frozen queue using segmentQueue.freeze() and
 // allows new segments to be queued again.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *segmentQueue) thaw() {
 	q.mu.Lock()
 	defer q.mu.Unlock()

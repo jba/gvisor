@@ -131,13 +131,13 @@ func (l *TCPListener) Addr() net.Addr {
 type deadlineTimer struct {
 	mu sync.Mutex
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	readTimer *time.Timer
-	// +checklocks:mu
+	//checklocks:guard mu
 	readCancelCh chan struct{}
-	// +checklocks:mu
+	//checklocks:guard mu
 	writeTimer *time.Timer
-	// +checklocks:mu
+	//checklocks:guard mu
 	writeCancelCh chan struct{}
 }
 
@@ -148,7 +148,7 @@ func newDeadlineTimer() deadlineTimer {
 	}
 }
 
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *deadlineTimer) readCancel() <-chan struct{} {
 	d.mu.Lock()
 	c := d.readCancelCh
@@ -156,7 +156,7 @@ func (d *deadlineTimer) readCancel() <-chan struct{} {
 	return c
 }
 
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *deadlineTimer) writeCancel() <-chan struct{} {
 	d.mu.Lock()
 	c := d.writeCancelCh
@@ -170,7 +170,7 @@ func (d *deadlineTimer) writeCancel() <-chan struct{} {
 // d.writeCancelCh and d.writeTimer. checklocks verifies that d.mu is held,
 // but cannot prove that the arguments identify the matching fields of d.
 //
-// +checklocks:d.mu
+//checklocks:guard d.mu
 func (d *deadlineTimer) setDeadline(cancelCh *chan struct{}, timer **time.Timer, t time.Time) {
 	if *timer != nil && !(*timer).Stop() {
 		*cancelCh = make(chan struct{})
@@ -211,7 +211,7 @@ func (d *deadlineTimer) setDeadline(cancelCh *chan struct{}, timer **time.Timer,
 // SetReadDeadline implements net.Conn.SetReadDeadline and
 // net.PacketConn.SetReadDeadline.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *deadlineTimer) SetReadDeadline(t time.Time) error {
 	d.mu.Lock()
 	d.setDeadline(&d.readCancelCh, &d.readTimer, t)
@@ -222,7 +222,7 @@ func (d *deadlineTimer) SetReadDeadline(t time.Time) error {
 // SetWriteDeadline implements net.Conn.SetWriteDeadline and
 // net.PacketConn.SetWriteDeadline.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *deadlineTimer) SetWriteDeadline(t time.Time) error {
 	d.mu.Lock()
 	d.setDeadline(&d.writeCancelCh, &d.writeTimer, t)
@@ -232,7 +232,7 @@ func (d *deadlineTimer) SetWriteDeadline(t time.Time) error {
 
 // SetDeadline implements net.Conn.SetDeadline and net.PacketConn.SetDeadline.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *deadlineTimer) SetDeadline(t time.Time) error {
 	d.mu.Lock()
 	d.setDeadline(&d.readCancelCh, &d.readTimer, t)
@@ -259,7 +259,7 @@ type TCPConn struct {
 	// read contains bytes that have been read from the endpoint,
 	// but haven't yet been returned.
 	//
-	// +checklocks:readMu
+	//checklocks:guard readMu
 	read []byte
 }
 
@@ -360,8 +360,8 @@ func commonRead(b []byte, ep tcpip.Endpoint, wq *waiter.Queue, deadline <-chan s
 
 // Read implements net.Conn.Read.
 //
-// +checklocksexclude:c.readMu
-// +checklocksexclude:c.deadlineTimer.mu
+//checklocks:exclude c.readMu
+//checklocks:exclude c.deadlineTimer.mu
 func (c *TCPConn) Read(b []byte) (int, error) {
 	c.readMu.Lock()
 	defer c.readMu.Unlock()
@@ -377,7 +377,7 @@ func (c *TCPConn) Read(b []byte) (int, error) {
 
 // Write implements net.Conn.Write.
 //
-// +checklocksexclude:c.deadlineTimer.mu
+//checklocks:exclude c.deadlineTimer.mu
 func (c *TCPConn) Write(b []byte) (int, error) {
 	deadline := c.writeCancel()
 
@@ -647,7 +647,7 @@ func (c *UDPConn) RemoteAddr() net.Addr {
 
 // Read implements net.Conn.Read
 //
-// +checklocksexclude:c.deadlineTimer.mu
+//checklocks:exclude c.deadlineTimer.mu
 func (c *UDPConn) Read(b []byte) (int, error) {
 	bytesRead, _, err := c.ReadFrom(b)
 	return bytesRead, err
@@ -655,7 +655,7 @@ func (c *UDPConn) Read(b []byte) (int, error) {
 
 // ReadFrom implements net.PacketConn.ReadFrom.
 //
-// +checklocksexclude:c.deadlineTimer.mu
+//checklocks:exclude c.deadlineTimer.mu
 func (c *UDPConn) ReadFrom(b []byte) (int, net.Addr, error) {
 	deadline := c.readCancel()
 
@@ -669,14 +669,14 @@ func (c *UDPConn) ReadFrom(b []byte) (int, net.Addr, error) {
 
 // Write implements net.Conn.Write.
 //
-// +checklocksexclude:c.deadlineTimer.mu
+//checklocks:exclude c.deadlineTimer.mu
 func (c *UDPConn) Write(b []byte) (int, error) {
 	return c.WriteTo(b, nil)
 }
 
 // WriteTo implements net.PacketConn.WriteTo.
 //
-// +checklocksexclude:c.deadlineTimer.mu
+//checklocks:exclude c.deadlineTimer.mu
 func (c *UDPConn) WriteTo(b []byte, addr net.Addr) (int, error) {
 	deadline := c.writeCancel()
 

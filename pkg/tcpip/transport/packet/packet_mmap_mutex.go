@@ -26,75 +26,86 @@ type packetMmaplockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) Lock() {
 	locking.AddGLock(packetMmapprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) NestedLock(i packetMmaplockNameIndex) {
 	locking.AddGLock(packetMmapprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) Unlock() {
 	m.mu.Unlock()
 	locking.DelGLock(packetMmapprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) NestedUnlock(i packetMmaplockNameIndex) {
 	m.mu.Unlock()
 	locking.DelGLock(packetMmapprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLock locks m for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) RLock() {
 	locking.AddGLock(packetMmapprefixIndex, -1) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // NestedRLock locks m for reading knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) NestedRLock(i packetMmaplockNameIndex) {
 	locking.AddGLock(packetMmapprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // RUnlock undoes a single RLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) RUnlock() {
 	m.mu.RUnlock()
 	locking.DelGLock(packetMmapprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedRUnlock undoes a single NestedRLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) NestedRUnlock(i packetMmaplockNameIndex) {
 	m.mu.RUnlock()
 	locking.DelGLock(packetMmapprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLockBypass locks m for reading without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) RLockBypass() {
 	m.mu.RLock()
 }
 
 // RUnlockBypass undoes a single RLockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) RUnlockBypass() {
 	m.mu.RUnlock()
 }
 
 // DowngradeLock atomically unlocks rw for writing and locks it for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *packetMmapRWMutex) DowngradeLock() {
 	m.mu.DowngradeLock()
 }

@@ -95,7 +95,7 @@ type machine struct {
 	// reservedWaiters is the number of getForPageTables callers that wait on
 	// reservedAvailable.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	reservedWaiters int
 
 	// maxSlots is the maximum number of memory slots supported by the machine.

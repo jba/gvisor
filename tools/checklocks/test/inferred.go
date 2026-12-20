@@ -20,10 +20,10 @@ import (
 
 type inferredStruct struct {
 	mu             sync.Mutex
-	guardedField   int // +checklocksfail
+	guardedField   int //checklocks:fail
 	unguardedField int
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	declaredField int
 }
 
@@ -40,12 +40,12 @@ func testInferredNegative(tc *inferredStruct) {
 type ignoredInferredStruct struct {
 	mu sync.Mutex
 
-	// +checklocksignore
+	//checklocks:ignore
 	prefix  int
-	postfix int // +checklocksignore
+	postfix int //checklocks:ignore
 
-	// +checklocksignore
-	// +checklocks:mu
+	//checklocks:ignore
+	//checklocks:guard mu
 	guarded int
 }
 
@@ -57,11 +57,11 @@ func testInferredIgnored(tc *ignoredInferredStruct) {
 	tc.mu.Unlock()
 
 	// Ignoring inference does not disable an explicit guard.
-	tc.guarded = 2 // +checklocksfail=invalid field access
+	tc.guarded = 2 //checklocks:fail invalid field access
 }
 
-// +checklocks:tc.mu
-// +checklocks:other.mu
+//checklocks:guard tc.mu
+//checklocks:guard other.mu
 func testInferredDeclaredName(tc, other *inferredStruct) {
 	tc.declaredField = 1
 }
@@ -71,33 +71,33 @@ type inferredNestedGuardStruct struct {
 	mu    sync.RWMutex
 	inner *inferredNestedGuardStruct
 
-	// +checklocks:inner.mu
+	//checklocks:guard inner.mu
 	guardedField int
 
-	// +checklocks:inner.mu
-	additionallyGuardedField int // +checklocksfail=may require checklocks annotation for mu, used with lock held 100% of the time
+	//checklocks:guard inner.mu
+	additionallyGuardedField int //checklocks:fail may require checklocks annotation for mu, used with lock held 100% of the time
 
-	// +checklocks:inner.mu
+	//checklocks:guard inner.mu
 	writeField int
 }
 
-// +checklocks:tc.inner.mu
+//checklocks:guard tc.inner.mu
 func testInferredNestedDeclaredGuard(tc *inferredNestedGuardStruct) {
 	tc.guardedField = 1
 }
 
-// +checklocks:tc.inner.mu
-// +checklocks:tc.mu
+//checklocks:guard tc.inner.mu
+//checklocks:guard tc.mu
 func testInferredDistinctOwner(tc *inferredNestedGuardStruct) {
 	tc.additionallyGuardedField = 1
 }
 
-// +checklocks:tc.mu
+//checklocks:guard tc.mu
 func testInferredWrongOwner(tc *inferredNestedGuardStruct) {
-	tc.additionallyGuardedField = 1 // +checklocksfail=invalid field access
+	tc.additionallyGuardedField = 1 //checklocks:fail invalid field access
 }
 
-// +checklocksread:tc.inner.mu
+//checklocks:read tc.inner.mu
 func testInferredWrongMode(tc *inferredNestedGuardStruct) {
-	tc.writeField = 1 // +checklocksfail=invalid field access
+	tc.writeField = 1 //checklocks:fail invalid field access
 }

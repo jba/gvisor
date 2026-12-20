@@ -25,7 +25,7 @@ func (dev *accelDevice) StateFields() []string {
 
 func (dev *accelDevice) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (dev *accelDevice) StateSave(stateSinkObject state.Sink) {
 	dev.beforeSave()
 	stateSinkObject.Save(0, &dev.mu)
@@ -38,7 +38,7 @@ func (dev *accelDevice) StateSave(stateSinkObject state.Sink) {
 
 func (dev *accelDevice) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (dev *accelDevice) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &dev.mu)
 	stateSourceObject.LoadUint32(1, &dev.minor)
@@ -61,7 +61,7 @@ func (r *DevAddrRange) StateFields() []string {
 
 func (r *DevAddrRange) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *DevAddrRange) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.SaveUint64(0, &r.Start)
@@ -70,7 +70,7 @@ func (r *DevAddrRange) StateSave(stateSinkObject state.Sink) {
 
 func (r *DevAddrRange) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *DevAddrRange) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &r.Start)
 	stateSourceObject.LoadUint64(1, &r.End)
@@ -88,7 +88,7 @@ func (s *DevAddrSet) StateFields() []string {
 
 func (s *DevAddrSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *DevAddrSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -98,12 +98,12 @@ func (s *DevAddrSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *DevAddrSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *DevAddrSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]DevAddrFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *DevAddrSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -130,7 +130,7 @@ func (n *DevAddrnode) StateFields() []string {
 
 func (n *DevAddrnode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *DevAddrnode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -145,7 +145,7 @@ func (n *DevAddrnode) StateSave(stateSinkObject state.Sink) {
 
 func (n *DevAddrnode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *DevAddrnode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -171,7 +171,7 @@ func (d *DevAddrFlatSegment) StateFields() []string {
 
 func (d *DevAddrFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *DevAddrFlatSegment) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.SaveUint64(0, &d.Start)
@@ -181,7 +181,7 @@ func (d *DevAddrFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (d *DevAddrFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *DevAddrFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &d.Start)
 	stateSourceObject.LoadUint64(1, &d.End)

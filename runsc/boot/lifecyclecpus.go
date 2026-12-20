@@ -39,12 +39,12 @@ type lifecycleCPUs struct {
 
 	// holds is the number of holds on the temporary GOMAXPROCS.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	holds int
 
 	// restoring is true while restore holds the temporary GOMAXPROCS.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	restoring bool
 }
 
@@ -91,7 +91,7 @@ func (c *lifecycleCPUs) releaseForRestore() {
 	}
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *lifecycleCPUs) holdLocked() {
 	if c.holds == 0 {
 		gomaxprocs.Add(c.procs)
@@ -99,7 +99,7 @@ func (c *lifecycleCPUs) holdLocked() {
 	c.holds++
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *lifecycleCPUs) releaseLocked() {
 	c.holds--
 	if c.holds == 0 {

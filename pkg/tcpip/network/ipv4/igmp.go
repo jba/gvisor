@@ -136,7 +136,7 @@ func (igmp *igmpState) Enabled() bool {
 
 // SendReport implements ip.MulticastGroupProtocol.
 //
-// +checklocksread:igmp.ep.mu
+//checklocks:read igmp.ep.mu
 func (igmp *igmpState) SendReport(groupAddress netip.Addr) (bool, tcpip.Error) {
 	igmpType := header.IGMPv2MembershipReport
 	switch igmp.mode {
@@ -151,7 +151,7 @@ func (igmp *igmpState) SendReport(groupAddress netip.Addr) (bool, tcpip.Error) {
 
 // SendLeave implements ip.MulticastGroupProtocol.
 //
-// +checklocksread:igmp.ep.mu
+//checklocks:read igmp.ep.mu
 func (igmp *igmpState) SendLeave(groupAddress netip.Addr) tcpip.Error {
 	// As per RFC 2236 Section 6, Page 8: "If the interface state says the
 	// Querier is running IGMPv1, this action SHOULD be skipped. If the flag
@@ -214,7 +214,7 @@ func (b *igmpv3ReportBuilder) AddRecord(genericRecordType ip.MulticastGroupProto
 
 // Send implements ip.MulticastGroupProtocolV2ReportBuilder.
 //
-// +checklocksread:b.igmp.ep.mu
+//checklocks:read b.igmp.ep.mu
 func (b *igmpv3ReportBuilder) Send() (sent bool, err tcpip.Error) {
 	if len(b.records) == 0 {
 		return false, err
@@ -301,7 +301,7 @@ func (igmp *igmpState) init(ep *endpoint) {
 	})
 }
 
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) restore() {
 	igmp.genericMulticastProtocol.Restore(&igmp.ep.mu, igmp.ep.protocol.stack.InsecureRNG())
 	igmp.igmpV1Job = tcpip.NewJob(igmp.ep.protocol.stack.Clock(), &igmp.ep.mu, func() {
@@ -312,7 +312,7 @@ func (igmp *igmpState) restore() {
 	}
 }
 
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) isSourceIPValidLocked(src netip.Addr, messageType header.IGMPType) bool {
 	if messageType == header.IGMPMembershipQuery {
 		// RFC 2236 does not require the IGMP implementation to check the source IP
@@ -343,7 +343,7 @@ func (igmp *igmpState) isSourceIPValidLocked(src netip.Addr, messageType header.
 	return isSourceIPValid
 }
 
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) isPacketValidLocked(pkt *stack.PacketBuffer, messageType header.IGMPType, hasRouterAlertOption bool) bool {
 	// We can safely assume that the IP header is valid if we got this far.
 	iph := header.IPv4(pkt.NetworkHeader().Slice())
@@ -361,7 +361,7 @@ func (igmp *igmpState) isPacketValidLocked(pkt *stack.PacketBuffer, messageType 
 
 // handleIGMP handles an IGMP packet.
 //
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) handleIGMP(pkt *stack.PacketBuffer, hasRouterAlertOption bool) {
 	received := igmp.ep.stats.igmp.packetsReceived
 	hdr, ok := pkt.Data().PullUp(pkt.Data().Size())
@@ -449,7 +449,7 @@ func (igmp *igmpState) resetV1Present() {
 
 // handleMembershipQuery handles a membership query.
 //
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) handleMembershipQuery(groupAddress netip.Addr, maxRespTime time.Duration) {
 	// As per RFC 2236 Section 6, Page 10: If the maximum response time is zero
 	// then change the state to note that an IGMPv1 router is present and
@@ -473,7 +473,7 @@ func (igmp *igmpState) handleMembershipQuery(groupAddress netip.Addr, maxRespTim
 
 // handleMembershipQueryV3 handles a membership query.
 //
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) handleMembershipQueryV3(igmpHdr header.IGMPv3Query) {
 	sources, ok := igmpHdr.Sources()
 	if !ok {
@@ -491,14 +491,14 @@ func (igmp *igmpState) handleMembershipQueryV3(igmpHdr header.IGMPv3Query) {
 
 // handleMembershipReport handles a membership report.
 //
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) handleMembershipReport(groupAddress netip.Addr) {
 	igmp.genericMulticastProtocol.HandleReportLocked(groupAddress)
 }
 
 // writePacket assembles and sends an IGMP packet.
 //
-// +checklocksread:igmp.ep.mu
+//checklocks:read igmp.ep.mu
 func (igmp *igmpState) writePacket(destAddress netip.Addr, groupAddress netip.Addr, igmpType header.IGMPType) (bool, tcpip.Error) {
 	igmpView := buffer.NewViewSize(header.IGMPReportMinimumSize)
 	igmpData := header.IGMP(igmpView.AsSlice())
@@ -529,7 +529,7 @@ func (igmp *igmpState) writePacket(destAddress netip.Addr, groupAddress netip.Ad
 	)
 }
 
-// +checklocksread:igmp.ep.mu
+//checklocks:read igmp.ep.mu
 func (igmp *igmpState) writePacketInner(buf *buffer.View, reportStat tcpip.MultiCounterStat, options header.IPv4OptionsSerializer, destAddress netip.Addr) (bool, tcpip.Error) {
 	pkt := stack.NewPacketBuffer(stack.PacketBufferOptions{
 		ReserveHeaderBytes: int(igmp.ep.MaxHeaderLength()),
@@ -568,14 +568,14 @@ func (igmp *igmpState) writePacketInner(buf *buffer.View, reportStat tcpip.Multi
 // If the group already exists in the membership map, returns
 // *tcpip.ErrDuplicateAddress.
 //
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) joinGroup(groupAddress netip.Addr) {
 	igmp.genericMulticastProtocol.JoinGroupLocked(groupAddress)
 }
 
 // isInGroup returns true if the specified group has been joined locally.
 //
-// +checklocksread:igmp.ep.mu
+//checklocks:read igmp.ep.mu
 func (igmp *igmpState) isInGroup(groupAddress netip.Addr) bool {
 	return igmp.genericMulticastProtocol.IsLocallyJoinedRLocked(groupAddress)
 }
@@ -584,7 +584,7 @@ func (igmp *igmpState) isInGroup(groupAddress netip.Addr) bool {
 // delay timers associated with that group, and sends the Leave Group message
 // if required.
 //
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) leaveGroup(groupAddress netip.Addr) tcpip.Error {
 	// LeaveGroup returns false only if the group was not joined.
 	if igmp.genericMulticastProtocol.LeaveGroupLocked(groupAddress) {
@@ -597,7 +597,7 @@ func (igmp *igmpState) leaveGroup(groupAddress netip.Addr) tcpip.Error {
 // softLeaveAll leaves all groups from the perspective of IGMP, but remains
 // joined locally.
 //
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) softLeaveAll() {
 	igmp.genericMulticastProtocol.MakeAllNonMemberLocked()
 }
@@ -605,21 +605,21 @@ func (igmp *igmpState) softLeaveAll() {
 // initializeAll attempts to initialize the IGMP state for each group that has
 // been joined locally.
 //
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) initializeAll() {
 	igmp.genericMulticastProtocol.InitializeGroupsLocked()
 }
 
 // sendQueuedReports attempts to send any reports that are queued for sending.
 //
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) sendQueuedReports() {
 	igmp.genericMulticastProtocol.SendQueuedReportsLocked()
 }
 
 // setVersion sets the IGMP version.
 //
-// +checklocks:igmp.ep.mu
+//checklocks:guard igmp.ep.mu
 func (igmp *igmpState) setVersion(v IGMPVersion) IGMPVersion {
 	prev := igmp.mode
 	igmp.igmpV1Job.Cancel()
@@ -660,7 +660,7 @@ func toIGMPVersion(mode protocolMode, genericV1 bool) IGMPVersion {
 
 // getVersion returns the IGMP version.
 //
-// +checklocksread:igmp.ep.mu
+//checklocks:read igmp.ep.mu
 func (igmp *igmpState) getVersion() IGMPVersion {
 	return toIGMPVersion(igmp.mode, igmp.genericMulticastProtocol.GetV1ModeLocked())
 }

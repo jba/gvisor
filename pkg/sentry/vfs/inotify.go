@@ -78,7 +78,7 @@ type Inotify struct {
 
 	// A list of pending events for this inotify instance.
 	//
-	// +checklocks:evMu
+	//checklocks:guard evMu
 	events eventList
 
 	mu inotifyMutex `state:"nosave"`
@@ -86,12 +86,12 @@ type Inotify struct {
 	// nextWatchMinusOne is used to allocate watch descriptors on this Inotify
 	// instance. Note that Linux starts numbering watch descriptors from 1.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	nextWatchMinusOne int32
 
 	// Map from watch descriptors to watch objects.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	watches map[int32]*Watch
 }
 
@@ -292,8 +292,8 @@ func (i *Inotify) queueEvent(ev *Event) {
 //
 // Precondition: ws must be the watch set for target d.
 //
-// +checklocks:i.mu
-// +checklocks:ws.mu
+//checklocks:guard i.mu
+//checklocks:guard ws.mu
 func (i *Inotify) newWatchLocked(d *Dentry, ws *Watches, mask uint32) *Watch {
 	w := &Watch{
 		owner:  i,
@@ -314,7 +314,7 @@ func (i *Inotify) newWatchLocked(d *Dentry, ws *Watches, mask uint32) *Watch {
 
 // nextWatchIDLocked allocates and returns a new watch descriptor.
 //
-// +checklocks:i.mu
+//checklocks:guard i.mu
 func (i *Inotify) nextWatchIDLocked() int32 {
 	i.nextWatchMinusOne++
 	return i.nextWatchMinusOne
@@ -391,7 +391,7 @@ type Watches struct {
 	// ws is the map of active watches in this collection, keyed by the inotify
 	// instance id of the owner.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	ws map[uint64]*Watch
 }
 
@@ -405,7 +405,7 @@ func (w *Watches) Size() int {
 // remove detaches this instance's watch and returns the number left. The
 // target may already have detached all watches in HandleDeletion.
 //
-// +checklocks:i.mu
+//checklocks:guard i.mu
 func (w *Watches) remove(i *Inotify) int {
 	w.mu.Lock()
 	defer w.mu.Unlock()

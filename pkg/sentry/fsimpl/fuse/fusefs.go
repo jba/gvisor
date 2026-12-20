@@ -348,7 +348,8 @@ func parseOptions(ctx context.Context, creds *auth.Credentials, data string) (*f
 }
 
 // newFUSEFilesystem creates a new FUSE filesystem.
-// +checklocks:fuseFD.mu
+//
+//checklocks:guard fuseFD.mu
 func newFUSEFilesystem(ctx context.Context, vfsObj *vfs.VirtualFilesystem, fsType *FilesystemType, fuseFD *DeviceFD, devMinor uint32, opts *filesystemOptions) (*filesystem, error) {
 	if fuseFD.conn == nil {
 		conn, err := newFUSEConnection(ctx, fuseFD, opts)

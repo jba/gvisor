@@ -185,16 +185,16 @@ func (i *inode) closeHostFDs() {
 //   - !d.isSynthetic().
 //   - i.metadataMu is locked.
 //
-// +checklocks:i.metadataMu
+//checklocks:guard i.metadataMu
 func (i *inode) updateMetadataLocked(ctx context.Context, h handle) error {
 	// Need checklocksforce below because checklocks has no way of knowing that
 	// i.impl.(*dentryImpl).dentry == d. It can't know that the right metadataMu
 	// is already locked.
 	switch it := i.impl.(type) {
 	case *lisafsInode:
-		return it.updateMetadataLocked(ctx, h) // +checklocksforce: acquired by precondition.
+		return it.updateMetadataLocked(ctx, h) //checklocks:force acquired by precondition.
 	case *directfsInode:
-		return it.updateMetadataLocked(h) // +checklocksforce: acquired by precondition.
+		return it.updateMetadataLocked(h) //checklocks:force acquired by precondition.
 	default:
 		panic("unknown inode implementation")
 	}
@@ -254,7 +254,7 @@ func (i *inode) destroyImpl(ctx context.Context, d *dentry) {
 
 // Postcondition: Caller must do dentry caching appropriately.
 //
-// +checklocksread:d.opMu
+//checklocks:read d.opMu
 func (d *dentry) getRemoteChild(ctx context.Context, name string) (*dentry, error) {
 	switch it := d.inode.impl.(type) {
 	case *lisafsInode:
@@ -274,7 +274,7 @@ func (d *dentry) getRemoteChild(ctx context.Context, name string) (*dentry, erro
 //
 // Postcondition: The returned dentry is already cached appropriately.
 //
-// +checklocksread:d.opMu
+//checklocks:read d.opMu
 func (i *inode) getRemoteChildAndWalkPathLocked(ctx context.Context, rp resolvingPath, ds **[]*dentry, d *dentry) (*dentry, error) {
 	switch it := i.impl.(type) {
 	case *lisafsInode:
@@ -290,7 +290,7 @@ func (i *inode) getRemoteChildAndWalkPathLocked(ctx context.Context, rp resolvin
 
 // Precondition: !d.isSynthetic().
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) listXattrImpl(ctx context.Context, size uint64) ([]string, error) {
 	switch it := d.inode.impl.(type) {
 	case *lisafsInode:
@@ -304,7 +304,7 @@ func (d *dentry) listXattrImpl(ctx context.Context, size uint64) ([]string, erro
 
 // Precondition: !d.isSynthetic().
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) getXattrImpl(ctx context.Context, opts *vfs.GetXattrOptions) (string, error) {
 	switch it := d.inode.impl.(type) {
 	case *lisafsInode:
@@ -318,7 +318,7 @@ func (d *dentry) getXattrImpl(ctx context.Context, opts *vfs.GetXattrOptions) (s
 
 // Precondition: !d.isSynthetic().
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) setXattrImpl(ctx context.Context, opts *vfs.SetXattrOptions) error {
 	switch it := d.inode.impl.(type) {
 	case *lisafsInode:
@@ -332,7 +332,7 @@ func (d *dentry) setXattrImpl(ctx context.Context, opts *vfs.SetXattrOptions) er
 
 // Precondition: !d.isSynthetic().
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) removeXattrImpl(ctx context.Context, name string) error {
 	switch it := d.inode.impl.(type) {
 	case *lisafsInode:
@@ -346,7 +346,7 @@ func (d *dentry) removeXattrImpl(ctx context.Context, name string) error {
 
 // Precondition: !d.isSynthetic().
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) mknod(ctx context.Context, name string, creds *auth.Credentials, opts *vfs.MknodOptions) (*dentry, error) {
 	switch it := d.inode.impl.(type) {
 	case *lisafsInode:
@@ -457,7 +457,7 @@ func (i *inode) allocate(ctx context.Context, mode, offset, length uint64) error
 //   - !d.isSynthetic().
 //   - fs.renameMu is locked.
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) connect(ctx context.Context, sockType linux.SockType) (int, error) {
 	creds := auth.CredentialsOrNilFromContext(ctx)
 	// The host reports these IDs as the client's SO_PEERCRED, which Linux
@@ -553,7 +553,7 @@ func (fs *filesystem) restoreRoot(ctx context.Context, opts *vfs.CompleteRestore
 //   - !d.isSynthetic().
 //   - d.parent != nil and has been restored.
 //
-// +checklocksread:d.inode.fs.renameMu
+//checklocks:read d.inode.fs.renameMu
 func (d *dentry) restoreFile(ctx context.Context, opts *vfs.CompleteRestoreOptions) error {
 	switch it := d.inode.impl.(type) {
 	case *lisafsInode:
@@ -597,7 +597,7 @@ func (d *dentry) restoreFile(ctx context.Context, opts *vfs.CompleteRestoreOptio
 		parentInode := parent.inode.impl.(*directfsInode)
 		if _, ok := it.fs.savedHostBoundSockets[d.inode]; ok {
 			// The Sentry cannot bind a host path. Use lisafs.
-			if err := parentInode.ensureLisafsControlFD(ctx, parent); err != nil { // +checklocksforce: parent shares fs.
+			if err := parentInode.ensureLisafsControlFD(ctx, parent); err != nil { //checklocks:force parent shares fs.
 				return fmt.Errorf("cannot get lisafs control FD for the parent of %q in mount %q: %w", genericDebugPathname(it.fs, d), it.fs.iopts.UniqueID, err)
 			}
 			inode, err := d.rebindHostSocket(ctx, parentInode.controlFDLisa)
@@ -660,7 +660,7 @@ func (d *dentry) readHandleForDeleted(ctx context.Context) (handle, error) {
 //   - fs.renameMu must be locked.
 //   - InteropModeShared is in effect.
 //
-// +checklocksread:r.start.inode.fs.renameMu
+//checklocks:read r.start.inode.fs.renameMu
 func (r *revalidateState) doRevalidation(ctx context.Context, vfsObj *vfs.VirtualFilesystem, ds **[]*dentry) error {
 	// Skip synthetic dentries because there is no actual implementation that can
 	// be used to walk the remote filesystem. A start dentry cannot be replaced.

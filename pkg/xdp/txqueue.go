@@ -74,7 +74,7 @@ type TXQueue struct {
 // Reserve reserves descriptors in the queue. If toReserve descriptors cannot
 // be reserved, none are reserved.
 //
-// +checklocks:umem.mu
+//checklocks:guard umem.mu
 func (tq *TXQueue) Reserve(umem *UMEM, toReserve uint32) (nReserved, index uint32) {
 	if umem.nFreeFrames < toReserve || tq.free(toReserve) < toReserve {
 		return 0, 0

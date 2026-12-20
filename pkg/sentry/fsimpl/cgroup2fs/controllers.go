@@ -102,7 +102,8 @@ type controller interface {
 }
 
 // newController instantiates a new controller of the given type for the specified cgroup.
-// +checklocksread:c.fs.treeMu
+//
+//checklocks:read c.fs.treeMu
 func (c *cgroup) newController(cType kernel.Cgroup2Ctrl) controller {
 	var parent controller
 	if c.parent != nil {

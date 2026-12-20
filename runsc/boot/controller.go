@@ -788,7 +788,7 @@ func (cm *containerManager) WaitRestore(*struct{}, *struct{}) error {
 	return err
 }
 
-// +checklocksexclude:cm.l.k.fsSaveMu
+//checklocks:exclude cm.l.k.fsSaveMu
 func (cm *containerManager) WaitFSCheckpoint(*struct{}, *struct{}) error {
 	log.Debugf("containerManager.WaitFSCheckpoint")
 	err := cm.l.k.WaitForFSSave()
@@ -989,7 +989,7 @@ func (cm *containerManager) ContainerRuntimeState(cid *string, state *sentryapi.
 
 // FSSave collects a filesystem checkpoint.
 //
-// +checklocksexclude:cm.l.k.fsSaveMu
+//checklocks:exclude cm.l.k.fsSaveMu
 func (cm *containerManager) FSSave(args *sentryapi.FSSaveArgs, _ *struct{}) error {
 	log.Debugf("containerManager.FSSave")
 	kopts, err := convertToKernelFSSaveOpts(args)

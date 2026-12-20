@@ -22,7 +22,6 @@ import (
 	"go/types"
 	"regexp"
 	"slices"
-	"strings"
 
 	"github.com/jba/directives"
 	"golang.org/x/tools/go/analysis/passes/buildssa"
@@ -358,11 +357,11 @@ type lockFunctionFacts struct {
 	//	a int
 	// }
 	//
-	// // +checklocks:a.mu
+	// //checklocks:guard a.mu
 	// func xyz(a *A) {..}
 	// ```
 	//
-	// '`+checklocks:a.mu' will result in an entry in this map as shown below.
+	// '//checklocks:guard a.mu' will result in an entry in this map as shown below.
 	// HeldOnEntry: {"a.mu" => {Resolver: &parameterGuard{Index: 0}}
 	HeldOnEntry map[string]functionGuardInfo
 
@@ -387,36 +386,40 @@ type lockFunctionFacts struct {
 // AFact implements analysis.Fact.AFact.
 func (*lockFunctionFacts) AFact() {}
 
-// checkGuard validates the guardName.
-func (lff *lockFunctionFacts) checkGuard(pc *passContext, d *ast.FuncDecl, guardName string, exclusive bool, allowReturn bool) (functionGuardInfo, bool) {
+// checkGuard resolves and validates the guard in the directive dir.
+func (lff *lockFunctionFacts) checkGuard(pc *passContext, d *ast.FuncDecl, dir *ast.Directive, exclusive bool, allowReturn bool) (string, functionGuardInfo, bool) {
+	guardName, res, lockObj, ok := pc.resolveFunctionGuard(d, dir, allowReturn)
+	if !ok {
+		return "", functionGuardInfo{}, false
+	}
 	if fg, ok := lff.ExcludedOnEntry[guardName]; ok {
 		if exclusive || !fg.Exclusive {
 			pc.maybeFail(d.Pos(), "annotation %s cannot be both required and forbidden", guardName)
-			return functionGuardInfo{}, false
+			return "", functionGuardInfo{}, false
 		}
 	}
 	if _, ok := lff.HeldOnEntry[guardName]; ok {
 		pc.maybeFail(d.Pos(), "annotation %s specified more than once, already required", guardName)
-		return functionGuardInfo{}, false
+		return "", functionGuardInfo{}, false
 	}
 	if _, ok := lff.HeldOnExit[guardName]; ok {
 		pc.maybeFail(d.Pos(), "annotation %s specified more than once, already acquired", guardName)
-		return functionGuardInfo{}, false
-	}
-	res, lockObj, ok := pc.resolveFunctionGuard(d, guardName, allowReturn)
-	if !ok {
-		return functionGuardInfo{}, false
+		return "", functionGuardInfo{}, false
 	}
 	if !exclusive && !pc.validateMutex(d.Pos(), lockObj, false /* exclusive */) {
-		return functionGuardInfo{}, false
+		return "", functionGuardInfo{}, false
 	}
-	return functionGuardInfo{
+	return guardName, functionGuardInfo{
 		Resolver:  res,
 		Exclusive: exclusive,
 	}, true
 }
 
-func (lff *lockFunctionFacts) addExcludes(pc *passContext, d *ast.FuncDecl, guardName string, exclusiveOnly bool) {
+func (lff *lockFunctionFacts) addExcludes(pc *passContext, d *ast.FuncDecl, dir *ast.Directive, exclusiveOnly bool) {
+	guardName, res, _, ok := pc.resolveFunctionGuard(d, dir, false /* allowReturn */)
+	if !ok {
+		return
+	}
 	if _, ok := lff.ExcludedOnEntry[guardName]; ok {
 		pc.maybeFail(d.Pos(), "annotation %s specified more than once, already forbidden", guardName)
 		return
@@ -426,11 +429,6 @@ func (lff *lockFunctionFacts) addExcludes(pc *passContext, d *ast.FuncDecl, guar
 			pc.maybeFail(d.Pos(), "annotation %s cannot be both required and forbidden", guardName)
 			return
 		}
-	}
-
-	res, _, ok := pc.resolveFunctionGuard(d, guardName, false /* allowReturn */)
-	if !ok {
-		return
 	}
 	if lff.ExcludedOnEntry == nil {
 		lff.ExcludedOnEntry = make(map[string]functionGuardInfo)
@@ -442,8 +440,8 @@ func (lff *lockFunctionFacts) addExcludes(pc *passContext, d *ast.FuncDecl, guar
 }
 
 // addGuardedBy adds a field to both HeldOnEntry and HeldOnExit.
-func (lff *lockFunctionFacts) addGuardedBy(pc *passContext, d *ast.FuncDecl, guardName string, exclusive bool) {
-	if fg, ok := lff.checkGuard(pc, d, guardName, exclusive, false /* allowReturn */); ok {
+func (lff *lockFunctionFacts) addGuardedBy(pc *passContext, d *ast.FuncDecl, dir *ast.Directive, exclusive bool) {
+	if guardName, fg, ok := lff.checkGuard(pc, d, dir, exclusive, false /* allowReturn */); ok {
 		if lff.HeldOnEntry == nil {
 			lff.HeldOnEntry = make(map[string]functionGuardInfo)
 		}
@@ -456,8 +454,8 @@ func (lff *lockFunctionFacts) addGuardedBy(pc *passContext, d *ast.FuncDecl, gua
 }
 
 // addAcquires adds a field to HeldOnExit.
-func (lff *lockFunctionFacts) addAcquires(pc *passContext, d *ast.FuncDecl, guardName string, exclusive bool) {
-	if fg, ok := lff.checkGuard(pc, d, guardName, exclusive, true /* allowReturn */); ok {
+func (lff *lockFunctionFacts) addAcquires(pc *passContext, d *ast.FuncDecl, dir *ast.Directive, exclusive bool) {
+	if guardName, fg, ok := lff.checkGuard(pc, d, dir, exclusive, true /* allowReturn */); ok {
 		if lff.HeldOnExit == nil {
 			lff.HeldOnExit = make(map[string]functionGuardInfo)
 		}
@@ -466,8 +464,8 @@ func (lff *lockFunctionFacts) addAcquires(pc *passContext, d *ast.FuncDecl, guar
 }
 
 // addReleases adds a field to HeldOnEntry.
-func (lff *lockFunctionFacts) addReleases(pc *passContext, d *ast.FuncDecl, guardName string, exclusive bool) {
-	if fg, ok := lff.checkGuard(pc, d, guardName, exclusive, false /* allowReturn */); ok {
+func (lff *lockFunctionFacts) addReleases(pc *passContext, d *ast.FuncDecl, dir *ast.Directive, exclusive bool) {
+	if guardName, fg, ok := lff.checkGuard(pc, d, dir, exclusive, false /* allowReturn */); ok {
 		if lff.HeldOnEntry == nil {
 			lff.HeldOnEntry = make(map[string]functionGuardInfo)
 		}
@@ -498,27 +496,29 @@ type lockTypeFacts struct {
 // AFact implements analysis.Fact.AFact.
 func (*lockTypeFacts) AFact() {}
 
-func (ltf *lockTypeFacts) addTypeAlias(pc *passContext, ts *ast.TypeSpec, structType *types.Struct, guardName string) {
-	parts := strings.Split(guardName, "=")
-	if len(parts) != 2 {
+func (ltf *lockTypeFacts) addTypeAlias(pc *passContext, ts *ast.TypeSpec, structType *types.Struct, dir *ast.Directive) {
+	guardName := dir.Args
+	args, err := dir.ParseArgs()
+	if err != nil || len(args) != 2 {
+		pc.maybeFail(ts.Pos(), "invalid annotation %s for alias: want two arguments", guardName)
+		return
+	}
+	left, lerr := directives.ParseArgExpr(args[0])
+	right, rerr := directives.ParseArgExpr(args[1])
+	if lerr != nil || rerr != nil {
 		pc.maybeFail(ts.Pos(), "invalid annotation %s for alias", guardName)
 		return
 	}
-
-	leftName := parts[0]
-	rightName := parts[1]
-	if leftName == rightName {
+	if types.ExprString(left) == types.ExprString(right) {
 		pc.maybeFail(ts.Pos(), "alias annotation %s refers to the same lock", guardName)
 		return
 	}
 
-	leftParts := strings.Split(leftName, ".")
-	leftFL, leftPrefixLens, leftObjs, ok := pc.resolveFieldListParts(ts.Pos(), structType, leftParts)
+	leftFL, leftPrefixLens, leftObjs, ok := pc.resolveFieldPath(ts.Pos(), structType, left)
 	if !ok {
 		return
 	}
-	rightParts := strings.Split(rightName, ".")
-	rightFL, rightPrefixLens, rightObjs, ok := pc.resolveFieldListParts(ts.Pos(), structType, rightParts)
+	rightFL, rightPrefixLens, rightObjs, ok := pc.resolveFieldPath(ts.Pos(), structType, right)
 	if !ok {
 		return
 	}
@@ -644,82 +644,40 @@ func (pc *passContext) validateMutex(pos token.Pos, obj types.Object, exclusive 
 	return true
 }
 
-// resolveFieldListParts resolves parts as a path of fields selected from
+// resolveFieldPath resolves expr as a path of fields selected from
 // structType. It returns the fieldList for the whole path, the length of the
-// fieldList for each prefix of parts, and the field each part denotes.
-func (pc *passContext) resolveFieldListParts(pos token.Pos, structType *types.Struct, parts []string) (fieldList, []int, []types.Object, bool) {
-	var expr ast.Expr
-	for _, part := range parts {
-		if expr == nil {
-			expr = ast.NewIdent(part)
-		} else {
-			expr = &ast.SelectorExpr{X: expr, Sel: ast.NewIdent(part)}
-		}
-	}
+// fieldList after each name, and the field each name denotes.
+func (pc *passContext) resolveFieldPath(pos token.Pos, structType *types.Struct, expr ast.Expr) (fieldList, []int, []types.Object, bool) {
 	steps, err := directives.ResolvePath(pc.pass.Fset, nil, structType, expr)
 	if err != nil {
 		if n := len(steps); n > 0 {
 			if _, ok := resolveStruct(steps[n-1].Field.Type()); !ok {
 				// N.B. This is associated with the original position.
-				pc.maybeFail(pos, "field %s expected to be struct", parts[n-1])
+				pc.maybeFail(pos, "field %s expected to be struct", steps[n-1].Name.Name)
 			}
 		}
 		return nil, nil, nil, false
 	}
-	var fl fieldList
-	var prefixLens []int
+	fl, prefixLens := pc.fieldListFor(structType, steps)
 	var objs []types.Object
-	t := types.Type(structType)
 	for _, step := range steps {
-		for _, i := range step.Index {
-			st, _ := resolveStruct(t)
-			f := st.Field(i)
-			fl = append(fl, pc.fieldEntryFor(f, i))
-			t = f.Type()
-		}
-		prefixLens = append(prefixLens, len(fl))
 		objs = append(objs, step.Field)
 	}
 	return fl, prefixLens, objs, true
 }
 
-// maybeFindFieldList resolves the given object.
-//
-// Parts may be the empty list, unlike findFieldList.
-func (pc *passContext) maybeFindFieldListObj(pos token.Pos, obj types.Object, parts []string) (fieldList, types.Object, bool) {
-	if len(parts) > 0 {
-		structType, ok := resolveStruct(obj.Type())
-		if !ok {
-			// This does not have any fields; the access is not allowed.
-			pc.maybeFail(pos, "attempted field access on non-struct")
-			return nil, nil, false
-		}
-		fl, _, objs, ok := pc.resolveFieldListParts(pos, structType, parts)
-		if !ok {
-			return nil, nil, false
-		}
-		return fl, objs[len(objs)-1], true
-	}
-
-	return nil, obj, true
-}
-
-// findFieldGuardResolver finds a symbol resolver.
-type findFieldGuardResolver func(pos token.Pos, guardName string) (fieldGuardResolver, bool)
-
-// findFunctionGuardResolver finds a symbol resolver.
-type findFunctionGuardResolver func(pos token.Pos, guardName string) (functionGuardResolver, bool)
-
 // fillLockGuardFacts fills the facts with guard information.
-func (pc *passContext) fillLockGuardFacts(obj types.Object, anns []annotation, find findFieldGuardResolver, lgf *lockGuardFacts) {
+//
+// guard handles a guard directive.
+func (pc *passContext) fillLockGuardFacts(obj types.Object, anns []annotation, guard func(*ast.Directive), lgf *lockGuardFacts) {
 	{
-		pc.extractAnnotations(anns, map[string]func(string){
-			"readany": func(p string) {
+		pc.extractAnnotations(anns, map[string]func(annotation){
+			"readany": func(an annotation) {
 				if field, ok := obj.(*types.Var); !ok || !field.IsField() {
 					pc.maybeFail(obj.Pos(), "checklocksreadany is only valid on fields")
 					return
 				}
-				if p != "" {
+				if an.arg != "" {
 					pc.maybeFail(obj.Pos(), "checklocksreadany does not take arguments")
 					return
 				}
@@ -728,7 +686,7 @@ func (pc *passContext) fillLockGuardFacts(obj types.Object, anns []annotation, f
 				}
 				lgf.ReadAny = true
 			},
-			"atomic": func(string) {
+			"atomic": func(annotation) {
 				switch lgf.AtomicDisposition {
 				case atomicRequired:
 					pc.maybeFail(obj.Pos(), "annotation is redundant, already atomic required")
@@ -737,7 +695,7 @@ func (pc *passContext) fillLockGuardFacts(obj types.Object, anns []annotation, f
 				}
 				lgf.AtomicDisposition = atomicRequired
 			},
-			"ignore": func(string) {
+			"ignore": func(annotation) {
 				switch lgf.AtomicDisposition {
 				case atomicIgnore:
 					pc.maybeFail(obj.Pos(), "annotation is redundant, already atomic ignored")
@@ -746,28 +704,12 @@ func (pc *passContext) fillLockGuardFacts(obj types.Object, anns []annotation, f
 				}
 				lgf.AtomicDisposition = atomicIgnore
 			},
-			"guard": func(guardName string) {
-				// Check for a duplicate annotation.
-				if _, ok := lgf.GuardedBy[guardName]; ok {
-					pc.maybeFail(obj.Pos(), "annotation %s specified more than once", guardName)
-					return
-				}
-				// Add the item.
-				if lgf.GuardedBy == nil {
-					lgf.GuardedBy = make(map[string]fieldGuardResolver)
-				}
-				fr, ok := find(obj.Pos(), guardName)
-				if !ok {
-					pc.maybeFail(obj.Pos(), "annotation %s cannot be resolved", guardName)
-					return
-				}
-				lgf.GuardedBy[guardName] = fr
-			},
+			"guard": func(an annotation) { guard(an.dir) },
 			// N.B. We support only the vanilla annotation on
 			// individual fields. If the field is a read lock, then
 			// we will allow read access by default.
-			"read": func(guardName string) {
-				pc.maybeFail(obj.Pos(), "annotation %s not legal on fields", guardName)
+			"read": func(an annotation) {
+				pc.maybeFail(obj.Pos(), "annotation %s not legal on fields", an.arg)
 			},
 		})
 	}
@@ -791,69 +733,8 @@ func (pc *passContext) exportLockGuardFacts(obj types.Object, lgf *lockGuardFact
 	}
 }
 
-// findGlobalGuard attempts to resolve a name globally.
-func (pc *passContext) findGlobalGuard(pos token.Pos, guardName string) (*globalGuard, types.Object, bool) {
-	// Attempt to resolve the object.
-	parts := strings.Split(guardName, ".")
-	globalObj, ok := pc.pass.Pkg.Scope().Lookup(parts[0]).(*types.Var)
-	if !ok {
-		// A type or constant cannot identify a global lock.
-		return nil, nil, false
-	}
-	fl, lockObj, ok := pc.maybeFindFieldListObj(pos, globalObj, parts[1:])
-	if !ok {
-		// Invalid fields.
-		return nil, nil, false
-	}
-	if pc.lockKind(pos, lockObj) == nil {
-		return nil, nil, false
-	}
-	key := globalLockKey(pc.pass.Pkg.Path(), globalObj.Name())
-	typ := globalObj.Type()
-	ls := newLockState()
-	for _, entry := range fl {
-		var obj types.Object
-		key, obj = entry.synthesize(key, typ, ls)
-		typ = obj.Type()
-	}
-	return &globalGuard{
-		ObjectName:  parts[0],
-		PackageName: pc.pass.Pkg.Path(),
-		FieldList:   fl,
-		Key:         key,
-	}, lockObj, true
-}
-
-// findGlobalFieldGuard is compatible with findFieldGuardResolver.
-func (pc *passContext) findGlobalFieldGuard(pos token.Pos, guardName string) (fieldGuardResolver, bool) {
-	g, _, ok := pc.findGlobalGuard(pos, guardName)
-	return g, ok
-}
-
-// findGlobalFunctionGuard is compatible with findFunctionGuardResolver.
-func (pc *passContext) findGlobalFunctionGuard(pos token.Pos, guardName string) (functionGuardResolver, bool) {
-	g, _, ok := pc.findGlobalGuard(pos, guardName)
-	return g, ok
-}
-
 // structLockGuardFacts finds all relevant guard information for structures.
 func (pc *passContext) structLockGuardFacts(structType *types.Struct, ss *ast.StructType) {
-	findLocal := func(pos token.Pos, guardName string) (fieldGuardResolver, bool) {
-		// Try to resolve from the local structure first.
-		if fl, _, objs, ok := pc.resolveFieldListParts(pos, structType, strings.Split(guardName, ".")); ok {
-			lockObj := objs[len(objs)-1]
-			// Validate the final field.
-			if pc.validateMutex(pos, lockObj, true /* exclusive */) {
-				// Found a valid resolution.
-				return &fieldGuard{
-					FieldList: fl,
-				}, true
-			}
-		}
-
-		// Attempt a global resolution.
-		return pc.findGlobalFieldGuard(pos, guardName)
-	}
 	fieldIndex := 0
 	for _, field := range ss.Fields.List {
 		// One AST declaration can expand to multiple struct fields. Embedded
@@ -862,15 +743,8 @@ func (pc *passContext) structLockGuardFacts(structType *types.Struct, ss *ast.St
 			fieldObj := structType.Field(fieldIndex)
 			fieldIndex++
 			var lgf lockGuardFacts
-			var anns []annotation
-			for _, an := range pc.annotations([]*ast.CommentGroup{field.Doc, field.Comment}, field) {
-				if an.dir != nil && an.name == "guard" {
-					pc.fieldGuardDirective(ss, fieldObj, an.dir, &lgf)
-				} else {
-					anns = append(anns, an)
-				}
-			}
-			pc.fillLockGuardFacts(fieldObj, anns, findLocal, &lgf)
+			guard := func(d *ast.Directive) { pc.fieldGuardDirective(ss, fieldObj, d, &lgf) }
+			pc.fillLockGuardFacts(fieldObj, pc.annotations(field), guard, &lgf)
 			pc.exportLockGuardFacts(fieldObj, &lgf)
 		}
 	}
@@ -884,127 +758,79 @@ func (pc *passContext) globalLockGuardFacts(vs *ast.ValueSpec, decl *ast.GenDecl
 		}
 		var lgf lockGuardFacts
 		obj := pc.pass.TypesInfo.ObjectOf(name)
-		pc.fillLockGuardFacts(obj, pc.annotations([]*ast.CommentGroup{decl.Doc, vs.Doc, vs.Comment}, decl, vs), pc.findGlobalFieldGuard, &lgf)
+		guard := func(d *ast.Directive) { pc.globalGuardDirective(vs, obj, d, &lgf) }
+		pc.fillLockGuardFacts(obj, pc.annotations(decl, vs), guard, &lgf)
 		pc.exportLockGuardFacts(obj, &lgf)
 	}
 }
 
-// countFields gives an accurate field count, according for unnamed arguments
-// and return values and the compact identifier format.
-func countFields(fl []*ast.Field) (count int) {
-	for _, field := range fl {
-		if len(field.Names) == 0 {
-			count++
-			continue
-		}
-		count += len(field.Names)
-	}
-	return
-}
-
-// matchFieldList attempts to match the given field.
-//
-// This function may or may not report an error. This is indicated in the
-// reported return value. If reported is true, then the specification is
-// ambiguous or not valid, and should be propagated.
-func (pc *passContext) matchFieldList(pos token.Pos, fields []*ast.Field, guardName string) (number int, fl fieldList, lockObj types.Object, reported, ok bool) {
-	parts := strings.Split(guardName, ".")
-	firstName := parts[0]
-	index := 0
-	for _, field := range fields {
-		// See countFields, above.
-		if len(field.Names) == 0 {
-			index++
-			continue
-		}
-		for _, name := range field.Names {
-			if name.Name != firstName {
-				index++
-				continue
-			}
-			obj := pc.pass.TypesInfo.ObjectOf(name)
-			fl, lockObj, ok := pc.maybeFindFieldListObj(pos, obj, parts[1:])
-			if !ok {
-				// Some intermediate name does not match. The
-				// resolveField function will not report.
-				pc.maybeFail(pos, "name %s does not resolve to a field", guardName)
-				return 0, nil, nil, true, false
-			}
-			if pc.lockKind(pos, lockObj) == nil {
-				return 0, nil, nil, true, false
-			}
-			// Successfully found a field.
-			return index, fl, lockObj, false, true
-		}
-	}
-
-	// Nothing matching.
-	return 0, nil, nil, false, false
-}
-
-// resolveFunctionGuard identifies the guard resolver for a particular string
-// of the form 'a.b'.
+// resolveFunctionGuard resolves the guard in the directive d on the
+// function fd. The guard's root may be the receiver, a parameter, a named
+// result (if allowReturn is true) or a package-level variable.
 //
 // This function reports errors directly, but does not impose any lock-mode
 // requirements (e.g. RWMutex-only for non-exclusive holds).
-func (pc *passContext) resolveFunctionGuard(d *ast.FuncDecl, guardName string, allowReturn bool) (functionGuardResolver, types.Object, bool) {
-	// Match against receiver & parameters.
-	var parameterList []*ast.Field
-	if d.Recv != nil {
-		parameterList = append(parameterList, d.Recv.List...)
+func (pc *passContext) resolveFunctionGuard(fd *ast.FuncDecl, d *ast.Directive, allowReturn bool) (string, functionGuardResolver, types.Object, bool) {
+	pos := fd.Pos()
+	expr, err := directives.ParseArgsExpr(*d)
+	if err != nil {
+		pc.maybeFail(pos, "invalid annotation %q: %v", d.Args, err)
+		return "", nil, nil, false
 	}
-	if d.Type.Params != nil {
-		parameterList = append(parameterList, d.Type.Params.List...)
+	gp, rootErr, err := pc.resolveGuard(fd, expr)
+	if err != nil {
+		pc.maybeFail(pos, "name %s does not resolve to a field: %v", gp.name, err)
+		return "", nil, nil, false
 	}
-	if index, fl, lockObj, reported, ok := pc.matchFieldList(d.Pos(), parameterList, guardName); reported || ok {
-		if !ok {
-			return nil, nil, false
+	var res functionGuardResolver
+	if rootErr == nil {
+		sig := pc.pass.TypesInfo.Defs[fd.Name].(*types.Func).Signature()
+		var params []*types.Var
+		if sig.Recv() != nil {
+			params = append(params, sig.Recv())
 		}
-		return &parameterGuard{
-			Index:     index,
-			FieldList: fl,
-		}, lockObj, true
-	}
-
-	// Match against return values, if allowed.
-	if allowReturn {
-		var returnList []*ast.Field
-		if d.Type.Results != nil {
-			returnList = append(returnList, d.Type.Results.List...)
+		for i := range sig.Params().Len() {
+			params = append(params, sig.Params().At(i))
 		}
-		if index, fl, lockObj, reported, ok := pc.matchFieldList(d.Pos(), returnList, guardName); reported || ok {
-			if !ok {
-				return nil, nil, false
-			}
-			return &returnGuard{
-				Index:        index,
-				FieldList:    fl,
-				NeedsExtract: countFields(returnList) > 1,
-			}, lockObj, true
+		if i := slices.Index(params, gp.root); i >= 0 {
+			res = &parameterGuard{Index: i, FieldList: gp.fl}
+		} else if i := tupleIndex(sig.Results(), gp.root); i >= 0 && allowReturn {
+			res = &returnGuard{Index: i, FieldList: gp.fl, NeedsExtract: sig.Results().Len() > 1}
+		} else if isPackageLevel(gp.root) {
+			res = globalGuardFor(gp)
 		}
 	}
-
-	// Match against globals.
-	if g, lockObj, ok := pc.findGlobalGuard(d.Pos(), guardName); ok {
-		return g, lockObj, true
+	if res == nil {
+		pc.maybeFail(pos, "annotation %s does not have a match any parameter, return value or global", gp.name)
+		return "", nil, nil, false
 	}
+	if pc.lockKind(pos, gp.lock) == nil {
+		return "", nil, nil, false
+	}
+	return gp.name, res, gp.lock, true
+}
 
-	// No match found.
-	pc.maybeFail(d.Pos(), "annotation %s does not have a match any parameter, return value or global", guardName)
-	return nil, nil, false
+// tupleIndex returns the index of v in t, or -1.
+func tupleIndex(t *types.Tuple, v *types.Var) int {
+	for i := range t.Len() {
+		if t.At(i) == v {
+			return i
+		}
+	}
+	return -1
 }
 
 // functionFacts exports relevant function findings.
 func (pc *passContext) functionFacts(d *ast.FuncDecl) {
 	// Extract guard information.
-	anns := pc.annotations([]*ast.CommentGroup{d.Doc}, d)
+	anns := pc.annotations(d)
 	if len(anns) == 0 {
 		return
 	}
 	var lff lockFunctionFacts
 	{
-		pc.extractAnnotations(anns, map[string]func(string){
-			"ignore": func(string) {
+		pc.extractAnnotations(anns, map[string]func(annotation){
+			"ignore": func(annotation) {
 				// Note that this applies to all atomic
 				// analysis as well. There is no provided way
 				// to selectively ignore only lock analysis or
@@ -1012,15 +838,15 @@ func (pc *passContext) functionFacts(d *ast.FuncDecl) {
 				// extremely rare.
 				lff.Ignore = true
 			},
-			"readany":      func(string) { pc.maybeFail(d.Pos(), "checklocksreadany is only valid on fields") },
-			"guard":        func(guardName string) { lff.addGuardedBy(pc, d, guardName, true /* exclusive */) },
-			"read":         func(guardName string) { lff.addGuardedBy(pc, d, guardName, false /* exclusive */) },
-			"acquire":      func(guardName string) { lff.addAcquires(pc, d, guardName, true /* exclusive */) },
-			"acquireread":  func(guardName string) { lff.addAcquires(pc, d, guardName, false /* exclusive */) },
-			"release":      func(guardName string) { lff.addReleases(pc, d, guardName, true /* exclusive */) },
-			"releaseread":  func(guardName string) { lff.addReleases(pc, d, guardName, false /* exclusive */) },
-			"exclude":      func(guardName string) { lff.addExcludes(pc, d, guardName, false /* exclusiveOnly */) },
-			"excludewrite": func(guardName string) { lff.addExcludes(pc, d, guardName, true /* exclusiveOnly */) },
+			"readany":      func(annotation) { pc.maybeFail(d.Pos(), "checklocksreadany is only valid on fields") },
+			"guard":        func(an annotation) { lff.addGuardedBy(pc, d, an.dir, true /* exclusive */) },
+			"read":         func(an annotation) { lff.addGuardedBy(pc, d, an.dir, false /* exclusive */) },
+			"acquire":      func(an annotation) { lff.addAcquires(pc, d, an.dir, true /* exclusive */) },
+			"acquireread":  func(an annotation) { lff.addAcquires(pc, d, an.dir, false /* exclusive */) },
+			"release":      func(an annotation) { lff.addReleases(pc, d, an.dir, true /* exclusive */) },
+			"releaseread":  func(an annotation) { lff.addReleases(pc, d, an.dir, false /* exclusive */) },
+			"exclude":      func(an annotation) { lff.addExcludes(pc, d, an.dir, false /* exclusiveOnly */) },
+			"excludewrite": func(an annotation) { lff.addExcludes(pc, d, an.dir, true /* exclusiveOnly */) },
 		})
 	}
 
@@ -1036,14 +862,14 @@ func (pc *passContext) typeAliasFacts(ts *ast.TypeSpec, decl *ast.GenDecl) {
 	structType, ok := resolveStruct(pc.pass.TypesInfo.TypeOf(ts.Name))
 	{
 		{
-			pc.extractAnnotations(pc.annotations([]*ast.CommentGroup{ts.Doc, ts.Comment, decl.Doc}, ts, decl), map[string]func(string){
-				"readany": func(string) { pc.maybeFail(ts.Pos(), "checklocksreadany is only valid on fields") },
-				"alias": func(guardName string) {
+			pc.extractAnnotations(pc.annotations(ts, decl), map[string]func(annotation){
+				"readany": func(annotation) { pc.maybeFail(ts.Pos(), "checklocksreadany is only valid on fields") },
+				"alias": func(an annotation) {
 					if !ok {
-						pc.maybeFail(ts.Pos(), "annotation %s is only valid on struct types", guardName)
+						pc.maybeFail(ts.Pos(), "annotation %s is only valid on struct types", an.arg)
 						return
 					}
-					ltf.addTypeAlias(pc, ts, structType, guardName)
+					ltf.addTypeAlias(pc, ts, structType, an.dir)
 				},
 			})
 		}

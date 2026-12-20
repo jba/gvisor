@@ -82,8 +82,9 @@ var _ stack.NetworkEndpoint = (*endpoint)(nil)
 var _ stack.RestorableNetworkEndpoint = (*endpoint)(nil)
 var _ IGMPEndpoint = (*endpoint)(nil)
 
-// +checklocksalias:igmp.ep.mu=mu
 // +stateify savable
+//
+//checklocks:alias igmp.ep.mu mu
 type endpoint struct {
 	nic        stack.NetworkInterface
 	dispatcher stack.TransportDispatcher
@@ -105,10 +106,10 @@ type endpoint struct {
 	// mu protects below.
 	mu sync.RWMutex `state:"nosave"`
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	addressableEndpointState stack.AddressableEndpointState
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	igmp igmpState
 }
 
@@ -137,12 +138,12 @@ func (e *endpoint) GetIGMPVersion() IGMPVersion {
 	return e.getIGMPVersionLocked()
 }
 
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *endpoint) setIGMPVersionLocked(v IGMPVersion) IGMPVersion {
 	return e.igmp.setVersion(v)
 }
 
-// +checklocksread:e.mu
+//checklocks:read e.mu
 func (e *endpoint) getIGMPVersionLocked() IGMPVersion {
 	return e.igmp.getVersion()
 }
@@ -300,7 +301,7 @@ func (e *endpoint) Enable() tcpip.Error {
 	return e.enableLocked()
 }
 
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *endpoint) enableLocked() tcpip.Error {
 	// If the NIC is not enabled, the endpoint can't do anything meaningful so
 	// don't enable the endpoint.
@@ -370,7 +371,7 @@ func (e *endpoint) Disable() {
 	e.disableLocked()
 }
 
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *endpoint) disableLocked() {
 	if !e.isEnabled() {
 		return
@@ -1539,7 +1540,7 @@ func (e *endpoint) AddAndAcquirePermanentAddress(addr netip.Prefix, properties s
 
 // sendQueuedReports sends queued igmp reports.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *endpoint) sendQueuedReports() {
 	e.igmp.sendQueuedReports()
 }
@@ -1596,7 +1597,7 @@ func (e *endpoint) AcquireOutgoingPrimaryAddress(remoteAddr, srcHint netip.Addr,
 // acquireOutgoingPrimaryAddressRLocked is like AcquireOutgoingPrimaryAddress
 // but with locking requirements
 //
-// +checklocksread:e.mu
+//checklocks:read e.mu
 func (e *endpoint) acquireOutgoingPrimaryAddressRLocked(remoteAddr, srcHint netip.Addr, allowExpired bool) stack.AddressEndpoint {
 	return e.addressableEndpointState.AcquireOutgoingPrimaryAddress(remoteAddr, srcHint, allowExpired)
 }
@@ -1631,7 +1632,7 @@ func (e *endpoint) JoinGroup(addr netip.Addr) tcpip.Error {
 
 // joinGroupLocked is like JoinGroup but with locking requirements.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *endpoint) joinGroupLocked(addr netip.Addr) tcpip.Error {
 	if !header.IsV4MulticastAddress(addr) {
 		return &tcpip.ErrBadAddress{}
@@ -1650,7 +1651,7 @@ func (e *endpoint) LeaveGroup(addr netip.Addr) tcpip.Error {
 
 // leaveGroupLocked is like LeaveGroup but with locking requirements.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *endpoint) leaveGroupLocked(addr netip.Addr) tcpip.Error {
 	return e.igmp.leaveGroup(addr)
 }
@@ -1681,11 +1682,11 @@ type protocol struct {
 
 	// eps is keyed by NICID to allow protocol methods to retrieve an endpoint
 	// when handling a packet, by looking at which NIC handled the packet.
-	// +checklocks:mu
+	//checklocks:guard mu
 	eps map[tcpip.NICID]*endpoint `state:"nosave"`
 
 	// ICMP types for which the stack's global rate limiting must apply.
-	// +checklocks:mu
+	//checklocks:guard mu
 	icmpRateLimitedTypes map[header.ICMPv4Type]struct{}
 
 	// defaultTTL is the current default TTL for the protocol. Only the
@@ -1705,13 +1706,13 @@ type protocol struct {
 	// multicastForwardingDisp is the multicast forwarding event dispatcher that
 	// an integrator can provide to receive multicast forwarding events. Note
 	// that multicast packets will only be forwarded if this is non-nil.
-	// +checklocks:mu
+	//checklocks:guard mu
 	multicastForwardingDisp stack.MulticastForwardingEventDispatcher
 }
 
 // afterLoad is invoked by stateify.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *protocol) afterLoad(context.Context) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

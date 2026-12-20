@@ -95,7 +95,7 @@ import (
 type UserCounters struct {
 	uid auth.KUID
 
-	// +checkatomic
+	//checklocks:atomic
 	rlimitNProc atomicbitops.Uint64
 }
 
@@ -148,7 +148,8 @@ type SaveRestoreExecConfig struct {
 // Init() or LoadFrom().
 //
 // +stateify savable
-// +checklocksalias:CheckpointWait.k.checkpointMu=checkpointMu
+//
+//checklocks:alias CheckpointWait.k.checkpointMu checkpointMu
 type Kernel struct {
 	// extMu serializes external changes to the Kernel with calls to
 	// Kernel.SaveTo. (Kernel.SaveTo requires that the state of the Kernel
@@ -163,7 +164,7 @@ type Kernel struct {
 	// started is true if Start has been called. Unless otherwise specified,
 	// all Kernel fields become immutable once started becomes true.
 	//
-	// +checklocks:extMu
+	//checklocks:guard extMu
 	started bool `state:"nosave"`
 
 	// All of the following fields are immutable unless otherwise specified.
@@ -230,7 +231,7 @@ type Kernel struct {
 	// Increments from 0 to 1 also require runningTasksMu (see
 	// incRunningTasks).
 	//
-	// +checkatomic
+	//checklocks:atomic
 	runningTasks atomicbitops.Int64
 
 	// blockedTasks is the total count of tasks currently in
@@ -240,7 +241,7 @@ type Kernel struct {
 	// It is not saved; on restore it is repopulated as tasks re-enter
 	// uninterruptible sleep.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	blockedTasks atomicbitops.Int64 `state:"nosave"`
 
 	// runningTasksCond is signaled when runningTasks is incremented from 0 to 1.
@@ -266,7 +267,7 @@ type Kernel struct {
 	// running, and false if it is blocked in runningTasksCond.Wait() or if it
 	// never started.
 	//
-	// +checklocks:runningTasksMu
+	//checklocks:guard runningTasksMu
 	cpuClockTickerRunning bool
 
 	// cpuClockTickerWakeCh is sent to to wake the goroutine that increments
@@ -285,7 +286,7 @@ type Kernel struct {
 	// does not use ktime.SyntheticClock since this clock currently does not
 	// need to support timers.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	cpuClock atomicbitops.Int64
 
 	// userCPUClock and userSysCPUClock are kernel-wide cumulative CPU time
@@ -298,27 +299,27 @@ type Kernel struct {
 	// the CPU time of exited tasks. They are used to implement the aggregate
 	// CPU line in /proc/stat (see Kernel.CPUStats).
 	//
-	// +checkatomic
+	//checklocks:atomic
 	userCPUClock atomicbitops.Int64
 
-	// +checkatomic
+	//checklocks:atomic
 	userSysCPUClock atomicbitops.Int64
 
 	// uniqueID is used to generate unique identifiers.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	uniqueID atomicbitops.Uint64
 
 	bootIDMu sync.Mutex `state:"nosave"`
 	// bootID is generated on first use and saved across checkpoints.
 	//
-	// +checklocks:bootIDMu
+	//checklocks:guard bootIDMu
 	bootID string
 
 	// nextInotifyCookie is a monotonically increasing counter used for
 	// generating unique inotify event cookies.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	nextInotifyCookie atomicbitops.Uint32
 
 	// netlinkPorts manages allocation of netlink socket port IDs.
@@ -328,7 +329,7 @@ type Kernel struct {
 	// errAutoSaved if it has been saved successfully, or the error causing the
 	// sandbox to exit during save.
 	//
-	// +checklocks:extMu
+	//checklocks:guard extMu
 	saveStatus error `state:"nosave"`
 
 	// danglingEndpoints is used to save / restore tcpip.DanglingEndpoints.
@@ -339,7 +340,7 @@ type Kernel struct {
 
 	// nextSocketRecord is the next entry number to use in sockets.
 	//
-	// +checklocks:extMu
+	//checklocks:guard extMu
 	nextSocketRecord uint64
 
 	// unimplementedSyscallEmitterOnce is used in the initialization of
@@ -411,7 +412,7 @@ type Kernel struct {
 	// for other application containers by creating their own container
 	// directories.
 	//
-	// +checklocks:cgroupMountsMapMu
+	//checklocks:guard cgroupMountsMapMu
 	cgroupMountsMap   map[string]*CgroupMount
 	cgroupMountsMapMu cgroupMountsMutex `state:"nosave"`
 
@@ -425,7 +426,7 @@ type Kernel struct {
 
 	// devGofers maps containers (using its name) to its device gofer client.
 	//
-	// +checklocks:devGofersMu
+	//checklocks:guard devGofersMu
 	devGofers   map[string]*devutil.GoferClient `state:"nosave"`
 	devGofersMu sync.Mutex                      `state:"nosave"`
 
@@ -434,7 +435,7 @@ type Kernel struct {
 	//
 	// Mapping: cid -> name.
 	//
-	// +checklocks:extMu
+	//checklocks:guard extMu
 	containerNames map[string]string
 
 	// containerEnvs stores the initial environment variables of each container
@@ -442,7 +443,7 @@ type Kernel struct {
 	//
 	// Mapping: cid -> env.
 	//
-	// +checklocks:extMu
+	//checklocks:guard extMu
 	containerEnvs map[string][]string
 
 	// Lock order: checkpointMu precedes CheckpointWait.mu.
@@ -451,13 +452,13 @@ type Kernel struct {
 	// additionalCheckpointState stores additional state that needs
 	// to be checkpointed.
 	//
-	// +checklocks:checkpointMu
+	//checklocks:guard checkpointMu
 	additionalCheckpointState map[any]any
 
 	// saver implements the Saver interface, which (as of writing) supports
 	// asynchronous checkpointing.
 	//
-	// +checklocks:checkpointMu
+	//checklocks:guard checkpointMu
 	saver Saver `state:"nosave"`
 
 	// CheckpointWait is used to wait for a checkpoint to complete.
@@ -466,7 +467,7 @@ type Kernel struct {
 	// checkpointGen describes the latest checkpoint attempt or restore.
 	// Callers must notify the kernel when checkpoint/restore are done.
 	//
-	// +checklocks:checkpointMu
+	//checklocks:guard checkpointMu
 	checkpointGen CheckpointGeneration
 
 	// SaveRestoreExecConfig stores configuration options for the save/restore
@@ -494,7 +495,7 @@ type Kernel struct {
 
 	// fsSaveWaiters holds waiters for Kernel.WaitForFSSave.
 	//
-	// +checklocks:fsSaveMu
+	//checklocks:guard fsSaveMu
 	fsSaveWaiters []chan error `state:"nosave"`
 
 	// HostNamePoller is notified when the system hostname changes in *any*
@@ -757,9 +758,9 @@ func (k *Kernel) Init(args InitKernelArgs) error {
 //
 // Preconditions: The kernel must be paused throughout the call.
 //
-// +checklocksexclude:k.extMu
-// +checklocksexclude:k.runningTasksMu
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.extMu
+//checklocks:exclude k.runningTasksMu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) quiescePausedAnd(ctx context.Context, f func() error) error {
 	// Do not allow other Kernel methods to affect it while it's being saved.
 	k.extMu.Lock()
@@ -809,9 +810,9 @@ func savePrivateMFs(ctx context.Context, w io.Writer, mfsToSave map[checkpoint.R
 //
 // Preconditions: The kernel must be paused throughout the call to SaveTo.
 //
-// +checklocksexclude:k.extMu
-// +checklocksexclude:k.runningTasksMu
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.extMu
+//checklocks:exclude k.runningTasksMu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) SaveTo(ctx context.Context, stateFile, pagesMetadata io.WriteCloser, pagesFile stateio.AsyncWriter, appMFExcludeCommittedZeroPages, resume bool, fsOpts *FSSaveOpts, vfsOpts vfs.PrepareSaveOptions, graphEngine *bool) error {
 	// The bypass is part of the saved task state, so it is armed before the
 	// state is written and covers both resuming after the save and restoring.
@@ -1057,7 +1058,7 @@ func (k *Kernel) saveMemoryFiles(ctx context.Context, w io.Writer, pagesMetadata
 //
 // Preconditions: The kernel must be paused.
 //
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) armSeccompRestartSyscallBypasses() {
 	k.tasks.mu.RLock()
 	defer k.tasks.mu.RUnlock()
@@ -1496,8 +1497,8 @@ func (ctx *createProcessContext) getMemoryCgroupID() uint32 {
 //
 // args.PIDNamespace must be non-nil and belong to k.
 //
-// +checklocksexclude:k.extMu
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.extMu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) CreateProcess(args CreateProcessArgs) (*ThreadGroup, ThreadID, error) {
 	k.extMu.Lock()
 	defer k.extMu.Unlock()
@@ -1674,9 +1675,9 @@ func (k *Kernel) StartProcess(tg *ThreadGroup) {
 //
 // Preconditions: Start may be called exactly once.
 //
-// +checklocksexclude:k.extMu
-// +checklocksexclude:k.runningTasksMu
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.extMu
+//checklocks:exclude k.runningTasksMu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) Start() error {
 	k.extMu.Lock()
 	defer k.extMu.Unlock()
@@ -1715,9 +1716,9 @@ func (k *Kernel) Start() error {
 //
 // Preconditions: Any task goroutines running in k must be stopped.
 //
-// +checklocks:k.extMu
-// +checklocksexclude:k.runningTasksMu
-// +checklocksexclude:k.tasks.mu
+//checklocks:guard k.extMu
+//checklocks:exclude k.runningTasksMu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) pauseTimeLocked(ctx context.Context) {
 	// Since all task goroutines have been stopped by precondition, the CPU clock
 	// ticker should stop on its own; wait for it to do so, waking it up from
@@ -1747,7 +1748,7 @@ func (k *Kernel) pauseTimeLocked(ctx context.Context) {
 		// This means we'll iterate FDTables shared by multiple tasks repeatedly,
 		// but ktime.Timer.Pause is idempotent so this is harmless.
 		if t.fdTable != nil {
-			t.fdTable.forEach(ctx, func(_ int32, fd *vfs.FileDescription, _ FDFlags) bool { // +checklocksignore
+			t.fdTable.forEach(ctx, func(_ int32, fd *vfs.FileDescription, _ FDFlags) bool { //checklocks:ignore
 				if tfd, ok := fd.Impl().(*timerfd.TimerFileDescription); ok {
 					tfd.PauseTimer()
 				}
@@ -1764,7 +1765,7 @@ func (k *Kernel) pauseTimeLocked(ctx context.Context) {
 //
 // Preconditions: Any task goroutines running in k must be stopped.
 //
-// +checklocks:k.extMu
+//checklocks:guard k.extMu
 func (k *Kernel) resumeTimeLocked(ctx context.Context) {
 	// The CPU clock ticker will automatically resume as task goroutines resume
 	// execution.
@@ -1778,7 +1779,7 @@ func (k *Kernel) resumeTimeLocked(ctx context.Context) {
 			}
 		}
 		if t.fdTable != nil {
-			t.fdTable.forEach(ctx, func(_ int32, fd *vfs.FileDescription, _ FDFlags) bool { // +checklocksignore
+			t.fdTable.forEach(ctx, func(_ int32, fd *vfs.FileDescription, _ FDFlags) bool { //checklocks:ignore
 				if tfd, ok := fd.Impl().(*timerfd.TimerFileDescription); ok {
 					tfd.ResumeTimer()
 				}
@@ -1788,7 +1789,7 @@ func (k *Kernel) resumeTimeLocked(ctx context.Context) {
 	}
 }
 
-// +checklocksexclude:k.runningTasksMu
+//checklocks:exclude k.runningTasksMu
 func (k *Kernel) incRunningTasks() {
 	for {
 		tasks := k.runningTasks.Load()
@@ -1907,7 +1908,7 @@ func (k *Kernel) BlockedTasks() int64 {
 // counts as running), and the CPU clock is frozen, so a sentry-activity monitor
 // like the watchdog has nothing to observe until a task becomes runnable again.
 //
-// +checklocksexclude:k.runningTasksMu
+//checklocks:exclude k.runningTasksMu
 func (k *Kernel) WaitForTaskActivity(stop <-chan struct{}) bool {
 	k.runningTasksMu.Lock()
 	if k.runningTasks.Load() != 0 {
@@ -1937,7 +1938,7 @@ func (k *Kernel) WaitForTaskActivity(stop <-chan struct{}) bool {
 // up to one CPU clock tick later than d after the last task stops running. A
 // kernel that is not started is idle.
 //
-// +checklocksexclude:k.runningTasksMu
+//checklocks:exclude k.runningTasksMu
 func (k *Kernel) WaitForIdle(d time.Duration) {
 	timer := time.NewTimer(d)
 	timer.Stop()
@@ -1971,7 +1972,7 @@ func (k *Kernel) WaitForIdle(d time.Duration) {
 // WaitExited blocks until all tasks in k have exited. No tasks can be created
 // after WaitExited returns.
 //
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) WaitExited() {
 	k.tasks.mu.Lock()
 	defer k.tasks.mu.Unlock()
@@ -1994,8 +1995,8 @@ func (k *Kernel) Kill(ws linux.WaitStatus) {
 // calls to Pause nest and require an equal number of calls to Unpause to
 // resume execution.
 //
-// +checklocksexclude:k.extMu
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.extMu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) Pause() {
 	k.extMu.Lock()
 	k.tasks.BeginExternalStop()
@@ -2006,7 +2007,7 @@ func (k *Kernel) Pause() {
 
 // IsPaused returns true if the kernel is currently paused.
 //
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) IsPaused() bool {
 	return k.tasks.isExternallyStopped()
 }
@@ -2023,8 +2024,8 @@ func (k *Kernel) ReceiveTaskStates() {
 // Unpause ends the effect of a previous call to Pause. If Unpause is called
 // without a matching preceding call to Pause, Unpause may panic.
 //
-// +checklocksexclude:k.extMu
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.extMu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) Unpause() {
 	k.extMu.Lock()
 	defer k.extMu.Unlock()
@@ -2035,9 +2036,9 @@ func (k *Kernel) Unpause() {
 //
 // context is used only for debugging to describe how the signal was received.
 //
-// +checklocksexclude:k.extMu
-// +checklocksexclude:k.tasks.mu
-// +checklocksexclude:k.globalInit.signalHandlers.mu
+//checklocks:exclude k.extMu
+//checklocks:exclude k.tasks.mu
+//checklocks:exclude k.globalInit.signalHandlers.mu
 func (k *Kernel) SendExternalSignal(info *linux.SignalInfo, context string) {
 	k.extMu.Lock()
 	defer k.extMu.Unlock()
@@ -2048,9 +2049,9 @@ func (k *Kernel) SendExternalSignal(info *linux.SignalInfo, context string) {
 //
 // This function doesn't skip signals like SendExternalSignal does.
 //
-// +checklocksexclude:k.extMu
-// +checklocksexclude:tg.pidns.owner.mu
-// +checklocksexclude:tg.signalHandlers.mu
+//checklocks:exclude k.extMu
+//checklocks:exclude tg.pidns.owner.mu
+//checklocks:exclude tg.signalHandlers.mu
 func (k *Kernel) SendExternalSignalThreadGroup(tg *ThreadGroup, info *linux.SignalInfo) error {
 	k.extMu.Lock()
 	defer k.extMu.Unlock()
@@ -2065,8 +2066,8 @@ func (k *Kernel) SendExternalSignalThreadGroup(tg *ThreadGroup, info *linux.Sign
 // Callers must not hold a signal mutex for any target thread group.
 // checklocks cannot express this dynamically selected lock set.
 //
-// +checklocksexclude:k.extMu
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.extMu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) SendExternalSignalProcessGroup(pg *ProcessGroup, info *linux.SignalInfo) error {
 	k.extMu.Lock()
 	defer k.extMu.Unlock()
@@ -2087,7 +2088,7 @@ func (k *Kernel) SendExternalSignalProcessGroup(pg *ProcessGroup, info *linux.Si
 // HasNonExitingContainerTasks returns true if any task in the container
 // identified by cid has not yet begun exiting.
 //
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) HasNonExitingContainerTasks(cid string) bool {
 	k.tasks.mu.RLock()
 	defer k.tasks.mu.RUnlock()
@@ -2127,8 +2128,8 @@ func (k *Kernel) SendContainerSignal(cid string, info *linux.SignalInfo) error {
 // not have meaningful trace data. Rebuilding here ensures that we can do so
 // after tracing has been enabled.
 //
-// +checklocksexclude:k.extMu
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.extMu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) RebuildTraceContexts() {
 	// We need to pause all task goroutines because Task.rebuildTraceContext()
 	// replaces Task.traceContext and Task.traceTask, which are
@@ -2220,7 +2221,7 @@ func (k *Kernel) GlobalInitMountNamespace() *vfs.MountNamespace {
 // globalInitMountNamespaceLocked returns the mount namespace of the global
 // init task, or nil if there is no global init or it has already exited.
 //
-// +checklocks:k.extMu
+//checklocks:guard k.extMu
 func (k *Kernel) globalInitMountNamespaceLocked() *vfs.MountNamespace {
 	tg := k.globalInit
 	if tg == nil {
@@ -2304,7 +2305,7 @@ var (
 // saved successfully, err indicates the sandbox error that caused the kernel to
 // exit during save.
 //
-// +checklocksexclude:k.extMu
+//checklocks:exclude k.extMu
 func (k *Kernel) SaveStatus() (saved, autosaved bool, err error) {
 	k.extMu.Lock()
 	defer k.extMu.Unlock()
@@ -2323,7 +2324,7 @@ func (k *Kernel) SaveStatus() (saved, autosaved bool, err error) {
 // SetSaveSuccess sets the flag indicating that save completed successfully, if
 // no status was already set.
 //
-// +checklocksexclude:k.extMu
+//checklocks:exclude k.extMu
 func (k *Kernel) SetSaveSuccess(autosave bool) {
 	k.extMu.Lock()
 	defer k.extMu.Unlock()
@@ -2339,7 +2340,7 @@ func (k *Kernel) SetSaveSuccess(autosave bool) {
 // SetSaveError sets the sandbox error that caused the kernel to exit during
 // save, if one is not already set.
 //
-// +checklocksexclude:k.extMu
+//checklocks:exclude k.extMu
 func (k *Kernel) SetSaveError(err error) {
 	k.extMu.Lock()
 	defer k.extMu.Unlock()
@@ -2389,7 +2390,7 @@ type SocketRecord struct {
 // Note that the socket table will not hold a reference on the
 // vfs.FileDescription.
 //
-// +checklocksexclude:k.extMu
+//checklocks:exclude k.extMu
 func (k *Kernel) RecordSocket(sock *vfs.FileDescription) {
 	k.extMu.Lock()
 	if _, ok := k.sockets[sock]; ok {
@@ -2580,7 +2581,7 @@ func (k *Kernel) CgroupRegistry() *CgroupRegistry {
 // mounts are created during the creation of root container process and the
 // reference ownership is transferred to the kernel.
 //
-// +checklocksexclude:k.cgroupMountsMapMu
+//checklocks:exclude k.cgroupMountsMapMu
 func (k *Kernel) AddCgroupMount(ctl string, mnt *CgroupMount) {
 	k.cgroupMountsMapMu.Lock()
 	defer k.cgroupMountsMapMu.Unlock()
@@ -2593,7 +2594,7 @@ func (k *Kernel) AddCgroupMount(ctl string, mnt *CgroupMount) {
 
 // GetCgroupMount returns the cgroup mount for the given cgroup controller.
 //
-// +checklocksexclude:k.cgroupMountsMapMu
+//checklocks:exclude k.cgroupMountsMapMu
 func (k *Kernel) GetCgroupMount(ctl string) *CgroupMount {
 	k.cgroupMountsMapMu.Lock()
 	defer k.cgroupMountsMapMu.Unlock()
@@ -2603,7 +2604,7 @@ func (k *Kernel) GetCgroupMount(ctl string) *CgroupMount {
 
 // releaseCgroupMounts releases the cgroup mounts.
 //
-// +checklocksexclude:k.cgroupMountsMapMu
+//checklocks:exclude k.cgroupMountsMapMu
 func (k *Kernel) releaseCgroupMounts(ctx context.Context) {
 	k.cgroupMountsMapMu.Lock()
 	defer k.cgroupMountsMapMu.Unlock()
@@ -2620,8 +2621,8 @@ func (k *Kernel) releaseCgroupMounts(ctx context.Context) {
 // Precondition: This should only be called after the kernel is fully
 // initialized, e.g. after k.Start() has been called.
 //
-// +checklocksexclude:k.cgroupMountsMapMu
-// +checklocksexclude:k.devGofersMu
+//checklocks:exclude k.cgroupMountsMapMu
+//checklocks:exclude k.devGofersMu
 func (k *Kernel) Release() {
 	ctx := k.SupervisorContext()
 	k.releaseCgroupMounts(ctx)
@@ -2707,7 +2708,7 @@ func (k *Kernel) ReleaseCgroupHierarchy(hid uint32) {
 // ReplaceFSContextRoots updates root and cwd to `newRoot` in the FSContext
 // across all tasks whose old root or cwd were `oldRoot`.
 //
-// +checklocksexclude:k.tasks.mu
+//checklocks:exclude k.tasks.mu
 func (k *Kernel) ReplaceFSContextRoots(ctx context.Context, oldRoot vfs.VirtualDentry, newRoot vfs.VirtualDentry) {
 	k.tasks.mu.RLock()
 	oldRootDecRefs := 0
@@ -2752,7 +2753,7 @@ func (k *Kernel) GetUserCounters(uid auth.KUID) *UserCounters {
 // AddDevGofer initializes the dev gofer connection and starts tracking it.
 // It takes ownership of goferFD.
 //
-// +checklocksexclude:k.devGofersMu
+//checklocks:exclude k.devGofersMu
 func (k *Kernel) AddDevGofer(contName string, goferFD int) error {
 	client, err := devutil.NewGoferClient(k.SupervisorContext(), contName, goferFD)
 	if err != nil {
@@ -2771,7 +2772,7 @@ func (k *Kernel) AddDevGofer(contName string, goferFD int) error {
 // RemoveDevGofer closes the dev gofer connection, if one exists, and stops
 // tracking it.
 //
-// +checklocksexclude:k.devGofersMu
+//checklocks:exclude k.devGofersMu
 func (k *Kernel) RemoveDevGofer(contName string) {
 	k.devGofersMu.Lock()
 	defer k.devGofersMu.Unlock()
@@ -2786,14 +2787,14 @@ func (k *Kernel) RemoveDevGofer(contName string) {
 // GetDevGoferClient implements
 // devutil.GoferClientProviderFromContext.GetDevGoferClient.
 //
-// +checklocksexclude:k.devGofersMu
+//checklocks:exclude k.devGofersMu
 func (k *Kernel) GetDevGoferClient(contName string) *devutil.GoferClient {
 	k.devGofersMu.Lock()
 	defer k.devGofersMu.Unlock()
 	return k.devGofers[contName]
 }
 
-// +checklocksexclude:k.devGofersMu
+//checklocks:exclude k.devGofersMu
 func (k *Kernel) cleanupDevGofers() {
 	k.devGofersMu.Lock()
 	defer k.devGofersMu.Unlock()

@@ -38,15 +38,15 @@ type Broadcaster struct {
 
 	// Invariants: len(table) is 0 or a power of 2.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	table []broadcasterSlot
 
 	// load is the number of entries in table with receiver != nil.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	load int
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	lastID SubscriptionID
 }
 
@@ -70,7 +70,7 @@ const (
 
 // SubscribeEvents implements Source.SubscribeEvents.
 //
-// +checklocksexclude:b.mu
+//checklocks:exclude b.mu
 func (b *Broadcaster) SubscribeEvents(r *Receiver, filter Set) SubscriptionID {
 	b.mu.Lock()
 
@@ -159,7 +159,7 @@ func broadcasterTableInsert(table []broadcasterSlot, id SubscriptionID, r *Recei
 
 // UnsubscribeEvents implements Source.UnsubscribeEvents.
 //
-// +checklocksexclude:b.mu
+//checklocks:exclude b.mu
 func (b *Broadcaster) UnsubscribeEvents(id SubscriptionID) {
 	b.mu.Lock()
 
@@ -217,7 +217,7 @@ func (b *Broadcaster) UnsubscribeEvents(id SubscriptionID) {
 // Receiver callbacks run synchronously with b.mu held and must not reenter b.
 // checklocks cannot recover b's identity through ReceiverCallback.
 //
-// +checklocksexclude:b.mu
+//checklocks:exclude b.mu
 func (b *Broadcaster) Broadcast(events Set) {
 	b.mu.Lock()
 	for i := range b.table {
@@ -233,7 +233,7 @@ func (b *Broadcaster) Broadcast(events Set) {
 // FilteredEvents returns the set of events for which Broadcast will notify at
 // least one Receiver, i.e. the union of filters for all subscribed Receivers.
 //
-// +checklocksexclude:b.mu
+//checklocks:exclude b.mu
 func (b *Broadcaster) FilteredEvents() Set {
 	var es Set
 	b.mu.Lock()

@@ -21,7 +21,7 @@ func (r *DevAddrRange) StateFields() []string {
 
 func (r *DevAddrRange) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *DevAddrRange) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.SaveUint64(0, &r.Start)
@@ -30,7 +30,7 @@ func (r *DevAddrRange) StateSave(stateSinkObject state.Sink) {
 
 func (r *DevAddrRange) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *DevAddrRange) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &r.Start)
 	stateSourceObject.LoadUint64(1, &r.End)
@@ -48,7 +48,7 @@ func (s *DevAddrSet) StateFields() []string {
 
 func (s *DevAddrSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *DevAddrSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -58,12 +58,12 @@ func (s *DevAddrSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *DevAddrSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *DevAddrSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]DevAddrFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *DevAddrSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -90,7 +90,7 @@ func (n *DevAddrnode) StateFields() []string {
 
 func (n *DevAddrnode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *DevAddrnode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -105,7 +105,7 @@ func (n *DevAddrnode) StateSave(stateSinkObject state.Sink) {
 
 func (n *DevAddrnode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *DevAddrnode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -131,7 +131,7 @@ func (d *DevAddrFlatSegment) StateFields() []string {
 
 func (d *DevAddrFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *DevAddrFlatSegment) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.SaveUint64(0, &d.Start)
@@ -141,7 +141,7 @@ func (d *DevAddrFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (d *DevAddrFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *DevAddrFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &d.Start)
 	stateSourceObject.LoadUint64(1, &d.End)
@@ -169,7 +169,7 @@ func (fd *pciDeviceFD) StateFields() []string {
 	}
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *pciDeviceFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -188,7 +188,7 @@ func (fd *pciDeviceFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *pciDeviceFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *pciDeviceFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)
@@ -224,7 +224,7 @@ func (fd *tpuFD) StateFields() []string {
 	}
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *tpuFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -240,7 +240,7 @@ func (fd *tpuFD) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.Save(10, &fd.memmapFile)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *tpuFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)
@@ -256,7 +256,7 @@ func (fd *tpuFD) StateLoad(ctx context.Context, stateSourceObject state.Source) 
 	stateSourceObject.AfterLoadTo(fd)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *tpuFD) StateAfterLoad(ctx context.Context) {
 	fd.afterLoad(ctx)
 }
@@ -271,14 +271,14 @@ func (t *tpuproxy) StateFields() []string {
 
 func (t *tpuproxy) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *tpuproxy) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 }
 
 func (t *tpuproxy) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *tpuproxy) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -297,7 +297,7 @@ func (dev *tpuDevice) StateFields() []string {
 
 func (dev *tpuDevice) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (dev *tpuDevice) StateSave(stateSinkObject state.Sink) {
 	dev.beforeSave()
 	stateSinkObject.SaveUint32(0, &dev.minor)
@@ -308,7 +308,7 @@ func (dev *tpuDevice) StateSave(stateSinkObject state.Sink) {
 
 func (dev *tpuDevice) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (dev *tpuDevice) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &dev.minor)
 	stateSourceObject.LoadUint32(1, &dev.num)
@@ -329,7 +329,7 @@ func (dev *vfioDevice) StateFields() []string {
 
 func (dev *vfioDevice) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (dev *vfioDevice) StateSave(stateSinkObject state.Sink) {
 	dev.beforeSave()
 	stateSinkObject.SaveBool(0, &dev.useDevGofer)
@@ -338,7 +338,7 @@ func (dev *vfioDevice) StateSave(stateSinkObject state.Sink) {
 
 func (dev *vfioDevice) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (dev *vfioDevice) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &dev.useDevGofer)
 	stateSourceObject.Load(1, &dev.tpuproxy)
@@ -364,7 +364,7 @@ func (fd *vfioFD) StateFields() []string {
 	}
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *vfioFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -380,7 +380,7 @@ func (fd *vfioFD) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.Save(10, &fd.memmapFile)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *vfioFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)
@@ -396,7 +396,7 @@ func (fd *vfioFD) StateLoad(ctx context.Context, stateSourceObject state.Source)
 	stateSourceObject.AfterLoadTo(fd)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *vfioFD) StateAfterLoad(ctx context.Context) {
 	fd.afterLoad(ctx)
 }

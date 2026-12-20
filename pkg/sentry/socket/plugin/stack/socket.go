@@ -70,7 +70,7 @@ const (
 	ifLoIndex = 1
 )
 
-// +checklocksexclude:notifier.mu
+//checklocks:exclude notifier.mu
 func newSocket(t *kernel.Task, family int, skType linux.SockType, protocol int, notifier *Notifier, fd int, flags uint32) (*vfs.FileDescription, *syserr.Error) {
 	mnt := t.Kernel().SocketMount()
 	d := sockfs.NewDentry(t, mnt)
@@ -121,7 +121,7 @@ func (s *socketOperations) Listen(t *kernel.Task, backlog int) *syserr.Error {
 
 // Accept implements socket.Socket.Accept.
 //
-// +checklocksexclude:s.eventInfo.Wq.mu
+//checklocks:exclude s.eventInfo.Wq.mu
 func (s *socketOperations) Accept(t *kernel.Task, peerRequested bool, flags int, blocking bool) (int32, linux.SockAddr, uint32, *syserr.Error) {
 	peerAddrBuf := make([]byte, sizeofSockaddr)
 	peerAddrlen := uint32(len(peerAddrBuf))
@@ -170,7 +170,7 @@ func (s *socketOperations) Accept(t *kernel.Task, peerRequested bool, flags int,
 
 // Connect implements socket.Socket.Connect.
 //
-// +checklocksexclude:s.eventInfo.Wq.mu
+//checklocks:exclude s.eventInfo.Wq.mu
 func (s *socketOperations) Connect(t *kernel.Task, sockaddr []byte, blocking bool) *syserr.Error {
 	var ret int64
 
@@ -255,7 +255,7 @@ func (s *socketOperations) OnClose(ctx context.Context) error {
 
 // EventRegister implements waiter.Waitable.EventRegister.
 //
-// +checklocksexclude:s.eventInfo.Wq.mu
+//checklocks:exclude s.eventInfo.Wq.mu
 func (s *socketOperations) EventRegister(e *waiter.Entry) error {
 	s.eventInfo.Wq.EventRegister(e)
 	stack.notifier.UpdateFD(s.fd)
@@ -264,7 +264,7 @@ func (s *socketOperations) EventRegister(e *waiter.Entry) error {
 
 // EventUnregister implements waiter.Waitable.EventUnregister.
 //
-// +checklocksexclude:s.eventInfo.Wq.mu
+//checklocks:exclude s.eventInfo.Wq.mu
 func (s *socketOperations) EventUnregister(e *waiter.Entry) {
 	s.eventInfo.Wq.EventUnregister(e)
 	stack.notifier.UpdateFD(s.fd)
@@ -623,7 +623,7 @@ func (s *socketOperations) recv(t *kernel.Task, dst usermem.IOSequence, sysflags
 
 // RecvMsg implements socket.Socket.RecvMsg.
 //
-// +checklocksexclude:s.eventInfo.Wq.mu
+//checklocks:exclude s.eventInfo.Wq.mu
 func (s *socketOperations) RecvMsg(t *kernel.Task, dst usermem.IOSequence, flags int, haveDeadline bool, deadline ktime.Time, senderRequested bool, controlDataLen uint64) (int, int, linux.SockAddr, uint32, socket.ControlMessages, *syserr.Error) {
 	var addr, control []byte
 	if senderRequested {
@@ -764,7 +764,7 @@ func (s *socketOperations) send(t *kernel.Task, src usermem.IOSequence, to []byt
 
 // SendMsg implements socket.Socket.SendMsg.
 //
-// +checklocksexclude:s.eventInfo.Wq.mu
+//checklocks:exclude s.eventInfo.Wq.mu
 func (s *socketOperations) SendMsg(t *kernel.Task, src usermem.IOSequence, to []byte, flags int, haveDeadline bool, deadline ktime.Time, controlMessages socket.ControlMessages) (int, *syserr.Error) {
 	total := src.NumBytes()
 	nonblock := flags & syscall.MSG_DONTWAIT
@@ -828,7 +828,7 @@ func (s *socketOperations) Write(ctx context.Context, src usermem.IOSequence, op
 // waitEvent implements blocking wait on given events
 // until one of the events have been reported.
 //
-// +checklocksexclude:s.eventInfo.Wq.mu
+//checklocks:exclude s.eventInfo.Wq.mu
 func (s *socketOperations) waitEvent(ctx context.Context, event waiter.EventMask) error {
 	var err error
 	t := ctx.(*kernel.Task)
@@ -849,7 +849,7 @@ func (s *socketOperations) waitEvent(ctx context.Context, event waiter.EventMask
 // waitEventT implements blocking wait on given events
 // until one of the events have been reported or timeout based on given deadline.
 //
-// +checklocksexclude:s.eventInfo.Wq.mu
+//checklocks:exclude s.eventInfo.Wq.mu
 func (s *socketOperations) waitEventT(ctx context.Context, event waiter.EventMask, deadline ktime.Time) error {
 	var err error
 	t := ctx.(*kernel.Task)

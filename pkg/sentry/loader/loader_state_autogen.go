@@ -24,7 +24,7 @@ func (v *VDSO) StateFields() []string {
 
 func (v *VDSO) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *VDSO) StateSave(stateSinkObject state.Sink) {
 	v.beforeSave()
 	phdrsValue := v.savePhdrs()
@@ -38,7 +38,7 @@ func (v *VDSO) StateSave(stateSinkObject state.Sink) {
 
 func (v *VDSO) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (v *VDSO) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &v.ParamPage)
 	stateSourceObject.Load(1, &v.vdso)
@@ -47,7 +47,7 @@ func (v *VDSO) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(4, (*[]elfProgHeader)(nil), v)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (v *VDSO) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 4:
@@ -74,7 +74,7 @@ func (e *elfProgHeader) StateFields() []string {
 
 func (e *elfProgHeader) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *elfProgHeader) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.Type)
@@ -89,7 +89,7 @@ func (e *elfProgHeader) StateSave(stateSinkObject state.Sink) {
 
 func (e *elfProgHeader) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *elfProgHeader) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.Type)
 	stateSourceObject.Load(1, &e.Flags)

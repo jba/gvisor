@@ -66,14 +66,14 @@ type FileDescription struct {
 	// F_SETOWN or F_SETOWN_EX fcntls. For asyncHandler to be used, O_ASYNC must
 	// also be set by fcntl(2).
 	//
-	// +checklocks:flagsMu
+	//checklocks:guard flagsMu
 	asyncHandler FileAsync
 
 	epollMu epollMutex `state:"nosave"`
 
 	// epolls is the set of epollInterests registered for this FileDescription.
 	//
-	// +checklocks:epollMu
+	//checklocks:guard epollMu
 	epolls map[*epollInterest]struct{}
 
 	// vd is the filesystem location at which this FileDescription was opened.

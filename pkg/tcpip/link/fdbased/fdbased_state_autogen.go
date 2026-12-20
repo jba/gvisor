@@ -27,7 +27,7 @@ func (f *fdInfo) StateFields() []string {
 
 func (f *fdInfo) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *fdInfo) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.SaveInt(0, &f.fd)
@@ -36,7 +36,7 @@ func (f *fdInfo) StateSave(stateSinkObject state.Sink) {
 
 func (f *fdInfo) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *fdInfo) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &f.fd)
 	stateSourceObject.LoadBool(1, &f.isSocket)
@@ -65,7 +65,7 @@ func (e *endpoint) StateFields() []string {
 
 func (e *endpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.fds)
@@ -84,7 +84,7 @@ func (e *endpoint) StateSave(stateSinkObject state.Sink) {
 
 func (e *endpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.fds)
 	stateSourceObject.LoadInt(1, &e.hdrSize)
@@ -128,7 +128,7 @@ func (o *Options) StateFields() []string {
 
 func (o *Options) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *Options) StateSave(stateSinkObject state.Sink) {
 	o.beforeSave()
 	stateSinkObject.Save(0, &o.FDs)
@@ -152,7 +152,7 @@ func (o *Options) StateSave(stateSinkObject state.Sink) {
 
 func (o *Options) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *Options) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &o.FDs)
 	stateSourceObject.LoadUint32(1, &o.MTU)
@@ -186,7 +186,7 @@ func (e *InjectableEndpoint) StateFields() []string {
 
 func (e *InjectableEndpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *InjectableEndpoint) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.endpoint)
@@ -195,7 +195,7 @@ func (e *InjectableEndpoint) StateSave(stateSinkObject state.Sink) {
 
 func (e *InjectableEndpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *InjectableEndpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.endpoint)
 	stateSourceObject.Load(1, &e.dispatcher)
@@ -217,7 +217,7 @@ func (d *packetMMapDispatcher) StateFields() []string {
 
 func (d *packetMMapDispatcher) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *packetMMapDispatcher) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.StopFD)
@@ -229,7 +229,7 @@ func (d *packetMMapDispatcher) StateSave(stateSinkObject state.Sink) {
 
 func (d *packetMMapDispatcher) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *packetMMapDispatcher) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.StopFD)
 	stateSourceObject.LoadInt(1, &d.fd)
@@ -254,7 +254,7 @@ func (b *iovecBuffer) StateFields() []string {
 
 func (b *iovecBuffer) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (b *iovecBuffer) StateSave(stateSinkObject state.Sink) {
 	b.beforeSave()
 	stateSinkObject.Save(0, &b.views)
@@ -266,7 +266,7 @@ func (b *iovecBuffer) StateSave(stateSinkObject state.Sink) {
 
 func (b *iovecBuffer) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (b *iovecBuffer) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &b.views)
 	stateSourceObject.Load(1, &b.sizes)
@@ -291,7 +291,7 @@ func (d *readVDispatcher) StateFields() []string {
 
 func (d *readVDispatcher) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *readVDispatcher) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.StopFD)
@@ -303,7 +303,7 @@ func (d *readVDispatcher) StateSave(stateSinkObject state.Sink) {
 
 func (d *readVDispatcher) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *readVDispatcher) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.StopFD)
 	stateSourceObject.LoadInt(1, &d.fd)
@@ -330,7 +330,7 @@ func (r *recvMMsgDispatcher) StateFields() []string {
 
 func (r *recvMMsgDispatcher) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *recvMMsgDispatcher) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.StopFD)
@@ -342,7 +342,7 @@ func (r *recvMMsgDispatcher) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.SaveBool(6, &r.emptyIsEOF)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *recvMMsgDispatcher) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.StopFD)
 	stateSourceObject.LoadInt(1, &r.fd)
@@ -354,7 +354,7 @@ func (r *recvMMsgDispatcher) StateLoad(ctx context.Context, stateSourceObject st
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *recvMMsgDispatcher) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -376,7 +376,7 @@ func (p *processor) StateFields() []string {
 
 func (p *processor) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *processor) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.pkts)
@@ -389,7 +389,7 @@ func (p *processor) StateSave(stateSinkObject state.Sink) {
 
 func (p *processor) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *processor) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.pkts)
 	stateSourceObject.Load(1, &p.e)
@@ -414,7 +414,7 @@ func (m *processorManager) StateFields() []string {
 
 func (m *processorManager) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *processorManager) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.processors)
@@ -423,7 +423,7 @@ func (m *processorManager) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.Save(3, &m.ready)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (m *processorManager) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.processors)
 	stateSourceObject.LoadUint32(1, &m.seed)
@@ -432,7 +432,7 @@ func (m *processorManager) StateLoad(ctx context.Context, stateSourceObject stat
 	stateSourceObject.AfterLoadTo(m)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (m *processorManager) StateAfterLoad(ctx context.Context) {
 	m.afterLoad(ctx)
 }

@@ -20,7 +20,7 @@ func (t *Time) StateFields() []string {
 
 func (t *Time) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *Time) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.SaveInt64(0, &t.ns)
@@ -28,7 +28,7 @@ func (t *Time) StateSave(stateSinkObject state.Sink) {
 
 func (t *Time) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *Time) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt64(0, &t.ns)
 }
@@ -47,7 +47,7 @@ func (s *Setting) StateFields() []string {
 
 func (s *Setting) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Setting) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.SaveBool(0, &s.Enabled)
@@ -57,7 +57,7 @@ func (s *Setting) StateSave(stateSinkObject state.Sink) {
 
 func (s *Setting) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Setting) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &s.Enabled)
 	stateSourceObject.Load(1, &s.Next)
@@ -79,7 +79,7 @@ func (t *SampledTimer) StateFields() []string {
 
 func (t *SampledTimer) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *SampledTimer) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.Save(0, &t.clock)
@@ -90,7 +90,7 @@ func (t *SampledTimer) StateSave(stateSinkObject state.Sink) {
 
 func (t *SampledTimer) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *SampledTimer) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &t.clock)
 	stateSourceObject.Load(1, &t.listener)
@@ -113,7 +113,7 @@ func (t *SyntheticTimer) StateFields() []string {
 
 func (t *SyntheticTimer) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *SyntheticTimer) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.Save(0, &t.clock)
@@ -124,7 +124,7 @@ func (t *SyntheticTimer) StateSave(stateSinkObject state.Sink) {
 
 func (t *SyntheticTimer) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *SyntheticTimer) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &t.clock)
 	stateSourceObject.Load(1, &t.listener)
@@ -145,7 +145,7 @@ func (c *SyntheticClock) StateFields() []string {
 
 func (c *SyntheticClock) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *SyntheticClock) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.now)
@@ -154,7 +154,7 @@ func (c *SyntheticClock) StateSave(stateSinkObject state.Sink) {
 
 func (c *SyntheticClock) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *SyntheticClock) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.now)
 	stateSourceObject.Load(1, &c.timers)
@@ -172,7 +172,7 @@ func (s *syntheticTimerQueue) StateFields() []string {
 
 func (s *syntheticTimerQueue) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *syntheticTimerQueue) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.timers)
@@ -180,7 +180,7 @@ func (s *syntheticTimerQueue) StateSave(stateSinkObject state.Sink) {
 
 func (s *syntheticTimerQueue) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *syntheticTimerQueue) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.timers)
 }
@@ -198,7 +198,7 @@ func (l *syntheticTimerList) StateFields() []string {
 
 func (l *syntheticTimerList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *syntheticTimerList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -207,7 +207,7 @@ func (l *syntheticTimerList) StateSave(stateSinkObject state.Sink) {
 
 func (l *syntheticTimerList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *syntheticTimerList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -226,7 +226,7 @@ func (e *syntheticTimerEntry) StateFields() []string {
 
 func (e *syntheticTimerEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *syntheticTimerEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -235,7 +235,7 @@ func (e *syntheticTimerEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *syntheticTimerEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *syntheticTimerEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)
@@ -253,7 +253,7 @@ func (s *syntheticTimerSet) StateFields() []string {
 
 func (s *syntheticTimerSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *syntheticTimerSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -263,12 +263,12 @@ func (s *syntheticTimerSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *syntheticTimerSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *syntheticTimerSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]syntheticTimerFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *syntheticTimerSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -295,7 +295,7 @@ func (n *syntheticTimernode) StateFields() []string {
 
 func (n *syntheticTimernode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *syntheticTimernode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -310,7 +310,7 @@ func (n *syntheticTimernode) StateSave(stateSinkObject state.Sink) {
 
 func (n *syntheticTimernode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *syntheticTimernode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -336,7 +336,7 @@ func (s *syntheticTimerFlatSegment) StateFields() []string {
 
 func (s *syntheticTimerFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *syntheticTimerFlatSegment) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.SaveUint64(0, &s.Start)
@@ -346,7 +346,7 @@ func (s *syntheticTimerFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (s *syntheticTimerFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *syntheticTimerFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &s.Start)
 	stateSourceObject.LoadUint64(1, &s.End)
@@ -366,7 +366,7 @@ func (r *uint64Range) StateFields() []string {
 
 func (r *uint64Range) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *uint64Range) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.SaveUint64(0, &r.Start)
@@ -375,7 +375,7 @@ func (r *uint64Range) StateSave(stateSinkObject state.Sink) {
 
 func (r *uint64Range) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *uint64Range) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &r.Start)
 	stateSourceObject.LoadUint64(1, &r.End)

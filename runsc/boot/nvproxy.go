@@ -74,7 +74,7 @@ func (l *Loader) setNvproxyDeviceRemapMetadata(saveOpts *state.SaveOpts) error {
 	return nil
 }
 
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (r *restorer) prepareNvproxyRestoreContextLocked(ctx context.Context, l *Loader) (context.Context, error) {
 	if idsJSON, ok := r.metadata[nvproxyDeviceRemapIDsKey]; ok {
 		var oldIDs []nvproxy.DeviceRemapID
@@ -202,7 +202,7 @@ func nvidiaRegularDeviceMinorsFromGofer(ctx context.Context, devClient *devutil.
 // sandbox was saved, in which case restored /dev filesystems lack device files
 // for GPUs that did not exist during save.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) createNvproxyDeviceFilesAfterRestore(ctx context.Context) {
 	for contName, spec := range l.containerSpecs {
 		minorsMap := make(map[uint32]*devutil.GoferClient)

@@ -185,13 +185,13 @@ type DirtyMemoryStats struct {
 	// Dirty is the total bytes of memory that have been modified but not yet
 	// written back to the underlying storage.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	Dirty atomicbitops.Uint64
 
 	// Writeback is the total bytes of memory currently being written back
 	// to the underlying storage.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	Writeback atomicbitops.Uint64
 }
 
@@ -238,7 +238,7 @@ type MemoryLocked struct {
 
 	// memoryStats records the aggregate memory stats.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	memoryStats
 
 	// RTMemoryStats records the memory stats that need to be exposed through
@@ -250,7 +250,7 @@ type MemoryLocked struct {
 
 	// MemCgIDToMemStats is the map of cgroup ids to memory stats.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	MemCgIDToMemStats map[uint32]*memoryStats
 }
 
@@ -302,7 +302,7 @@ func Init() error {
 // resident.
 var MemoryAccounting *MemoryLocked
 
-// +checklocks:m.mu
+//checklocks:guard m.mu
 func (m *MemoryLocked) incLockedPerCg(val uint64, kind MemoryKind, memCgID uint32) {
 	if _, ok := m.MemCgIDToMemStats[memCgID]; !ok {
 		m.MemCgIDToMemStats[memCgID] = &memoryStats{}
@@ -318,7 +318,7 @@ func (m *MemoryLocked) incLockedPerCg(val uint64, kind MemoryKind, memCgID uint3
 //
 // This method is thread-safe.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *MemoryLocked) Inc(val uint64, kind MemoryKind, memCgID uint32) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -333,7 +333,7 @@ func (m *MemoryLocked) Inc(val uint64, kind MemoryKind, memCgID uint32) {
 	}
 }
 
-// +checklocks:m.mu
+//checklocks:guard m.mu
 func (m *MemoryLocked) decLockedPerCg(val uint64, kind MemoryKind, memCgID uint32) {
 	if _, ok := m.MemCgIDToMemStats[memCgID]; !ok {
 		panic(fmt.Sprintf("invalid memory cgroup id: %v", memCgID))
@@ -349,7 +349,7 @@ func (m *MemoryLocked) decLockedPerCg(val uint64, kind MemoryKind, memCgID uint3
 //
 // This method is thread-safe.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *MemoryLocked) Dec(val uint64, kind MemoryKind, memCgID uint32) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -369,7 +369,7 @@ func (m *MemoryLocked) Dec(val uint64, kind MemoryKind, memCgID uint32) {
 //
 // This method is thread-safe.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *MemoryLocked) Move(val uint64, to MemoryKind, from MemoryKind, memCgID uint32) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -388,7 +388,7 @@ func (m *MemoryLocked) Move(val uint64, to MemoryKind, from MemoryKind, memCgID 
 //
 // This method is thread-safe.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *MemoryLocked) Total() uint64 {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -399,7 +399,7 @@ func (m *MemoryLocked) Total() uint64 {
 //
 // This method is thread-safe.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *MemoryLocked) TotalPerCg(memCgID uint32) uint64 {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -420,7 +420,7 @@ func (m *MemoryLocked) TotalPerCg(memCgID uint32) uint64 {
 //
 // This method is thread-safe.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *MemoryLocked) Copy() (MemoryStats, uint64) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -431,7 +431,7 @@ func (m *MemoryLocked) Copy() (MemoryStats, uint64) {
 //
 // This method is thread-safe.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *MemoryLocked) CopyPerCg(memCgID uint32) (MemoryStats, uint64) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

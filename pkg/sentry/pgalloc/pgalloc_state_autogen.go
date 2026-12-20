@@ -21,7 +21,7 @@ func (l *asyncMemoryFileLoadList) StateFields() []string {
 
 func (l *asyncMemoryFileLoadList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *asyncMemoryFileLoadList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -30,7 +30,7 @@ func (l *asyncMemoryFileLoadList) StateSave(stateSinkObject state.Sink) {
 
 func (l *asyncMemoryFileLoadList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *asyncMemoryFileLoadList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -49,7 +49,7 @@ func (e *asyncMemoryFileLoadEntry) StateFields() []string {
 
 func (e *asyncMemoryFileLoadEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *asyncMemoryFileLoadEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -58,7 +58,7 @@ func (e *asyncMemoryFileLoadEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *asyncMemoryFileLoadEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *asyncMemoryFileLoadEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)
@@ -76,7 +76,7 @@ func (s *aplUnloadedSet) StateFields() []string {
 
 func (s *aplUnloadedSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *aplUnloadedSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -86,12 +86,12 @@ func (s *aplUnloadedSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *aplUnloadedSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *aplUnloadedSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]aplUnloadedFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *aplUnloadedSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -118,7 +118,7 @@ func (n *aplUnloadednode) StateFields() []string {
 
 func (n *aplUnloadednode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *aplUnloadednode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -133,7 +133,7 @@ func (n *aplUnloadednode) StateSave(stateSinkObject state.Sink) {
 
 func (n *aplUnloadednode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *aplUnloadednode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -159,7 +159,7 @@ func (a *aplUnloadedFlatSegment) StateFields() []string {
 
 func (a *aplUnloadedFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (a *aplUnloadedFlatSegment) StateSave(stateSinkObject state.Sink) {
 	a.beforeSave()
 	stateSinkObject.SaveUint64(0, &a.Start)
@@ -169,7 +169,7 @@ func (a *aplUnloadedFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (a *aplUnloadedFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (a *aplUnloadedFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &a.Start)
 	stateSourceObject.LoadUint64(1, &a.End)
@@ -189,7 +189,7 @@ func (r *EvictableRange) StateFields() []string {
 
 func (r *EvictableRange) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *EvictableRange) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.SaveUint64(0, &r.Start)
@@ -198,7 +198,7 @@ func (r *EvictableRange) StateSave(stateSinkObject state.Sink) {
 
 func (r *EvictableRange) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *EvictableRange) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &r.Start)
 	stateSourceObject.LoadUint64(1, &r.End)
@@ -216,7 +216,7 @@ func (s *evictableRangeSet) StateFields() []string {
 
 func (s *evictableRangeSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *evictableRangeSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -226,12 +226,12 @@ func (s *evictableRangeSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *evictableRangeSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *evictableRangeSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]evictableRangeFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *evictableRangeSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -258,7 +258,7 @@ func (n *evictableRangenode) StateFields() []string {
 
 func (n *evictableRangenode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *evictableRangenode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -273,7 +273,7 @@ func (n *evictableRangenode) StateSave(stateSinkObject state.Sink) {
 
 func (n *evictableRangenode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *evictableRangenode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -299,7 +299,7 @@ func (e *evictableRangeFlatSegment) StateFields() []string {
 
 func (e *evictableRangeFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *evictableRangeFlatSegment) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.SaveUint64(0, &e.Start)
@@ -309,7 +309,7 @@ func (e *evictableRangeFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (e *evictableRangeFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *evictableRangeFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &e.Start)
 	stateSourceObject.LoadUint64(1, &e.End)
@@ -328,7 +328,7 @@ func (s *memAcctSet) StateFields() []string {
 
 func (s *memAcctSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *memAcctSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -338,12 +338,12 @@ func (s *memAcctSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *memAcctSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *memAcctSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]memAcctFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *memAcctSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -370,7 +370,7 @@ func (n *memAcctnode) StateFields() []string {
 
 func (n *memAcctnode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *memAcctnode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -385,7 +385,7 @@ func (n *memAcctnode) StateSave(stateSinkObject state.Sink) {
 
 func (n *memAcctnode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *memAcctnode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -411,7 +411,7 @@ func (m *memAcctFlatSegment) StateFields() []string {
 
 func (m *memAcctFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *memAcctFlatSegment) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.SaveUint64(0, &m.Start)
@@ -421,7 +421,7 @@ func (m *memAcctFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (m *memAcctFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *memAcctFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &m.Start)
 	stateSourceObject.LoadUint64(1, &m.End)
@@ -440,7 +440,7 @@ func (c *chunkInfo) StateFields() []string {
 
 func (c *chunkInfo) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *chunkInfo) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.SaveBool(0, &c.huge)
@@ -448,7 +448,7 @@ func (c *chunkInfo) StateSave(stateSinkObject state.Sink) {
 
 func (c *chunkInfo) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *chunkInfo) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &c.huge)
 }
@@ -463,14 +463,14 @@ func (u *unwasteInfo) StateFields() []string {
 
 func (u *unwasteInfo) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *unwasteInfo) StateSave(stateSinkObject state.Sink) {
 	u.beforeSave()
 }
 
 func (u *unwasteInfo) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *unwasteInfo) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -486,7 +486,7 @@ func (u *unfreeInfo) StateFields() []string {
 
 func (u *unfreeInfo) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *unfreeInfo) StateSave(stateSinkObject state.Sink) {
 	u.beforeSave()
 	stateSinkObject.SaveUint64(0, &u.refs)
@@ -494,7 +494,7 @@ func (u *unfreeInfo) StateSave(stateSinkObject state.Sink) {
 
 func (u *unfreeInfo) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *unfreeInfo) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &u.refs)
 }
@@ -515,7 +515,7 @@ func (m *memAcctInfo) StateFields() []string {
 
 func (m *memAcctInfo) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *memAcctInfo) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.kind)
@@ -527,7 +527,7 @@ func (m *memAcctInfo) StateSave(stateSinkObject state.Sink) {
 
 func (m *memAcctInfo) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *memAcctInfo) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.kind)
 	stateSourceObject.LoadUint32(1, &m.memCgID)
@@ -548,7 +548,7 @@ func (s *tempRefSet) StateFields() []string {
 
 func (s *tempRefSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *tempRefSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -558,12 +558,12 @@ func (s *tempRefSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *tempRefSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *tempRefSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]tempRefFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *tempRefSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -590,7 +590,7 @@ func (n *tempRefnode) StateFields() []string {
 
 func (n *tempRefnode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *tempRefnode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -605,7 +605,7 @@ func (n *tempRefnode) StateSave(stateSinkObject state.Sink) {
 
 func (n *tempRefnode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *tempRefnode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -631,7 +631,7 @@ func (t *tempRefFlatSegment) StateFields() []string {
 
 func (t *tempRefFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *tempRefFlatSegment) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.SaveUint64(0, &t.Start)
@@ -641,7 +641,7 @@ func (t *tempRefFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (t *tempRefFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *tempRefFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &t.Start)
 	stateSourceObject.LoadUint64(1, &t.End)
@@ -660,7 +660,7 @@ func (s *unfreeSet) StateFields() []string {
 
 func (s *unfreeSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *unfreeSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -670,12 +670,12 @@ func (s *unfreeSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *unfreeSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *unfreeSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]unfreeFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *unfreeSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -702,7 +702,7 @@ func (n *unfreenode) StateFields() []string {
 
 func (n *unfreenode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *unfreenode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -717,7 +717,7 @@ func (n *unfreenode) StateSave(stateSinkObject state.Sink) {
 
 func (n *unfreenode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *unfreenode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -743,7 +743,7 @@ func (u *unfreeFlatSegment) StateFields() []string {
 
 func (u *unfreeFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *unfreeFlatSegment) StateSave(stateSinkObject state.Sink) {
 	u.beforeSave()
 	stateSinkObject.SaveUint64(0, &u.Start)
@@ -753,7 +753,7 @@ func (u *unfreeFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (u *unfreeFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *unfreeFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &u.Start)
 	stateSourceObject.LoadUint64(1, &u.End)
@@ -772,7 +772,7 @@ func (s *unwasteSet) StateFields() []string {
 
 func (s *unwasteSet) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *unwasteSet) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	rootValue := s.saveRoot()
@@ -782,12 +782,12 @@ func (s *unwasteSet) StateSave(stateSinkObject state.Sink) {
 
 func (s *unwasteSet) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *unwasteSet) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (*[]unwasteFlatSegment)(nil), s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *unwasteSet) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:
@@ -814,7 +814,7 @@ func (n *unwastenode) StateFields() []string {
 
 func (n *unwastenode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *unwastenode) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 	stateSinkObject.SaveInt(0, &n.nrSegments)
@@ -829,7 +829,7 @@ func (n *unwastenode) StateSave(stateSinkObject state.Sink) {
 
 func (n *unwastenode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *unwastenode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &n.nrSegments)
 	stateSourceObject.Load(1, &n.parent)
@@ -855,7 +855,7 @@ func (u *unwasteFlatSegment) StateFields() []string {
 
 func (u *unwasteFlatSegment) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *unwasteFlatSegment) StateSave(stateSinkObject state.Sink) {
 	u.beforeSave()
 	stateSinkObject.SaveUint64(0, &u.Start)
@@ -865,7 +865,7 @@ func (u *unwasteFlatSegment) StateSave(stateSinkObject state.Sink) {
 
 func (u *unwasteFlatSegment) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (u *unwasteFlatSegment) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &u.Start)
 	stateSourceObject.LoadUint64(1, &u.End)

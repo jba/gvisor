@@ -21,7 +21,7 @@ func (l *msgList) StateFields() []string {
 
 func (l *msgList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *msgList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -30,7 +30,7 @@ func (l *msgList) StateSave(stateSinkObject state.Sink) {
 
 func (l *msgList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *msgList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -49,7 +49,7 @@ func (e *msgEntry) StateFields() []string {
 
 func (e *msgEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *msgEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -58,7 +58,7 @@ func (e *msgEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *msgEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *msgEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)
@@ -76,7 +76,7 @@ func (r *Registry) StateFields() []string {
 
 func (r *Registry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Registry) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.reg)
@@ -84,7 +84,7 @@ func (r *Registry) StateSave(stateSinkObject state.Sink) {
 
 func (r *Registry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Registry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.reg)
 }
@@ -114,7 +114,7 @@ func (q *Queue) StateFields() []string {
 
 func (q *Queue) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (q *Queue) StateSave(stateSinkObject state.Sink) {
 	q.beforeSave()
 	stateSinkObject.Save(0, &q.registry)
@@ -135,7 +135,7 @@ func (q *Queue) StateSave(stateSinkObject state.Sink) {
 
 func (q *Queue) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (q *Queue) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &q.registry)
 	stateSourceObject.LoadBool(1, &q.dead)
@@ -167,7 +167,7 @@ func (m *Message) StateFields() []string {
 
 func (m *Message) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *Message) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.msgEntry)
@@ -177,7 +177,7 @@ func (m *Message) StateSave(stateSinkObject state.Sink) {
 
 func (m *Message) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *Message) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.msgEntry)
 	stateSourceObject.LoadInt64(1, &m.Type)

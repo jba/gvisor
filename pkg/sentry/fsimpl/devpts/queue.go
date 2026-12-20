@@ -45,26 +45,26 @@ type queue struct {
 	// readBuf is buffer of data ready to be read when readable is true.
 	// This data has been processed.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	readBuf []byte
 
 	// waitBuf contains data that can't fit into readBuf. It is put here
 	// until it can be loaded into the read buffer. waitBuf contains data
 	// that hasn't been processed.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	waitBuf [][]byte
 
 	// waitBufLen is the number of bytes in waitBuf.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	waitBufLen uint64
 
 	// readable indicates whether the read buffer can be read from.  In
 	// canonical mode, there can be an unterminated line in the read buffer,
 	// so readable must be checked.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	readable bool
 
 	// transformer processes bytes entering the queue. For example, its
@@ -76,7 +76,7 @@ type queue struct {
 
 // readReadiness returns whether q is ready to be read from.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *queue) readReadiness(t *linux.KernelTermios) waiter.EventMask {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -88,7 +88,7 @@ func (q *queue) readReadiness(t *linux.KernelTermios) waiter.EventMask {
 
 // writeReadiness returns whether q is ready to be written to.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *queue) writeReadiness(t *linux.KernelTermios) waiter.EventMask {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -100,7 +100,7 @@ func (q *queue) writeReadiness(t *linux.KernelTermios) waiter.EventMask {
 
 // readableSize writes the number of readable bytes to userspace.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *queue) readableSize(t *kernel.Task, io usermem.IO, args arch.SyscallArguments) error {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -119,9 +119,9 @@ func (q *queue) readableSize(t *kernel.Task, io usermem.IO, args arch.SyscallArg
 //   - Whether any bytes were processed from the wait buffer.
 //   - Whether to notify master readers of possible echo output.
 //
-// +checklocksread:l.termiosMu
-// +checklocksexclude:q.mu
-// +checklocksexclude:l.outQueue.mu
+//checklocks:read l.termiosMu
+//checklocks:exclude q.mu
+//checklocks:exclude l.outQueue.mu
 func (q *queue) read(ctx context.Context, dst usermem.IOSequence, l *lineDiscipline, packet bool) (int64, bool, bool, error) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -152,16 +152,16 @@ func (q *queue) read(ctx context.Context, dst usermem.IOSequence, l *lineDiscipl
 	n, err := dst.CopyOutFrom(ctx, safemem.ReaderFunc(func(dst safemem.BlockSeq) (uint64, error) {
 		// CopyOutFrom invokes this callback synchronously with q.mu held.
 		// checklocks does not propagate that lock state into a passed callback.
-		src := safemem.BlockSeqOf(safemem.BlockFromSafeSlice(q.readBuf)) // +checklocksignore
+		src := safemem.BlockSeqOf(safemem.BlockFromSafeSlice(q.readBuf)) //checklocks:ignore
 		n, err := safemem.CopySeq(dst, src)
 		if err != nil {
 			return 0, err
 		}
-		q.readBuf = q.readBuf[n:] // +checklocksignore
+		q.readBuf = q.readBuf[n:] //checklocks:ignore
 
 		// If we read everything, this queue is no longer readable.
-		if len(q.readBuf) == 0 { // +checklocksignore
-			q.readable = false // +checklocksignore
+		if len(q.readBuf) == 0 { //checklocks:ignore
+			q.readable = false //checklocks:ignore
 		}
 
 		return n, nil
@@ -181,9 +181,9 @@ func (q *queue) read(ctx context.Context, dst usermem.IOSequence, l *lineDiscipl
 // The returned boolean indicates whether to notify master readers of possible
 // echo output.
 //
-// +checklocksread:l.termiosMu
-// +checklocksexclude:q.mu
-// +checklocksexclude:l.outQueue.mu
+//checklocks:read l.termiosMu
+//checklocks:exclude q.mu
+//checklocks:exclude l.outQueue.mu
 func (q *queue) write(ctx context.Context, src usermem.IOSequence, l *lineDiscipline) (int64, bool, error) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -193,7 +193,7 @@ func (q *queue) write(ctx context.Context, src usermem.IOSequence, l *lineDiscip
 		// CopyInTo invokes this callback synchronously with q.mu held.
 		// checklocks does not propagate that lock state into a passed callback.
 		copyLen := src.NumBytes()
-		room := waitBufMaxBytes - q.waitBufLen // +checklocksignore
+		room := waitBufMaxBytes - q.waitBufLen //checklocks:ignore
 		// If out of room, return EAGAIN.
 		if room == 0 && copyLen > 0 {
 			return 0, linuxerr.ErrWouldBlock
@@ -211,7 +211,7 @@ func (q *queue) write(ctx context.Context, src usermem.IOSequence, l *lineDiscip
 		if err != nil {
 			return 0, err
 		}
-		q.waitBufAppend(buf) // +checklocksignore
+		q.waitBufAppend(buf) //checklocks:ignore
 
 		return n, nil
 	}))
@@ -230,9 +230,9 @@ func (q *queue) write(ctx context.Context, src usermem.IOSequence, l *lineDiscip
 // The returned boolean indicates whether to notify master readers of possible
 // echo output.
 //
-// +checklocksread:l.termiosMu
-// +checklocksexclude:q.mu
-// +checklocksexclude:l.outQueue.mu
+//checklocks:read l.termiosMu
+//checklocks:exclude q.mu
+//checklocks:exclude l.outQueue.mu
 func (q *queue) writeBytes(b []byte, l *lineDiscipline) bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -253,8 +253,8 @@ func (q *queue) writeBytes(b []byte, l *lineDiscipline) bool {
 // unlocked for echo; output processing already holds that mutex as q.mu.
 // checklocks cannot express the exclusion conditional on which queue q is.
 //
-// +checklocksread:l.termiosMu
-// +checklocks:q.mu
+//checklocks:read l.termiosMu
+//checklocks:guard q.mu
 func (q *queue) pushWaitBufLocked(l *lineDiscipline) (int, bool) {
 	if q.waitBufLen == 0 {
 		return 0, false
@@ -285,7 +285,7 @@ func (q *queue) pushWaitBufLocked(l *lineDiscipline) (int, bool) {
 
 // waitBufAppend appends unprocessed data to the wait buffer.
 //
-// +checklocks:q.mu
+//checklocks:guard q.mu
 func (q *queue) waitBufAppend(b []byte) {
 	q.waitBuf = append(q.waitBuf, b)
 	q.waitBufLen += uint64(len(b))
@@ -295,7 +295,7 @@ func (q *queue) waitBufAppend(b []byte) {
 // buffer. This implements the TCFLSH ioctl behavior for clearing a
 // queue's data, analogous to __tty_perform_flush in Linux.
 //
-// +checklocksexclude:q.mu
+//checklocks:exclude q.mu
 func (q *queue) flush() {
 	q.mu.Lock()
 	defer q.mu.Unlock()

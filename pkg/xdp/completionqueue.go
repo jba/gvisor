@@ -106,7 +106,7 @@ func (cq *CompletionQueue) Get(index uint32) uint64 {
 // FreeAll dequeues as many buffers as possible from the queue and returns them
 // to the UMEM.
 //
-// +checklocks:umem.mu
+//checklocks:guard umem.mu
 func (cq *CompletionQueue) FreeAll(umem *UMEM) {
 	available, index := cq.Peek()
 	if available < 1 {

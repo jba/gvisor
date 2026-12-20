@@ -23,7 +23,7 @@ func (gb *groBucket) StateFields() []string {
 
 func (gb *groBucket) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (gb *groBucket) StateSave(stateSinkObject state.Sink) {
 	gb.beforeSave()
 	stateSinkObject.SaveInt(0, &gb.count)
@@ -34,7 +34,7 @@ func (gb *groBucket) StateSave(stateSinkObject state.Sink) {
 
 func (gb *groBucket) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (gb *groBucket) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &gb.count)
 	stateSourceObject.Load(1, &gb.packets)
@@ -59,7 +59,7 @@ func (pk *groPacket) StateFields() []string {
 
 func (pk *groPacket) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (pk *groPacket) StateSave(stateSinkObject state.Sink) {
 	pk.beforeSave()
 	stateSinkObject.Save(0, &pk.groPacketEntry)
@@ -72,7 +72,7 @@ func (pk *groPacket) StateSave(stateSinkObject state.Sink) {
 
 func (pk *groPacket) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (pk *groPacket) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &pk.groPacketEntry)
 	stateSourceObject.Load(1, &pk.pkt)
@@ -96,7 +96,7 @@ func (gd *GRO) StateFields() []string {
 
 func (gd *GRO) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (gd *GRO) StateSave(stateSinkObject state.Sink) {
 	gd.beforeSave()
 	stateSinkObject.SaveBool(0, &gd.enabled)
@@ -106,7 +106,7 @@ func (gd *GRO) StateSave(stateSinkObject state.Sink) {
 
 func (gd *GRO) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (gd *GRO) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadBool(0, &gd.enabled)
 	stateSourceObject.Load(1, &gd.buckets)
@@ -126,7 +126,7 @@ func (l *groPacketList) StateFields() []string {
 
 func (l *groPacketList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *groPacketList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -135,7 +135,7 @@ func (l *groPacketList) StateSave(stateSinkObject state.Sink) {
 
 func (l *groPacketList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *groPacketList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -154,7 +154,7 @@ func (e *groPacketEntry) StateFields() []string {
 
 func (e *groPacketEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *groPacketEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -163,7 +163,7 @@ func (e *groPacketEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *groPacketEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *groPacketEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)

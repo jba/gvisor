@@ -74,7 +74,7 @@ type HostSender struct {
 
 	// fd is the host fd backing this endpoint, or -1 if there is none.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	fd int `state:"nosave"`
 
 	// addr is the address at which this endpoint is bound.
@@ -110,7 +110,7 @@ func (c *HostSender) init() *syserr.Error {
 	return c.initFromOptions()
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *HostSender) initFromOptions() *syserr.Error {
 	if c.fd < 0 {
 		// There is no underlying FD to restore; nothing to do
@@ -245,7 +245,7 @@ func (c *HostSender) CloseSend() {
 	c.closeSendLocked()
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *HostSender) closeSendLocked() {
 	if c.IsSendClosed() {
 		return
@@ -375,7 +375,7 @@ func (c *HostSender) CloseRecv() {
 	c.closeRecvLocked()
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *HostSender) closeRecvLocked() {
 	if c.IsRecvClosed() {
 		return
@@ -438,7 +438,7 @@ func (c *HostSender) RecvMaxQueueSize() int64 {
 	return c.sndbuf.Load()
 }
 
-// +checklocks:c.mu
+//checklocks:guard c.mu
 func (c *HostSender) destroyLocked() {
 	c.fd = -1
 	c.sendShutdown.Store(true)

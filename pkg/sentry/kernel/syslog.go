@@ -31,13 +31,13 @@ type syslog struct {
 
 	// msg is the syslog message buffer. It is lazily initialized.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	msg []byte
 }
 
 // Log returns a copy of the syslog.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *syslog) Log() []byte {
 	s.mu.Lock()
 	defer s.mu.Unlock()

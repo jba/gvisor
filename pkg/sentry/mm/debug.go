@@ -35,16 +35,16 @@ const (
 
 // String implements fmt.Stringer.String.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) String() string {
 	return mm.DebugString(context.Background())
 }
 
 // DebugString returns a string containing information about mm for debugging.
 //
-// +checklocksexclude:mm.mappingMu
-// +checklocksexclude:mm.activeMu
+//checklocks:exclude mm.mappingMu
+//checklocks:exclude mm.activeMu
 func (mm *MemoryManager) DebugString(ctx context.Context) string {
 	var b bytes.Buffer
 

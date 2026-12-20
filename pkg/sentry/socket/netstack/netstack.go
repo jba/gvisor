@@ -437,7 +437,7 @@ type sock struct {
 
 	mu sync.Mutex `state:"nosave"`
 	// readWriter is an optimization to avoid allocations.
-	// +checklocks:mu
+	//checklocks:guard mu
 	readWriter usermem.IOSequenceReadWriter `state:"nosave"`
 
 	// readMu serializes receive metadata and control-message generation.
@@ -448,24 +448,24 @@ type sock struct {
 	// false, the same timestamp is instead stored and can be read via the
 	// SIOCGSTAMP ioctl. See socket(7).
 	//
-	// +checklocks:readMu
+	//checklocks:guard readMu
 	sockOptTimestamp bool
 
 	// timestampValid indicates whether timestamp for SIOCGSTAMP has been set.
 	//
-	// +checklocks:readMu
+	//checklocks:guard readMu
 	timestampValid bool
 
 	// timestamp holds the timestamp to use with SIOCGSTAMP. It is only
 	// valid when timestampValid is true.
 	//
-	// +checklocks:readMu
+	//checklocks:guard readMu
 	timestamp time.Time
 
 	// TODO(b/153685824): Move this to SocketOptions.
 	// sockOptInq corresponds to TCP_INQ.
 	//
-	// +checklocks:readMu
+	//checklocks:guard readMu
 	sockOptInq bool
 
 	// packetMmapMu serializes PACKET_RX_RING, PACKET_VERSION, PACKET_RESERVE,
@@ -557,8 +557,8 @@ func (s *sock) Epollable() bool {
 
 // Read implements vfs.FileDescriptionImpl.
 //
-// +checklocksexclude:s.readMu
-// +checklocksexclude:s.mu
+//checklocks:exclude s.readMu
+//checklocks:exclude s.mu
 func (s *sock) Read(ctx context.Context, dst usermem.IOSequence, opts vfs.ReadOptions) (int64, error) {
 	// All flags other than RWF_NOWAIT should be ignored.
 	// TODO(gvisor.dev/issue/2601): Support RWF_NOWAIT.
@@ -581,7 +581,7 @@ func (s *sock) Read(ctx context.Context, dst usermem.IOSequence, opts vfs.ReadOp
 
 // Write implements vfs.FileDescriptionImpl.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *sock) Write(ctx context.Context, src usermem.IOSequence, opts vfs.WriteOptions) (int64, error) {
 	// All flags other than RWF_NOWAIT should be ignored.
 	// TODO(gvisor.dev/issue/2601): Support RWF_NOWAIT.
@@ -664,7 +664,7 @@ func (s *sock) Accept(t *kernel.Task, peerRequested bool, flags int, blocking bo
 // GetSockOpt implements the linux syscall getsockopt(2) for sockets backed by
 // tcpip.Endpoint.
 //
-// +checklocksexclude:s.readMu
+//checklocks:exclude s.readMu
 func (s *sock) GetSockOpt(t *kernel.Task, level, name int, outPtr hostarch.Addr, outLen int) (marshal.Marshallable, *syserr.Error) {
 	// TODO(b/78348848): Unlike other socket options, SO_TIMESTAMP is
 	// implemented specifically for netstack.Socket rather than
@@ -725,7 +725,7 @@ func (s *sock) GetSockOpt(t *kernel.Task, level, name int, outPtr hostarch.Addr,
 // SetSockOpt implements the linux syscall setsockopt(2) for sockets backed by
 // tcpip.Endpoint.
 //
-// +checklocksexclude:s.readMu
+//checklocks:exclude s.readMu
 func (s *sock) SetSockOpt(t *kernel.Task, level int, name int, optVal []byte) *syserr.Error {
 	if level == linux.SOL_TLS || (level == linux.SOL_TCP && name == linux.TCP_ULP) {
 		return syserr.ErrProtocolNotAvailable
@@ -3062,7 +3062,8 @@ func (s *sock) setSockOptPacket(t *kernel.Task, ep commonEndpoint, name int, opt
 }
 
 // teardownPacketRingLocked validates and tears down an existing unmapped packet ring.
-// +checklocks:s.packetMmapMu
+//
+//checklocks:guard s.packetMmapMu
 func (s *sock) teardownPacketRingLocked(ep stack.MappablePacketEndpoint, pme *packetmmap.Endpoint, req *tcpip.TpacketReq) *syserr.Error {
 	// Only an unmapped ring can be torn down.
 	if pme.Mapped() || req.TpBlockNr != 0 {
@@ -3110,7 +3111,7 @@ func (s *sock) GetPeerCreds(*kernel.Task) (marshal.Marshallable, *syserr.Error) 
 	return nil, syserr.ErrNotSupported
 }
 
-// +checklocks:s.readMu
+//checklocks:guard s.readMu
 func (s *sock) fillCmsgInq(cmsg *socket.ControlMessages) {
 	if !s.sockOptInq {
 		return
@@ -3144,8 +3145,8 @@ func toLinuxPacketType(pktType tcpip.PacketType) uint8 {
 //
 // TODO(b/78348848): Support timestamps for stream sockets.
 //
-// +checklocksexclude:s.readMu
-// +checklocksexclude:s.mu
+//checklocks:exclude s.readMu
+//checklocks:exclude s.mu
 func (s *sock) nonBlockingRead(ctx context.Context, dst usermem.IOSequence, peek, trunc, senderRequested bool) (int, int, linux.SockAddr, uint32, socket.ControlMessages, *syserr.Error) {
 	isPacket := s.isPacketBased()
 
@@ -3246,7 +3247,7 @@ func (s *sock) nonBlockingRead(ctx context.Context, dst usermem.IOSequence, peek
 	return res.Count, 0, nil, 0, cmsg, syserr.TranslateNetstackError(err)
 }
 
-// +checklocks:s.readMu
+//checklocks:guard s.readMu
 func (s *sock) netstackToLinuxControlMessages(cm tcpip.ReceivableControlMessages) socket.ControlMessages {
 	readCM := socket.NewIPControlMessages(s.family, cm)
 	return socket.ControlMessages{
@@ -3285,7 +3286,7 @@ func (s *sock) linuxToNetstackControlMessages(cm socket.ControlMessages) tcpip.S
 // updateTimestamp sets the timestamp for SIOCGSTAMP. It should be called after
 // successfully writing packet data out to userspace.
 //
-// +checklocks:s.readMu
+//checklocks:guard s.readMu
 func (s *sock) updateTimestamp(cm tcpip.ReceivableControlMessages) {
 	// Save the SIOCGSTAMP timestamp only if SO_TIMESTAMP is disabled.
 	if !s.sockOptTimestamp {
@@ -3353,8 +3354,8 @@ func (s *sock) recvErr(t *kernel.Task, dst usermem.IOSequence) (int, int, linux.
 // RecvMsg implements the linux syscall recvmsg(2) for sockets backed by
 // tcpip.Endpoint.
 //
-// +checklocksexclude:s.readMu
-// +checklocksexclude:s.mu
+//checklocks:exclude s.readMu
+//checklocks:exclude s.mu
 func (s *sock) RecvMsg(t *kernel.Task, dst usermem.IOSequence, flags int, haveDeadline bool, deadline ktime.Time, senderRequested bool, _ uint64) (n int, msgFlags int, senderAddr linux.SockAddr, senderAddrLen uint32, controlMessages socket.ControlMessages, err *syserr.Error) {
 	if flags&linux.MSG_ERRQUEUE != 0 {
 		return s.recvErr(t, dst)
@@ -3500,7 +3501,7 @@ func (s *sock) SendMsg(t *kernel.Task, src usermem.IOSequence, to []byte, flags 
 
 // Ioctl implements vfs.FileDescriptionImpl.
 //
-// +checklocksexclude:s.readMu
+//checklocks:exclude s.readMu
 func (s *sock) Ioctl(ctx context.Context, uio usermem.IO, sysno uintptr, args arch.SyscallArguments) (uintptr, error) {
 	t := kernel.TaskFromContext(ctx)
 	if t == nil {

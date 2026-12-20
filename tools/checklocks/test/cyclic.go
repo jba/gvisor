@@ -22,7 +22,7 @@ import (
 type cyclicPointer struct {
 	mu   sync.Mutex
 	next *cyclicPointer
-	// +checklocks:mu
+	//checklocks:guard mu
 	data int
 }
 
@@ -33,14 +33,14 @@ func testCyclicPointerValid(c *cyclicPointer) {
 }
 
 func testCyclicPointerInvalid(c *cyclicPointer) {
-	c.data = 1 // +checklocksfail
+	c.data = 1 //checklocks:fail
 }
 
 // cyclicIndirect is a cyclic type via pointer to another type.
 type cyclicIndirect struct {
 	mu   sync.Mutex
 	impl *cyclicImpl
-	// +checklocks:mu
+	//checklocks:guard mu
 	data int
 }
 
@@ -56,5 +56,5 @@ func testCyclicIndirectValid(c *cyclicIndirect) {
 }
 
 func testCyclicIndirectInvalid(c *cyclicIndirect) {
-	c.data = 1 // +checklocksfail
+	c.data = 1 //checklocks:fail
 }

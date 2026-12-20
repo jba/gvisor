@@ -22,49 +22,49 @@ import (
 
 // MapFromKUID translates kuid, a UID in the root namespace, to a UID in ns.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) MapFromKUID(kuid KUID) UID {
 	if ns.parent == nil {
 		return UID(kuid)
 	}
 	// mapID locks ns.mu; checklocks cannot defer checking this map address.
-	m := &ns.uidMapFromParent // +checklocksignore
+	m := &ns.uidMapFromParent //checklocks:ignore
 	return UID(ns.mapID(m, uint32(ns.parent.MapFromKUID(kuid))))
 }
 
 // MapFromKGID translates kgid, a GID in the root namespace, to a GID in ns.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) MapFromKGID(kgid KGID) GID {
 	if ns.parent == nil {
 		return GID(kgid)
 	}
 	// mapID locks ns.mu; checklocks cannot defer checking this map address.
-	m := &ns.gidMapFromParent // +checklocksignore
+	m := &ns.gidMapFromParent //checklocks:ignore
 	return GID(ns.mapID(m, uint32(ns.parent.MapFromKGID(kgid))))
 }
 
 // MapToKUID translates uid, a UID in ns, to a UID in the root namespace.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) MapToKUID(uid UID) KUID {
 	if ns.parent == nil {
 		return KUID(uid)
 	}
 	// mapID locks ns.mu; checklocks cannot defer checking this map address.
-	m := &ns.uidMapToParent // +checklocksignore
+	m := &ns.uidMapToParent //checklocks:ignore
 	return ns.parent.MapToKUID(UID(ns.mapID(m, uint32(uid))))
 }
 
 // MapToKGID translates gid, a GID in ns, to a GID in the root namespace.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) MapToKGID(gid GID) KGID {
 	if ns.parent == nil {
 		return KGID(gid)
 	}
 	// mapID locks ns.mu; checklocks cannot defer checking this map address.
-	m := &ns.gidMapToParent // +checklocksignore
+	m := &ns.gidMapToParent //checklocks:ignore
 	return ns.parent.MapToKGID(GID(ns.mapID(m, uint32(gid))))
 }
 
@@ -72,7 +72,7 @@ func (ns *UserNamespace) MapToKGID(gid GID) KGID {
 //
 // checklocks cannot express this owner relationship for a map argument.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) mapID(m *idMapSet, id uint32) uint32 {
 	if id == NoID {
 		return NoID
@@ -91,7 +91,7 @@ func (ns *UserNamespace) mapID(m *idMapSet, id uint32) uint32 {
 // Preconditions: end >= start. m is one of ns's ID maps; checklocks cannot
 // express this owner relationship for a map argument.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) allIDsMapped(m *idMapSet, start, end uint32) bool {
 	ns.mu.NestedLock(userNamespaceLockNs)
 	defer ns.mu.NestedUnlock(userNamespaceLockNs)
@@ -120,7 +120,7 @@ type IDMapEntry struct {
 // Linux does. This restriction is implemented in SetUIDMap's caller, the
 // implementation of /proc/[pid]/uid_map.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) SetUIDMap(ctx context.Context, entries []IDMapEntry) error {
 	// The root namespace's ID maps are populated at creation (see
 	// NewRootUserNamespace), so the "write once" check below would return
@@ -238,7 +238,7 @@ func (ns *UserNamespace) verifyRootUserMapping(c *Credentials, entries []IDMapEn
 // trySetUIDMap installs the UID mappings. On error, it may leave partial
 // mappings that the caller must remove before releasing ns.mu.
 //
-// +checklocks:ns.mu
+//checklocks:guard ns.mu
 func (ns *UserNamespace) trySetUIDMap(entries []IDMapEntry) error {
 	for _, e := range entries {
 		// Determine upper bounds and check for overflow. This implicitly
@@ -258,7 +258,7 @@ func (ns *UserNamespace) trySetUIDMap(entries []IDMapEntry) error {
 		// without reaching this point if ns is root.
 		//
 		// allIDsMapped locks the parent; checklocks checks the address first.
-		m := &ns.parent.uidMapToParent // +checklocksignore
+		m := &ns.parent.uidMapToParent //checklocks:ignore
 		if !ns.parent.allIDsMapped(m, e.FirstParentID, lastParentID) {
 			return linuxerr.EPERM
 		}
@@ -275,7 +275,7 @@ func (ns *UserNamespace) trySetUIDMap(entries []IDMapEntry) error {
 
 // SetGIDMap instructs ns to translate GIDs as specified by entries.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) SetGIDMap(ctx context.Context, entries []IDMapEntry) error {
 	// The root namespace's ID maps are populated at creation (see
 	// NewRootUserNamespace), so the "write once" check below would return
@@ -336,7 +336,7 @@ func (ns *UserNamespace) SetGIDMap(ctx context.Context, entries []IDMapEntry) er
 // trySetGIDMap installs the GID mappings. On error, it may leave partial
 // mappings that the caller must remove before releasing ns.mu.
 //
-// +checklocks:ns.mu
+//checklocks:guard ns.mu
 func (ns *UserNamespace) trySetGIDMap(entries []IDMapEntry) error {
 	for _, e := range entries {
 		lastID := e.FirstID + e.Length
@@ -348,7 +348,7 @@ func (ns *UserNamespace) trySetGIDMap(entries []IDMapEntry) error {
 			return linuxerr.EINVAL
 		}
 		// allIDsMapped locks the parent; checklocks checks the address first.
-		m := &ns.parent.gidMapToParent // +checklocksignore
+		m := &ns.parent.gidMapToParent //checklocks:ignore
 		if !ns.parent.allIDsMapped(m, e.FirstParentID, lastParentID) {
 			return linuxerr.EPERM
 		}
@@ -365,20 +365,20 @@ func (ns *UserNamespace) trySetGIDMap(entries []IDMapEntry) error {
 // UIDMap returns the user ID mappings configured for ns. If no mappings
 // have been configured, UIDMap returns nil.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) UIDMap() []IDMapEntry {
 	// getIDMap locks ns.mu; checklocks checks the map address before the call.
-	m := &ns.uidMapToParent // +checklocksignore
+	m := &ns.uidMapToParent //checklocks:ignore
 	return ns.getIDMap(m)
 }
 
 // GIDMap returns the group ID mappings configured for ns. If no mappings
 // have been configured, GIDMap returns nil.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) GIDMap() []IDMapEntry {
 	// getIDMap locks ns.mu; checklocks checks the map address before the call.
-	m := &ns.gidMapToParent // +checklocksignore
+	m := &ns.gidMapToParent //checklocks:ignore
 	return ns.getIDMap(m)
 }
 
@@ -386,7 +386,7 @@ func (ns *UserNamespace) GIDMap() []IDMapEntry {
 //
 // checklocks cannot express this owner relationship for a map argument.
 //
-// +checklocksexclude:ns.mu
+//checklocks:exclude ns.mu
 func (ns *UserNamespace) getIDMap(m *idMapSet) []IDMapEntry {
 	ns.mu.Lock()
 	defer ns.mu.Unlock()

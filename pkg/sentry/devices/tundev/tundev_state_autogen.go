@@ -18,14 +18,14 @@ func (t *tunDevice) StateFields() []string {
 
 func (t *tunDevice) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *tunDevice) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 }
 
 func (t *tunDevice) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *tunDevice) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -45,7 +45,7 @@ func (fd *tunFD) StateFields() []string {
 
 func (fd *tunFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *tunFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -57,7 +57,7 @@ func (fd *tunFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *tunFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *tunFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)

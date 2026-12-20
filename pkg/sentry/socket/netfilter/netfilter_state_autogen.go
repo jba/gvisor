@@ -20,7 +20,7 @@ func (ct *ctTarget) StateFields() []string {
 
 func (ct *ctTarget) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ct *ctTarget) StateSave(stateSinkObject state.Sink) {
 	ct.beforeSave()
 	stateSinkObject.Save(0, &ct.CTTarget)
@@ -28,7 +28,7 @@ func (ct *ctTarget) StateSave(stateSinkObject state.Sink) {
 
 func (ct *ctTarget) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ct *ctTarget) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &ct.CTTarget)
 }
@@ -45,7 +45,7 @@ func (cm *ctTargetMaker) StateFields() []string {
 
 func (cm *ctTargetMaker) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (cm *ctTargetMaker) StateSave(stateSinkObject state.Sink) {
 	cm.beforeSave()
 	stateSinkObject.Save(0, &cm.NetworkProtocol)
@@ -53,7 +53,7 @@ func (cm *ctTargetMaker) StateSave(stateSinkObject state.Sink) {
 
 func (cm *ctTargetMaker) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (cm *ctTargetMaker) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &cm.NetworkProtocol)
 }
@@ -72,7 +72,7 @@ func (mt *markTarget) StateFields() []string {
 
 func (mt *markTarget) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mt *markTarget) StateSave(stateSinkObject state.Sink) {
 	mt.beforeSave()
 	stateSinkObject.SaveUint32(0, &mt.mark)
@@ -82,7 +82,7 @@ func (mt *markTarget) StateSave(stateSinkObject state.Sink) {
 
 func (mt *markTarget) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mt *markTarget) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &mt.mark)
 	stateSourceObject.LoadUint32(1, &mt.mask)
@@ -101,7 +101,7 @@ func (mm *markTargetMaker) StateFields() []string {
 
 func (mm *markTargetMaker) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mm *markTargetMaker) StateSave(stateSinkObject state.Sink) {
 	mm.beforeSave()
 	stateSinkObject.Save(0, &mm.NetworkProtocol)
@@ -109,7 +109,7 @@ func (mm *markTargetMaker) StateSave(stateSinkObject state.Sink) {
 
 func (mm *markTargetMaker) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mm *markTargetMaker) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &mm.NetworkProtocol)
 }
@@ -127,7 +127,7 @@ func (mt *masqueradeTarget) StateFields() []string {
 
 func (mt *masqueradeTarget) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mt *masqueradeTarget) StateSave(stateSinkObject state.Sink) {
 	mt.beforeSave()
 	stateSinkObject.Save(0, &mt.MasqueradeTarget)
@@ -136,7 +136,7 @@ func (mt *masqueradeTarget) StateSave(stateSinkObject state.Sink) {
 
 func (mt *masqueradeTarget) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mt *masqueradeTarget) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &mt.MasqueradeTarget)
 	stateSourceObject.Load(1, &mt.raw)
@@ -154,7 +154,7 @@ func (mm *masqueradeTargetMaker) StateFields() []string {
 
 func (mm *masqueradeTargetMaker) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mm *masqueradeTargetMaker) StateSave(stateSinkObject state.Sink) {
 	mm.beforeSave()
 	stateSinkObject.Save(0, &mm.NetworkProtocol)
@@ -162,7 +162,7 @@ func (mm *masqueradeTargetMaker) StateSave(stateSinkObject state.Sink) {
 
 func (mm *masqueradeTargetMaker) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (mm *masqueradeTargetMaker) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &mm.NetworkProtocol)
 }
@@ -179,7 +179,7 @@ func (at *acceptTarget) StateFields() []string {
 
 func (at *acceptTarget) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (at *acceptTarget) StateSave(stateSinkObject state.Sink) {
 	at.beforeSave()
 	stateSinkObject.Save(0, &at.AcceptTarget)
@@ -187,7 +187,7 @@ func (at *acceptTarget) StateSave(stateSinkObject state.Sink) {
 
 func (at *acceptTarget) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (at *acceptTarget) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &at.AcceptTarget)
 }
@@ -204,7 +204,7 @@ func (dt *dropTarget) StateFields() []string {
 
 func (dt *dropTarget) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (dt *dropTarget) StateSave(stateSinkObject state.Sink) {
 	dt.beforeSave()
 	stateSinkObject.Save(0, &dt.DropTarget)
@@ -212,7 +212,7 @@ func (dt *dropTarget) StateSave(stateSinkObject state.Sink) {
 
 func (dt *dropTarget) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (dt *dropTarget) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &dt.DropTarget)
 }
@@ -229,7 +229,7 @@ func (et *errorTarget) StateFields() []string {
 
 func (et *errorTarget) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (et *errorTarget) StateSave(stateSinkObject state.Sink) {
 	et.beforeSave()
 	stateSinkObject.Save(0, &et.ErrorTarget)
@@ -237,7 +237,7 @@ func (et *errorTarget) StateSave(stateSinkObject state.Sink) {
 
 func (et *errorTarget) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (et *errorTarget) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &et.ErrorTarget)
 }
@@ -254,7 +254,7 @@ func (uc *userChainTarget) StateFields() []string {
 
 func (uc *userChainTarget) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (uc *userChainTarget) StateSave(stateSinkObject state.Sink) {
 	uc.beforeSave()
 	stateSinkObject.Save(0, &uc.UserChainTarget)
@@ -262,7 +262,7 @@ func (uc *userChainTarget) StateSave(stateSinkObject state.Sink) {
 
 func (uc *userChainTarget) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (uc *userChainTarget) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &uc.UserChainTarget)
 }
@@ -279,7 +279,7 @@ func (rt *returnTarget) StateFields() []string {
 
 func (rt *returnTarget) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rt *returnTarget) StateSave(stateSinkObject state.Sink) {
 	rt.beforeSave()
 	stateSinkObject.Save(0, &rt.ReturnTarget)
@@ -287,7 +287,7 @@ func (rt *returnTarget) StateSave(stateSinkObject state.Sink) {
 
 func (rt *returnTarget) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rt *returnTarget) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &rt.ReturnTarget)
 }
@@ -305,7 +305,7 @@ func (rt *redirectTarget) StateFields() []string {
 
 func (rt *redirectTarget) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rt *redirectTarget) StateSave(stateSinkObject state.Sink) {
 	rt.beforeSave()
 	stateSinkObject.Save(0, &rt.RedirectTarget)
@@ -314,7 +314,7 @@ func (rt *redirectTarget) StateSave(stateSinkObject state.Sink) {
 
 func (rt *redirectTarget) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rt *redirectTarget) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &rt.RedirectTarget)
 	stateSourceObject.Load(1, &rt.addr)
@@ -332,7 +332,7 @@ func (sm *standardTargetMaker) StateFields() []string {
 
 func (sm *standardTargetMaker) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (sm *standardTargetMaker) StateSave(stateSinkObject state.Sink) {
 	sm.beforeSave()
 	stateSinkObject.Save(0, &sm.NetworkProtocol)
@@ -340,7 +340,7 @@ func (sm *standardTargetMaker) StateSave(stateSinkObject state.Sink) {
 
 func (sm *standardTargetMaker) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (sm *standardTargetMaker) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &sm.NetworkProtocol)
 }
@@ -357,7 +357,7 @@ func (em *errorTargetMaker) StateFields() []string {
 
 func (em *errorTargetMaker) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (em *errorTargetMaker) StateSave(stateSinkObject state.Sink) {
 	em.beforeSave()
 	stateSinkObject.Save(0, &em.NetworkProtocol)
@@ -365,7 +365,7 @@ func (em *errorTargetMaker) StateSave(stateSinkObject state.Sink) {
 
 func (em *errorTargetMaker) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (em *errorTargetMaker) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &em.NetworkProtocol)
 }
@@ -382,7 +382,7 @@ func (rm *redirectTargetMaker) StateFields() []string {
 
 func (rm *redirectTargetMaker) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rm *redirectTargetMaker) StateSave(stateSinkObject state.Sink) {
 	rm.beforeSave()
 	stateSinkObject.Save(0, &rm.NetworkProtocol)
@@ -390,7 +390,7 @@ func (rm *redirectTargetMaker) StateSave(stateSinkObject state.Sink) {
 
 func (rm *redirectTargetMaker) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rm *redirectTargetMaker) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &rm.NetworkProtocol)
 }
@@ -407,7 +407,7 @@ func (rm *nfNATTargetMaker) StateFields() []string {
 
 func (rm *nfNATTargetMaker) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rm *nfNATTargetMaker) StateSave(stateSinkObject state.Sink) {
 	rm.beforeSave()
 	stateSinkObject.Save(0, &rm.NetworkProtocol)
@@ -415,7 +415,7 @@ func (rm *nfNATTargetMaker) StateSave(stateSinkObject state.Sink) {
 
 func (rm *nfNATTargetMaker) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rm *nfNATTargetMaker) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &rm.NetworkProtocol)
 }
@@ -434,7 +434,7 @@ func (jt *JumpTarget) StateFields() []string {
 
 func (jt *JumpTarget) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (jt *JumpTarget) StateSave(stateSinkObject state.Sink) {
 	jt.beforeSave()
 	stateSinkObject.SaveUint32(0, &jt.Offset)
@@ -444,7 +444,7 @@ func (jt *JumpTarget) StateSave(stateSinkObject state.Sink) {
 
 func (jt *JumpTarget) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (jt *JumpTarget) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &jt.Offset)
 	stateSourceObject.LoadInt(1, &jt.RuleNum)
@@ -463,7 +463,7 @@ func (rt *rejectIPv4Target) StateFields() []string {
 
 func (rt *rejectIPv4Target) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rt *rejectIPv4Target) StateSave(stateSinkObject state.Sink) {
 	rt.beforeSave()
 	stateSinkObject.Save(0, &rt.RejectIPv4Target)
@@ -471,7 +471,7 @@ func (rt *rejectIPv4Target) StateSave(stateSinkObject state.Sink) {
 
 func (rt *rejectIPv4Target) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rt *rejectIPv4Target) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &rt.RejectIPv4Target)
 }
@@ -488,7 +488,7 @@ func (rt *rejectIPv6Target) StateFields() []string {
 
 func (rt *rejectIPv6Target) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rt *rejectIPv6Target) StateSave(stateSinkObject state.Sink) {
 	rt.beforeSave()
 	stateSinkObject.Save(0, &rt.RejectIPv6Target)
@@ -496,7 +496,7 @@ func (rt *rejectIPv6Target) StateSave(stateSinkObject state.Sink) {
 
 func (rt *rejectIPv6Target) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rt *rejectIPv6Target) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &rt.RejectIPv6Target)
 }
@@ -513,7 +513,7 @@ func (rm *rejectTargetMaker) StateFields() []string {
 
 func (rm *rejectTargetMaker) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rm *rejectTargetMaker) StateSave(stateSinkObject state.Sink) {
 	rm.beforeSave()
 	stateSinkObject.Save(0, &rm.NetworkProtocol)
@@ -521,7 +521,7 @@ func (rm *rejectTargetMaker) StateSave(stateSinkObject state.Sink) {
 
 func (rm *rejectTargetMaker) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rm *rejectTargetMaker) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &rm.NetworkProtocol)
 }

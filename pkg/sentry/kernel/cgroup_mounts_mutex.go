@@ -28,41 +28,47 @@ type cgroupMountslockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *cgroupMountsMutex) Lock() {
 	locking.AddGLock(cgroupMountsprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *cgroupMountsMutex) NestedLock(i cgroupMountslockNameIndex) {
 	locking.AddGLock(cgroupMountsprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *cgroupMountsMutex) Unlock() {
 	locking.DelGLock(cgroupMountsprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *cgroupMountsMutex) NestedUnlock(i cgroupMountslockNameIndex) {
 	locking.DelGLock(cgroupMountsprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *cgroupMountsMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *cgroupMountsMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

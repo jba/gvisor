@@ -35,7 +35,7 @@ import (
 // is incremented, and must be decremented by the caller when it is no longer
 // in use.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func getMM(t *kernel.Task) *mm.MemoryManager {
 	var mm *mm.MemoryManager
 	t.WithMuLocked(func(*kernel.Task) {
@@ -92,7 +92,7 @@ func getCWD(ctx context.Context, t *kernel.Task, pid kernel.ThreadID) string {
 	return name
 }
 
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func getFDs(ctx context.Context, t *kernel.Task, pid kernel.ThreadID) []procfs.FDInfo {
 	type fdInfo struct {
 		fd *vfs.FileDescription
@@ -217,7 +217,7 @@ func getMappings(ctx context.Context, mm *mm.MemoryManager) []procfs.Mapping {
 
 // dumpProcfs returns a procfs dump for process pid. t must be a task in process pid.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func dumpProcfs(t *kernel.Task, pid kernel.ThreadID, pidns *kernel.PIDNamespace) (procfs.ProcessProcfsDump, error) {
 	ctx := t.AsyncContext()
 

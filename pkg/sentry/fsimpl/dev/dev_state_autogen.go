@@ -18,14 +18,14 @@ func (fst *FilesystemType) StateFields() []string {
 
 func (fst *FilesystemType) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fst *FilesystemType) StateSave(stateSinkObject state.Sink) {
 	fst.beforeSave()
 }
 
 func (fst *FilesystemType) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fst *FilesystemType) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 

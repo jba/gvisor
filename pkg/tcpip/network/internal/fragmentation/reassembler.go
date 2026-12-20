@@ -54,20 +54,20 @@ type reassembler struct {
 	// its mutex here.
 	reassemblerEntry
 	id FragmentID
-	// +checklocks:mu
+	//checklocks:guard mu
 	memSize int
-	// +checklocks:mu
+	//checklocks:guard mu
 	proto uint8
 	// mu follows the owning Fragmentation.mu in lock order.
 	mu sync.Mutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	holes []hole
-	// +checklocks:mu
+	//checklocks:guard mu
 	filled int
-	// +checklocks:mu
+	//checklocks:guard mu
 	done      bool
 	createdAt tcpip.MonotonicTime
-	// +checklocks:mu
+	//checklocks:guard mu
 	pkt *stack.PacketBuffer
 }
 
@@ -85,7 +85,7 @@ func newReassembler(id FragmentID, clock tcpip.Clock) *reassembler {
 	return r
 }
 
-// +checklocksexclude:r.mu
+//checklocks:exclude r.mu
 func (r *reassembler) process(first, last uint16, more bool, proto uint8, pkt *stack.PacketBuffer) (*stack.PacketBuffer, uint8, bool, int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -213,7 +213,7 @@ func (r *reassembler) process(first, last uint16, more bool, proto uint8, pkt *s
 	return resPkt, r.proto, true /* done */, memConsumed, nil
 }
 
-// +checklocksexclude:r.mu
+//checklocks:exclude r.mu
 func (r *reassembler) checkDoneOrMark() bool {
 	r.mu.Lock()
 	prev := r.done

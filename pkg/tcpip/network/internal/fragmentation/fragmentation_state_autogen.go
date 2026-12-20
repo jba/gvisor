@@ -23,7 +23,7 @@ func (f *FragmentID) StateFields() []string {
 
 func (f *FragmentID) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *FragmentID) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.Save(0, &f.Source)
@@ -34,7 +34,7 @@ func (f *FragmentID) StateSave(stateSinkObject state.Sink) {
 
 func (f *FragmentID) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *FragmentID) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &f.Source)
 	stateSourceObject.Load(1, &f.Destination)
@@ -63,7 +63,7 @@ func (f *Fragmentation) StateFields() []string {
 
 func (f *Fragmentation) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *Fragmentation) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.SaveInt(0, &f.highLimit)
@@ -80,7 +80,7 @@ func (f *Fragmentation) StateSave(stateSinkObject state.Sink) {
 
 func (f *Fragmentation) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *Fragmentation) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &f.highLimit)
 	stateSourceObject.LoadInt(1, &f.lowLimit)
@@ -110,7 +110,7 @@ func (h *hole) StateFields() []string {
 
 func (h *hole) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (h *hole) StateSave(stateSinkObject state.Sink) {
 	h.beforeSave()
 	stateSinkObject.SaveUint16(0, &h.first)
@@ -122,7 +122,7 @@ func (h *hole) StateSave(stateSinkObject state.Sink) {
 
 func (h *hole) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (h *hole) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint16(0, &h.first)
 	stateSourceObject.LoadUint16(1, &h.last)
@@ -151,7 +151,7 @@ func (r *reassembler) StateFields() []string {
 
 func (r *reassembler) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *reassembler) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.reassemblerEntry)
@@ -167,7 +167,7 @@ func (r *reassembler) StateSave(stateSinkObject state.Sink) {
 
 func (r *reassembler) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *reassembler) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.reassemblerEntry)
 	stateSourceObject.Load(1, &r.id)
@@ -193,7 +193,7 @@ func (l *reassemblerList) StateFields() []string {
 
 func (l *reassemblerList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *reassemblerList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -202,7 +202,7 @@ func (l *reassemblerList) StateSave(stateSinkObject state.Sink) {
 
 func (l *reassemblerList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *reassemblerList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -221,7 +221,7 @@ func (e *reassemblerEntry) StateFields() []string {
 
 func (e *reassemblerEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *reassemblerEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -230,7 +230,7 @@ func (e *reassemblerEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *reassemblerEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *reassemblerEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)

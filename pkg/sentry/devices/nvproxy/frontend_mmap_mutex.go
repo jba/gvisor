@@ -28,41 +28,47 @@ type frontendMmaplockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *frontendMmapMutex) Lock() {
 	locking.AddGLock(frontendMmapprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *frontendMmapMutex) NestedLock(i frontendMmaplockNameIndex) {
 	locking.AddGLock(frontendMmapprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *frontendMmapMutex) Unlock() {
 	locking.DelGLock(frontendMmapprefixIndex, -1) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *frontendMmapMutex) NestedUnlock(i frontendMmaplockNameIndex) {
 	locking.DelGLock(frontendMmapprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Unlock()
 }
 
 // LockBypass locks m without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *frontendMmapMutex) LockBypass() {
 	m.mu.Lock()
 }
 
 // UnlockBypass undoes a single LockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *frontendMmapMutex) UnlockBypass() {
 	m.mu.Unlock()
 }

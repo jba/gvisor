@@ -109,9 +109,9 @@ type filesystem struct {
 
 	// cacheMu protects the dentry cache LRU list.
 	cacheMu sync.Mutex `state:"nosave"`
-	// +checklocks:cacheMu
+	//checklocks:guard cacheMu
 	cachedDentries dentryList
-	// +checklocks:cacheMu
+	//checklocks:guard cacheMu
 	cachedDentriesLen uint64
 	maxCachedDentries uint64
 
@@ -280,12 +280,12 @@ type inodeBucket struct {
 	mu sync.RWMutex `state:"nosave"`
 
 	// inodeMap contains the inodes indexed by nid.
-	// +checklocks:mu
+	//checklocks:guard mu
 	inodeMap map[uint64]*inode
 }
 
 func (ib *inodeBucket) init() {
-	ib.inodeMap = make(map[uint64]*inode) // +checklocksignore
+	ib.inodeMap = make(map[uint64]*inode) //checklocks:ignore
 }
 
 // getInode returns the inode identified by nid. A reference on inode is also
@@ -316,7 +316,8 @@ func (ib *inodeBucket) addInode(nid uint64, newInode func() *inode) *inode {
 }
 
 // removeInodeLocked removes the inode identified by nid.
-// +checklocks:ib.mu
+//
+//checklocks:guard ib.mu
 func (ib *inodeBucket) removeInodeLocked(nid uint64) {
 	delete(ib.inodeMap, nid)
 }
@@ -345,7 +346,7 @@ type inode struct {
 
 	// dirMu protects dirents. dirents is immutable after creation.
 	dirMu sync.RWMutex `state:"nosave"`
-	// +checklocks:dirMu
+	//checklocks:guard dirMu
 	dirents []vfs.Dirent `state:"nosave"`
 
 	// TODO: Since EROFS is read-only, files can't be truncated or
@@ -359,7 +360,7 @@ type inode struct {
 
 	// mappings tracks the mappings of the file into memmap.MappingSpaces
 	// if this inode represents a regular file.
-	// +checklocks:mapsMu
+	//checklocks:guard mapsMu
 	mappings memmap.MappingSet
 
 	// inlineTailMu protects inlineTail.
@@ -368,7 +369,7 @@ type inode struct {
 	// inlineTail is the range of fs.memoryFile that holds a copy of the
 	// file's tail-packed inline data, or an empty range until the tail is
 	// first mapped. Translations of other file data are into fs.mf.
-	// +checklocks:inlineTailMu
+	//checklocks:guard inlineTailMu
 	inlineTail memmap.FileRange
 
 	// locks supports POSIX and BSD style locks.
@@ -417,7 +418,7 @@ func (i *inode) DecRef(ctx context.Context) {
 	ib.mu.Lock()
 	defer ib.mu.Unlock()
 	i.inodeRefs.DecRef(func() {
-		ib.removeInodeLocked(nid) // +checklocksforce: ib.mu is locked above.
+		ib.removeInodeLocked(nid) //checklocks:force ib.mu is locked above.
 		i.inlineTailMu.Lock()
 		if i.inlineTail.Length() != 0 {
 			i.fs.memoryFile.DecRef(i.inlineTail)
@@ -495,7 +496,7 @@ type dentry struct {
 
 	// childMap contains the mappings of child names to dentries if this
 	// dentry represents a directory.
-	// +checklocks:dirMu
+	//checklocks:guard dirMu
 	childMap map[string]*dentry
 
 	// cachingMu serializes this dentry's caching and eviction decisions.
@@ -661,7 +662,7 @@ func (d *dentry) checkCaching(ctx context.Context) {
 
 // removeFromCache ensures d is not on fs.cachedDentries. It is idempotent.
 //
-// +checklocks:d.cachingMu
+//checklocks:guard d.cachingMu
 func (d *dentry) removeFromCache() {
 	if !d.cached {
 		return
@@ -706,7 +707,8 @@ func (fs *filesystem) evictAllCachedDentries(ctx context.Context) {
 // or a racing evictor already claimed it.
 //
 // Postconditions: d.cachingMu will be unlocked.
-// +checklocksrelease:d.cachingMu
+//
+//checklocks:release d.cachingMu
 func (d *dentry) evictAndUnlockCachingMu(ctx context.Context) {
 	d.removeFromCache()
 

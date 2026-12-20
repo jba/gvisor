@@ -76,19 +76,19 @@ type TaskSet struct {
 	// stopCount is not saved for the same reason as Task.stopCount; it is
 	// always reset to zero after restore.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	stopCount int32 `state:"nosave"`
 
 	// liveTasks is the number of tasks in the TaskSet whose goroutines have
 	// not exited.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	liveTasks uint32
 
 	// If noNewTasksIfZeroLive is true and liveTasks is zero, calls to
 	// TaskSet.newTask will fail.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	noNewTasksIfZeroLive bool
 
 	// zeroLiveTasksCond is broadcast when liveTasks transitions from non-zero
@@ -137,7 +137,7 @@ func (ts *TaskSet) forEachThreadGroupLocked(f func(tg *ThreadGroup, tgLeader *Ta
 
 // forEachTaskLocked applies f to each Task in ts.
 //
-// +checklocksread:ts.mu
+//checklocks:read ts.mu
 func (ts *TaskSet) forEachTaskLocked(f func(t *Task)) {
 	for t := range ts.Root.tids {
 		f(t)
@@ -735,7 +735,7 @@ func (t *Task) Parent() *Task {
 // ParentLocked returns t's parent. Caller must ensure t's TaskSet mu
 // is locked for at least reading.
 //
-// +checklocks:t.tg.pidns.owner.mu
+//checklocks:guard t.tg.pidns.owner.mu
 func (t *Task) ParentLocked() *Task {
 	return t.parent
 }

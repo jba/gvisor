@@ -43,39 +43,39 @@ type Endpoint struct {
 	waiterQueue *waiter.Queue
 
 	mu sync.RWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	wasBound bool
 	// owner is the owner of transmitted packets.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	owner tcpip.PacketOwner
-	// +checklocks:mu
+	//checklocks:guard mu
 	writeShutdown bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	effectiveNetProto tcpip.NetworkProtocolNumber
-	// +checklocks:mu
+	//checklocks:guard mu
 	connectedRoute *stack.Route `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	multicastMemberships map[multicastMembership]struct{}
-	// +checklocks:mu
+	//checklocks:guard mu
 	ipv4TTL uint8
-	// +checklocks:mu
+	//checklocks:guard mu
 	ipv6HopLimit int16
 	// TODO(https://gvisor.dev/issue/6389): Use different fields for IPv4/IPv6.
-	// +checklocks:mu
+	//checklocks:guard mu
 	multicastTTL uint8
 	// TODO(https://gvisor.dev/issue/6389): Use different fields for IPv4/IPv6.
-	// +checklocks:mu
+	//checklocks:guard mu
 	multicastAddr netip.Addr
-	// +checklocks:mu
+	//checklocks:guard mu
 	multicastNICID tcpip.NICID
-	// +checklocks:mu
+	//checklocks:guard mu
 	ipv6MulticastNICID tcpip.NICID
-	// +checklocks:mu
+	//checklocks:guard mu
 	ipv4TOS uint8
-	// +checklocks:mu
+	//checklocks:guard mu
 	ipv6TClass uint8
-	// +checklocks:mu
+	//checklocks:guard mu
 	pmtud tcpip.PMTUDStrategy
 
 	// Lock ordering: mu > infoMu.
@@ -89,7 +89,7 @@ type Endpoint struct {
 	//
 	// Writes must be performed through setInfo.
 	//
-	// +checklocks:infoMu
+	//checklocks:guard infoMu
 	info stack.TransportEndpointInfo
 
 	// state holds a transport.DatagramBasedEndpointState.
@@ -109,7 +109,7 @@ type Endpoint struct {
 	sendBufferSizeInUseMu sync.RWMutex `state:"nosave"`
 	// sendBufferSizeInUse keeps track of the bytes in use by in-flight packets.
 	//
-	// +checklocks:sendBufferSizeInUseMu
+	//checklocks:guard sendBufferSizeInUseMu
 	sendBufferSizeInUse int64 `state:"nosave"`
 }
 
@@ -164,7 +164,7 @@ func (e *Endpoint) NetProto() tcpip.NetworkProtocolNumber {
 // e.mu must be held to synchronize changes to state with the rest of the
 // endpoint.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) setEndpointState(state transport.DatagramEndpointState) {
 	e.state.Store(uint32(state))
 }
@@ -208,7 +208,7 @@ func (e *Endpoint) SetOwner(owner tcpip.PacketOwner) {
 	e.owner = owner
 }
 
-// +checklocksread:e.mu
+//checklocks:read e.mu
 func (e *Endpoint) calculateTTL(route *stack.Route) uint8 {
 	remoteAddress := route.RemoteAddress()
 	if header.IsV4MulticastAddress(remoteAddress) || header.IsV6MulticastAddress(remoteAddress) {
@@ -308,7 +308,7 @@ func (c *WriteContext) TryNewPacketBufferFromPayloader(reserveHdrBytes int, payl
 	return c.newPacketBufferLocked(reserveHdrBytes, data, mark), nil
 }
 
-// +checklocks:c.e.sendBufferSizeInUseMu
+//checklocks:guard c.e.sendBufferSizeInUseMu
 func (c *WriteContext) newPacketBufferLocked(reserveHdrBytes int, data buffer.Buffer, mark uint32) *stack.PacketBuffer {
 	e := c.e
 	// Note that we allow oversubscription - if there is any space at all in the
@@ -416,7 +416,7 @@ func (e *Endpoint) HasSendSpace() bool {
 	return e.hasSendSpaceRLocked()
 }
 
-// +checklocksread:e.sendBufferSizeInUseMu
+//checklocks:read e.sendBufferSizeInUseMu
 func (e *Endpoint) hasSendSpaceRLocked() bool {
 	return e.ops.GetSendBufferSize() > e.sendBufferSizeInUse
 }
@@ -630,7 +630,7 @@ func (e *Endpoint) Disconnect() {
 // configured multicast interface if no interface is specified and the
 // specified address is a multicast address.
 //
-// +checklocksread:e.mu
+//checklocks:read e.mu
 func (e *Endpoint) connectRouteRLocked(nicID tcpip.NICID, localAddr netip.Addr, addr tcpip.FullAddress, netProto tcpip.NetworkProtocolNumber) (*stack.Route, tcpip.NICID, tcpip.Error) {
 	if !localAddr.IsValid() {
 		localAddr = e.Info().ID.Local.Addr()
@@ -1132,7 +1132,7 @@ func (e *Endpoint) Info() stack.TransportEndpointInfo {
 // e.mu must be held to synchronize changes to info with the rest of the
 // endpoint.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) setInfo(info stack.TransportEndpointInfo) {
 	e.infoMu.Lock()
 	defer e.infoMu.Unlock()

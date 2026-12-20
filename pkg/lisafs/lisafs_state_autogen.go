@@ -20,19 +20,19 @@ func (r *boundSocketFDRefs) StateFields() []string {
 
 func (r *boundSocketFDRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *boundSocketFDRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *boundSocketFDRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *boundSocketFDRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -50,7 +50,7 @@ func (l *controlFDList) StateFields() []string {
 
 func (l *controlFDList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *controlFDList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -59,7 +59,7 @@ func (l *controlFDList) StateSave(stateSinkObject state.Sink) {
 
 func (l *controlFDList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *controlFDList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -78,7 +78,7 @@ func (e *controlFDEntry) StateFields() []string {
 
 func (e *controlFDEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *controlFDEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -87,7 +87,7 @@ func (e *controlFDEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *controlFDEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *controlFDEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)
@@ -105,19 +105,19 @@ func (r *controlFDRefs) StateFields() []string {
 
 func (r *controlFDRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *controlFDRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *controlFDRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *controlFDRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -134,19 +134,19 @@ func (r *nodeRefs) StateFields() []string {
 
 func (r *nodeRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *nodeRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *nodeRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *nodeRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -164,7 +164,7 @@ func (l *openFDList) StateFields() []string {
 
 func (l *openFDList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *openFDList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -173,7 +173,7 @@ func (l *openFDList) StateSave(stateSinkObject state.Sink) {
 
 func (l *openFDList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *openFDList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -192,7 +192,7 @@ func (e *openFDEntry) StateFields() []string {
 
 func (e *openFDEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *openFDEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -201,7 +201,7 @@ func (e *openFDEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *openFDEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *openFDEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)
@@ -219,19 +219,19 @@ func (r *openFDRefs) StateFields() []string {
 
 func (r *openFDRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *openFDRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *openFDRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *openFDRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }

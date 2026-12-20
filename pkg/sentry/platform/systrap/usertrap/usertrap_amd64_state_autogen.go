@@ -24,7 +24,7 @@ func (s *syscallPatch) StateFields() []string {
 
 func (s *syscallPatch) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *syscallPatch) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.SaveUint32(0, &s.sysno)
@@ -33,7 +33,7 @@ func (s *syscallPatch) StateSave(stateSinkObject state.Sink) {
 
 func (s *syscallPatch) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *syscallPatch) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &s.sysno)
 	stateSourceObject.Load(1, &s.trapAddr)
@@ -54,7 +54,7 @@ func (s *State) StateFields() []string {
 
 func (s *State) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *State) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.SaveUint32(0, &s.nextTrap)
@@ -65,7 +65,7 @@ func (s *State) StateSave(stateSinkObject state.Sink) {
 
 func (s *State) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *State) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &s.nextTrap)
 	stateSourceObject.Load(1, &s.tableAddr)

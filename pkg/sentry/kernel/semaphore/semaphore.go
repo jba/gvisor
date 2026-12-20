@@ -52,7 +52,7 @@ type Registry struct {
 	// indexes maintains a mapping between a set's index in virtual array and
 	// its identifier.
 	//
-	// +checklocks:reg.Mu
+	//checklocks:guard reg.Mu
 	indexes map[int32]ipc.ID
 }
 
@@ -70,10 +70,10 @@ type Set struct {
 	// fields of the object require mu.
 	obj *ipc.Object
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	opTime ktime.Time
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	changeTime ktime.Time
 
 	// sems holds all semaphores in the set. Its slice header is immutable after
@@ -83,7 +83,7 @@ type Set struct {
 	// dead is set to true when the set is removed and can't be reached anymore.
 	// All waiters must wake up and fail when set is dead.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	dead bool
 }
 
@@ -131,7 +131,7 @@ func NewRegistry(userNS *auth.UserNamespace) *Registry {
 // be found. If exclusive is true, it fails if a set with the same key already
 // exists.
 //
-// +checklocksexclude:r.reg.Mu
+//checklocks:exclude r.reg.Mu
 func (r *Registry) FindOrCreate(ctx context.Context, key ipc.Key, nsems int32, mode linux.FileMode, private, create, exclusive bool) (*Set, error) {
 	if nsems < 0 || nsems > semsMax {
 		return nil, linuxerr.EINVAL
@@ -196,7 +196,7 @@ func (r *Registry) IPCInfo() *linux.SemInfo {
 // for IPC_INFO, except that SemUsz field returns the number of existing
 // semaphore sets, and SemAem field returns the number of existing semaphores.
 //
-// +checklocksexclude:r.reg.Mu
+//checklocks:exclude r.reg.Mu
 func (r *Registry) SemInfo() *linux.SemInfo {
 	r.reg.Mu.Lock()
 	defer r.reg.Mu.Unlock()
@@ -211,7 +211,7 @@ func (r *Registry) SemInfo() *linux.SemInfo {
 // HighestIndex returns the index of the highest used entry in
 // the kernel's array.
 //
-// +checklocksexclude:r.reg.Mu
+//checklocks:exclude r.reg.Mu
 func (r *Registry) HighestIndex() int32 {
 	r.reg.Mu.Lock()
 	defer r.reg.Mu.Unlock()
@@ -230,7 +230,7 @@ func (r *Registry) HighestIndex() int32 {
 // Remove removes set with give 'id' from the registry and marks the set as
 // dead. All waiters will be awakened and fail.
 //
-// +checklocksexclude:r.reg.Mu
+//checklocks:exclude r.reg.Mu
 func (r *Registry) Remove(id ipc.ID, creds *auth.Credentials) error {
 	r.reg.Mu.Lock()
 	defer r.reg.Mu.Unlock()
@@ -250,7 +250,7 @@ func (r *Registry) Remove(id ipc.ID, creds *auth.Credentials) error {
 // newSetLocked creates a new Set using given fields. An error is returned if there
 // are no more available identifiers.
 //
-// +checklocks:r.reg.Mu
+//checklocks:guard r.reg.Mu
 func (r *Registry) newSetLocked(ctx context.Context, key ipc.Key, creator *auth.Credentials, mode linux.FileMode, nsems int32) (*Set, error) {
 	set := &Set{
 		registry:   r,
@@ -276,7 +276,7 @@ func (r *Registry) newSetLocked(ctx context.Context, key ipc.Key, creator *auth.
 
 // FindByID looks up a set given an ID.
 //
-// +checklocksexclude:r.reg.Mu
+//checklocks:exclude r.reg.Mu
 func (r *Registry) FindByID(id ipc.ID) *Set {
 	r.reg.Mu.Lock()
 	defer r.reg.Mu.Unlock()
@@ -289,7 +289,7 @@ func (r *Registry) FindByID(id ipc.ID) *Set {
 
 // FindByIndex looks up a set given an index.
 //
-// +checklocksexclude:r.reg.Mu
+//checklocks:exclude r.reg.Mu
 func (r *Registry) FindByIndex(index int32) *Set {
 	r.reg.Mu.Lock()
 	defer r.reg.Mu.Unlock()
@@ -301,7 +301,7 @@ func (r *Registry) FindByIndex(index int32) *Set {
 	return r.reg.FindByID(id).(*Set)
 }
 
-// +checklocks:r.reg.Mu
+//checklocks:guard r.reg.Mu
 func (r *Registry) findIndexByID(id ipc.ID) (int32, bool) {
 	for k, v := range r.indexes {
 		if v == id {
@@ -311,7 +311,7 @@ func (r *Registry) findIndexByID(id ipc.ID) (int32, bool) {
 	return 0, false
 }
 
-// +checklocks:r.reg.Mu
+//checklocks:guard r.reg.Mu
 func (r *Registry) findFirstAvailableIndex() (int32, bool) {
 	for index := int32(0); index < setsMax; index++ {
 		if _, present := r.indexes[index]; !present {
@@ -321,7 +321,7 @@ func (r *Registry) findFirstAvailableIndex() (int32, bool) {
 	return 0, false
 }
 
-// +checklocks:r.reg.Mu
+//checklocks:guard r.reg.Mu
 func (r *Registry) totalSems() int {
 	totalSems := 0
 	r.reg.ForAllObjects(
@@ -344,14 +344,14 @@ func (s *Set) Object() *ipc.Object {
 
 // Lock implements ipc.Mechanism.Lock.
 //
-// +checklocksacquire:s.mu
+//checklocks:acquire s.mu
 func (s *Set) Lock() {
 	s.mu.Lock()
 }
 
 // Unlock implements ipc.Mechanism.Unlock.
 //
-// +checklocksrelease:s.mu
+//checklocks:release s.mu
 func (s *Set) Unlock() {
 	s.mu.Unlock()
 }
@@ -374,7 +374,7 @@ func (s *Set) Size() int {
 
 // Set modifies attributes for a semaphore set. See semctl(IPC_SET).
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) Set(ctx context.Context, ds *linux.SemidDS) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -389,7 +389,7 @@ func (s *Set) Set(ctx context.Context, ds *linux.SemidDS) error {
 
 // GetStat extracts semid_ds information from the set.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) GetStat(creds *auth.Credentials) (*linux.SemidDS, error) {
 	// "The calling process must have read permission on the semaphore set."
 	return s.semStat(creds, vfs.MayRead)
@@ -397,12 +397,12 @@ func (s *Set) GetStat(creds *auth.Credentials) (*linux.SemidDS, error) {
 
 // GetStatAny extracts semid_ds information from the set without requiring read access.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) GetStatAny(creds *auth.Credentials) (*linux.SemidDS, error) {
 	return s.semStat(creds, 0)
 }
 
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) semStat(creds *auth.Credentials, ats vfs.AccessTypes) (*linux.SemidDS, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -429,7 +429,7 @@ func (s *Set) semStat(creds *auth.Credentials, ats vfs.AccessTypes) (*linux.Semi
 
 // SetVal overrides a semaphore value, waking up waiters as needed.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) SetVal(ctx context.Context, num int32, val int16, creds *auth.Credentials, pid int32) error {
 	if val < 0 || val > valueMax {
 		return linuxerr.ERANGE
@@ -461,7 +461,7 @@ func (s *Set) SetVal(ctx context.Context, num int32, val int16, creds *auth.Cred
 //
 // 'len(vals)' must be equal to 's.Size()'.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) SetValAll(ctx context.Context, vals []uint16, creds *auth.Credentials, pid int32) error {
 	if len(vals) != s.Size() {
 		panic(fmt.Sprintf("vals length (%d) different that Set.Size() (%d)", len(vals), s.Size()))
@@ -495,7 +495,7 @@ func (s *Set) SetValAll(ctx context.Context, vals []uint16, creds *auth.Credenti
 
 // GetVal returns a semaphore value.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) GetVal(num int32, creds *auth.Credentials) (int16, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -514,7 +514,7 @@ func (s *Set) GetVal(num int32, creds *auth.Credentials) (int16, error) {
 
 // GetValAll returns value for all semaphores.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) GetValAll(creds *auth.Credentials) ([]uint16, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -533,7 +533,7 @@ func (s *Set) GetValAll(creds *auth.Credentials) ([]uint16, error) {
 
 // GetPID returns the PID set when performing operations in the semaphore.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) GetPID(num int32, creds *auth.Credentials) (int32, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -553,7 +553,7 @@ func (s *Set) GetPID(num int32, creds *auth.Credentials) (int32, error) {
 // countWaiters calls pred synchronously under s.mu. pred must not release or
 // reacquire that mutex.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) countWaiters(num int32, creds *auth.Credentials, pred func(w *waiter) bool) (uint16, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -582,7 +582,7 @@ func (s *Set) countWaiters(num int32, creds *auth.Credentials, pred func(w *wait
 
 // CountZeroWaiters returns number of waiters waiting for the sem's value to increase.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) CountZeroWaiters(num int32, creds *auth.Credentials) (uint16, error) {
 	return s.countWaiters(num, creds, func(w *waiter) bool {
 		return w.value == 0
@@ -591,7 +591,7 @@ func (s *Set) CountZeroWaiters(num int32, creds *auth.Credentials) (uint16, erro
 
 // CountNegativeWaiters returns number of waiters waiting for the sem to go to zero.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) CountNegativeWaiters(num int32, creds *auth.Credentials) (uint16, error) {
 	return s.countWaiters(num, creds, func(w *waiter) bool {
 		return w.value < 0
@@ -604,7 +604,7 @@ func (s *Set) CountNegativeWaiters(num int32, creds *auth.Credentials) (uint16, 
 // On failure, it may return an error (retries are hopeless) or it may return
 // a channel that can be waited on before attempting again.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) ExecuteOps(ctx context.Context, ops []linux.Sembuf, creds *auth.Credentials, pid int32) (chan struct{}, int32, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -640,7 +640,7 @@ func (s *Set) ExecuteOps(ctx context.Context, ops []linux.Sembuf, creds *auth.Cr
 	return ch, num, nil
 }
 
-// +checklocks:s.mu
+//checklocks:guard s.mu
 func (s *Set) executeOps(ctx context.Context, ops []linux.Sembuf, pid int32) (chan struct{}, int32, error) {
 	// Changes to semaphores go to this slice temporarily until they all succeed.
 	tmpVals := make([]int16, len(s.sems))
@@ -705,7 +705,7 @@ func (s *Set) executeOps(ctx context.Context, ops []linux.Sembuf, pid int32) (ch
 // AbortWait notifies that a waiter is giving up and will not wait on the
 // channel anymore.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *Set) AbortWait(num int32, ch chan struct{}) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -722,7 +722,7 @@ func (s *Set) AbortWait(num int32, ch chan struct{}) {
 
 // Destroy implements ipc.Mechanism.Destroy.
 //
-// +checklocks:s.mu
+//checklocks:guard s.mu
 func (s *Set) Destroy() {
 	// Notify all waiters. They will fail on the next attempt to execute
 	// operations and return error.

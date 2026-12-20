@@ -28,75 +28,86 @@ const (
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) Lock() {
 	locking.AddGLock(bucketprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) NestedLock(i bucketlockNameIndex) {
 	locking.AddGLock(bucketprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) Unlock() {
 	m.mu.Unlock()
 	locking.DelGLock(bucketprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) NestedUnlock(i bucketlockNameIndex) {
 	m.mu.Unlock()
 	locking.DelGLock(bucketprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLock locks m for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) RLock() {
 	locking.AddGLock(bucketprefixIndex, -1) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // NestedRLock locks m for reading knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) NestedRLock(i bucketlockNameIndex) {
 	locking.AddGLock(bucketprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // RUnlock undoes a single RLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) RUnlock() {
 	m.mu.RUnlock()
 	locking.DelGLock(bucketprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedRUnlock undoes a single NestedRLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) NestedRUnlock(i bucketlockNameIndex) {
 	m.mu.RUnlock()
 	locking.DelGLock(bucketprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLockBypass locks m for reading without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) RLockBypass() {
 	m.mu.RLock()
 }
 
 // RUnlockBypass undoes a single RLockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) RUnlockBypass() {
 	m.mu.RUnlock()
 }
 
 // DowngradeLock atomically unlocks rw for writing and locks it for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *bucketRWMutex) DowngradeLock() {
 	m.mu.DowngradeLock()
 }

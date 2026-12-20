@@ -21,7 +21,7 @@ func (ep *endpoint) StateFields() []string {
 
 func (ep *endpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ep *endpoint) StateSave(stateSinkObject state.Sink) {
 	ep.beforeSave()
 	stateSinkObject.Save(0, &ep.DefaultSocketOptionsHandler)
@@ -30,7 +30,7 @@ func (ep *endpoint) StateSave(stateSinkObject state.Sink) {
 
 func (ep *endpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ep *endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &ep.DefaultSocketOptionsHandler)
 	stateSourceObject.Load(1, &ep.ops)

@@ -21,7 +21,7 @@ func (id *ResourceID) StateFields() []string {
 
 func (id *ResourceID) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (id *ResourceID) StateSave(stateSinkObject state.Sink) {
 	id.beforeSave()
 	stateSinkObject.SaveString(0, &id.ContainerName)
@@ -30,7 +30,7 @@ func (id *ResourceID) StateSave(stateSinkObject state.Sink) {
 
 func (id *ResourceID) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (id *ResourceID) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadString(0, &id.ContainerName)
 	stateSourceObject.LoadString(1, &id.Path)

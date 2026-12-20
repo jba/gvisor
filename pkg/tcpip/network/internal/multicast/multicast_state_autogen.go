@@ -23,7 +23,7 @@ func (r *RouteTable) StateFields() []string {
 
 func (r *RouteTable) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *RouteTable) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.installedRoutes)
@@ -34,7 +34,7 @@ func (r *RouteTable) StateSave(stateSinkObject state.Sink) {
 
 func (r *RouteTable) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *RouteTable) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.installedRoutes)
 	stateSourceObject.Load(1, &r.pendingRoutes)
@@ -55,7 +55,7 @@ func (r *InstalledRoute) StateFields() []string {
 
 func (r *InstalledRoute) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *InstalledRoute) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.MulticastRoute)
@@ -64,7 +64,7 @@ func (r *InstalledRoute) StateSave(stateSinkObject state.Sink) {
 
 func (r *InstalledRoute) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *InstalledRoute) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.MulticastRoute)
 	stateSourceObject.Load(1, &r.lastUsedTimestamp)
@@ -83,7 +83,7 @@ func (p *PendingRoute) StateFields() []string {
 
 func (p *PendingRoute) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *PendingRoute) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.packets)
@@ -92,7 +92,7 @@ func (p *PendingRoute) StateSave(stateSinkObject state.Sink) {
 
 func (p *PendingRoute) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *PendingRoute) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.packets)
 	stateSourceObject.Load(1, &p.expiration)
@@ -111,7 +111,7 @@ func (c *Config) StateFields() []string {
 
 func (c *Config) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *Config) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.SaveUint8(0, &c.MaxPendingQueueSize)
@@ -120,7 +120,7 @@ func (c *Config) StateSave(stateSinkObject state.Sink) {
 
 func (c *Config) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *Config) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint8(0, &c.MaxPendingQueueSize)
 	stateSourceObject.Load(1, &c.Clock)

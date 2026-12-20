@@ -23,7 +23,7 @@ func (t *TCB) StateFields() []string {
 
 func (t *TCB) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *TCB) StateSave(stateSinkObject state.Sink) {
 	t.beforeSave()
 	stateSinkObject.Save(0, &t.reply)
@@ -34,7 +34,7 @@ func (t *TCB) StateSave(stateSinkObject state.Sink) {
 
 func (t *TCB) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (t *TCB) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &t.reply)
 	stateSourceObject.Load(1, &t.original)
@@ -60,7 +60,7 @@ func (s *stream) StateFields() []string {
 
 func (s *stream) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *stream) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.una)
@@ -74,7 +74,7 @@ func (s *stream) StateSave(stateSinkObject state.Sink) {
 
 func (s *stream) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *stream) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.una)
 	stateSourceObject.Load(1, &s.nxt)

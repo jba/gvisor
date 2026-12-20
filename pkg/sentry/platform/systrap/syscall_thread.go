@@ -42,7 +42,7 @@ var syscallThreadMessageSize = uintptr(hostarch.PageSize * 2)
 var seccompNotifyFDs struct {
 	mu sync.Mutex
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	owned map[int32]struct{}
 }
 

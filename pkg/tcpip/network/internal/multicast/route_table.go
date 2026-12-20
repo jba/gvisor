@@ -48,17 +48,17 @@ type RouteTable struct {
 	installedMu sync.RWMutex `state:"nosave"`
 	// Maintaining pointers ensures that the installed routes are exclusively
 	// locked only when a route is being installed.
-	// +checklocks:installedMu
+	//checklocks:guard installedMu
 	installedRoutes map[stack.UnicastSourceAndMulticastDestination]*InstalledRoute
 
 	pendingMu sync.RWMutex `state:"nosave"`
-	// +checklocks:pendingMu
+	//checklocks:guard pendingMu
 	pendingRoutes map[stack.UnicastSourceAndMulticastDestination]PendingRoute
 	// cleanupPendingRoutesTimer is a timer that triggers a routine to remove
 	// pending routes that are expired.
-	// +checklocks:pendingMu
+	//checklocks:guard pendingMu
 	cleanupPendingRoutesTimer tcpip.Timer `state:"nosave"`
-	// +checklocks:pendingMu
+	//checklocks:guard pendingMu
 	isCleanupRoutineRunning bool
 
 	config Config
@@ -87,7 +87,7 @@ type InstalledRoute struct {
 	stack.MulticastRoute
 
 	lastUsedTimestampMu sync.RWMutex `state:"nosave"`
-	// +checklocks:lastUsedTimestampMu
+	//checklocks:guard lastUsedTimestampMu
 	lastUsedTimestamp tcpip.MonotonicTime
 }
 
@@ -239,7 +239,7 @@ func (r *RouteTable) Close() {
 //
 // Returns true if the timer is not running. Otherwise, returns false.
 //
-// +checklocks:r.pendingMu
+//checklocks:guard r.pendingMu
 func (r *RouteTable) maybeStopCleanupRoutineLocked() bool {
 	if !r.isCleanupRoutineRunning {
 		return true
@@ -368,7 +368,7 @@ func (r *RouteTable) GetRouteOrInsertPending(key stack.UnicastSourceAndMulticast
 	return GetRouteResult{GetRouteResultState: getRouteResultState, InstalledRoute: nil}, true
 }
 
-// +checklocks:r.pendingMu
+//checklocks:guard r.pendingMu
 func (r *RouteTable) getOrCreatePendingRouteRLocked(key stack.UnicastSourceAndMulticastDestination) (PendingRoute, GetRouteResultState) {
 	if pendingRoute, ok := r.pendingRoutes[key]; ok {
 		return pendingRoute, PacketQueuedInPendingRoute

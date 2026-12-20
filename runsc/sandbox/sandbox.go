@@ -271,13 +271,13 @@ type Sandbox struct {
 
 	// netgoferIsChild is set if the netgofer process is a child of the current process.
 	//
-	// +checklocks:netgoferMu
+	//checklocks:guard netgoferMu
 	netgoferIsChild bool `nojson:"true"`
 
 	// netgoferStopped is closed when a child netgofer process has been reaped by
 	// reapNetgoferBackground.
 	//
-	// +checklocks:netgoferMu
+	//checklocks:guard netgoferMu
 	netgoferStopped chan struct{} `nojson:"true"`
 
 	// statusMu protects status and statusUnknown.
@@ -288,13 +288,13 @@ type Sandbox struct {
 	// field allows for multiple threads to wait on sandbox and get the exit
 	// code, since Linux will return WaitStatus to one of the waiters only.
 	//
-	// +checklocks:statusMu
+	//checklocks:guard statusMu
 	status unix.WaitStatus `nojson:"true"`
 
 	// statusUnknown is set if the sandbox process was reaped by something
 	// other than waitForStopped, so status is not valid.
 	//
-	// +checklocks:statusMu
+	//checklocks:guard statusMu
 	statusUnknown bool `nojson:"true"`
 
 	// Checkpointed will be true when the sandbox has been checkpointed.
@@ -308,12 +308,12 @@ type Sandbox struct {
 
 	// CPUTimeSaved contains the CPU time saved when the sandbox has been restored.
 	//
-	// +checklocks:savingsMu
+	//checklocks:guard savingsMu
 	CPUTimeSaved time.Duration `json:"cpuTimeSaved"`
 
 	// WallTimeSaved contains the wall time saved when the sandbox has been restored.
 	//
-	// +checklocks:savingsMu
+	//checklocks:guard savingsMu
 	WallTimeSaved time.Duration `json:"wallTimeSaved"`
 }
 
@@ -3059,7 +3059,7 @@ func (s *Sandbox) fetchRegisteredMetrics() func() (*metricpb.MetricRegistration,
 
 // TimeSaved returns the cached CPU and wall time saved by restoration.
 //
-// +checklocksexclude:s.savingsMu
+//checklocks:exclude s.savingsMu
 func (s *Sandbox) TimeSaved() (cpu, wall time.Duration) {
 	s.savingsMu.Lock()
 	defer s.savingsMu.Unlock()
@@ -3068,7 +3068,7 @@ func (s *Sandbox) TimeSaved() (cpu, wall time.Duration) {
 
 // ExportMetrics returns a snapshot of metric values from the sandbox in Prometheus format.
 //
-// +checklocksexclude:s.savingsMu
+//checklocks:exclude s.savingsMu
 func (s *Sandbox) ExportMetrics(opts controlapi.MetricsExportOpts) (*prometheus.Snapshot, error) {
 	log.Debugf("Metrics export sandbox %q", s.ID)
 
@@ -3662,7 +3662,7 @@ func setCloExeOnAllFDs() error {
 
 var setCloExeOnAllFDsState struct {
 	mu sync.Mutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	done bool
 }
 

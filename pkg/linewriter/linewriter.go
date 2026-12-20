@@ -28,7 +28,7 @@ type Writer struct {
 
 	// buf holds the data we haven't emitted yet.
 	//
-	// +checklocks:Mutex
+	//checklocks:guard Mutex
 	buf bytes.Buffer
 
 	// emit flushes individual lines and is fixed after construction.
@@ -47,7 +47,7 @@ func NewWriter(emitter func(p []byte)) *Writer {
 // It calls emit on each line of input, not including the newline.
 // Write may be called concurrently.
 //
-// +checklocksexclude:w.Mutex
+//checklocks:exclude w.Mutex
 func (w *Writer) Write(p []byte) (int, error) {
 	w.Lock()
 	defer w.Unlock()

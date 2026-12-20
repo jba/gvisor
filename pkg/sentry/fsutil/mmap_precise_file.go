@@ -45,10 +45,10 @@ type MmapPreciseFile struct {
 
 	refsMu refsMutex `state:"nosave"`
 
-	// +checklocks:refsMu
+	//checklocks:guard refsMu
 	mappableReleased bool
 
-	// +checklocks:refsMu
+	//checklocks:guard refsMu
 	refs refsSet
 
 	mapsMu mapsMutex `state:"nosave"`
@@ -59,7 +59,7 @@ type MmapPreciseFile struct {
 	// mappings holds host virtual addresses belonging to the current sentry
 	// process, so it must not be saved.
 	//
-	// +checklocks:mapsMu
+	//checklocks:guard mapsMu
 	mappings mappingSet `state:"nosave"`
 }
 
@@ -202,7 +202,7 @@ func (f *MmapPreciseFile) MapInternal(fr memmap.FileRange, at hostarch.AccessTyp
 	return safemem.BlockSeqFromSlice(blocks), nil
 }
 
-// +checklocks:f.mapsMu
+//checklocks:guard f.mapsMu
 func (f *MmapPreciseFile) mapInternalSegment(fr *memmap.FileRange, seg mappingIterator, prot int, write bool) (safemem.Block, mappingIterator, syscall.Errno) {
 	addr := seg.Value().addr + uintptr(fr.Start-seg.Start())
 	mapRange := seg.Range().Intersect(*fr)
@@ -229,7 +229,7 @@ func (f *MmapPreciseFile) mapInternalSegment(fr *memmap.FileRange, seg mappingIt
 	return unsafeBlockFromMapping(addr, int(mapRange.Length())), seg, 0
 }
 
-// +checklocks:f.mapsMu
+//checklocks:guard f.mapsMu
 func (f *MmapPreciseFile) mapInternalGap(fr *memmap.FileRange, gap mappingGapIterator, prot int, write bool) (safemem.Block, mappingIterator, syscall.Errno) {
 	newRange := fr.Intersect(gap.Range())
 	var (
@@ -270,7 +270,7 @@ func (f *MmapPreciseFile) mapInternalGap(fr *memmap.FileRange, gap mappingGapIte
 	return unsafeBlockFromMapping(addr, int(newRange.Length())), seg, 0
 }
 
-// +checklocks:f.mapsMu
+//checklocks:guard f.mapsMu
 func (f *MmapPreciseFile) unmapSegmentLocked(mseg mappingIterator) {
 	if _, _, errno := unix.Syscall(unix.SYS_MUNMAP, uintptr(mseg.Value().addr), uintptr(mseg.Range().Length()), 0); errno != 0 {
 		// This leaks address space and is unexpected, but is otherwise

@@ -32,7 +32,7 @@ type subprocessPool struct {
 	mu     sync.Mutex
 	source *subprocess
 	// available stores all subprocesses that are available for reuse.
-	// +checklocks:mu
+	//checklocks:guard mu
 	available []*subprocess
 }
 

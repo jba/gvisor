@@ -17,12 +17,12 @@ func (ins *Instruction) StateFields() []string {
 	return (*linux.BPFInstruction)(ins).StateFields()
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (ins *Instruction) StateSave(stateSinkObject state.Sink) {
 	(*linux.BPFInstruction)(ins).StateSave(stateSinkObject)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (ins *Instruction) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	(*linux.BPFInstruction)(ins).StateLoad(ctx, stateSourceObject)
 }
@@ -39,7 +39,7 @@ func (p *Program) StateFields() []string {
 
 func (p *Program) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *Program) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.instructions)
@@ -47,7 +47,7 @@ func (p *Program) StateSave(stateSinkObject state.Sink) {
 
 func (p *Program) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *Program) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.instructions)
 }

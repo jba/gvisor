@@ -18,14 +18,14 @@ func (p *Protocol) StateFields() []string {
 
 func (p *Protocol) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *Protocol) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 }
 
 func (p *Protocol) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *Protocol) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 

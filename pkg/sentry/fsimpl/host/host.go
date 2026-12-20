@@ -59,25 +59,25 @@ type virtualOwner struct {
 	// Readers access the fields below atomically without holding mu.
 	mu sync.Mutex `state:"nosave"`
 
-	// +checkatomic
-	// +checklocks:mu
+	//checklocks:atomic
+	//checklocks:guard mu
 	uid atomicbitops.Uint32
 
-	// +checkatomic
-	// +checklocks:mu
+	//checklocks:atomic
+	//checklocks:guard mu
 	gid atomicbitops.Uint32
 
 	// mode is also stored, otherwise setting the host file to `0000` could remove
 	// access to the file.
 	//
-	// +checkatomic
-	// +checklocks:mu
+	//checklocks:atomic
+	//checklocks:guard mu
 	mode atomicbitops.Uint32
 }
 
 // setModeLocked changes permissions without changing the file type.
 //
-// +checklocks:v.mu
+//checklocks:guard v.mu
 func (v *virtualOwner) setModeLocked(mode uint16) {
 	newMode := v.mode.Load()&linux.S_IFMT | uint32(mode)&^linux.S_IFMT
 	v.mode.Store(newMode)
@@ -85,7 +85,7 @@ func (v *virtualOwner) setModeLocked(mode uint16) {
 
 // setIDsLocked updates the IDs selected by mask.
 //
-// +checklocks:v.mu
+//checklocks:guard v.mu
 func (v *virtualOwner) setIDsLocked(mask, uid, gid uint32) {
 	if mask&linux.STATX_UID != 0 {
 		v.uid.Store(uid)
@@ -209,7 +209,7 @@ type inode struct {
 
 	// mappings holds application memory mappings of the inode.
 	//
-	// +checklocks:mapsMu
+	//checklocks:guard mapsMu
 	mappings memmap.MappingSet
 
 	// mmapFile implements memmap.File for hostFD.
@@ -220,11 +220,11 @@ type inode struct {
 	// If haveBuf is non-zero, hostFD represents a pipe, and buf contains data
 	// read from the pipe from previous calls to inode.beforeSave().
 	//
-	// +checklocks:bufMu
-	// +checkatomic
+	//checklocks:guard bufMu
+	//checklocks:atomic
 	haveBuf atomicbitops.Uint32
 
-	// +checklocks:bufMu
+	//checklocks:guard bufMu
 	buf []byte
 
 	// If the inode corresponds to a TTY, tty is the kernel.TTY.
@@ -236,7 +236,7 @@ type inode struct {
 
 	// If the inode corresponds to a TTY, termios is the cached termios struct.
 	//
-	// +checklocks:termiosMu
+	//checklocks:guard termiosMu
 	termios linux.KernelTermios
 
 	ttyNodeMu sync.Mutex `state:"nosave"`
@@ -244,7 +244,7 @@ type inode struct {
 	// If the inode corresponds to a TTY, ttyNode is the node in another
 	// filesystem that exposes the TTY, or nil if there is none.
 	//
-	// +checklocks:ttyNodeMu
+	//checklocks:guard ttyNodeMu
 	ttyNode TTYNode
 
 	// If the inode is a socket, hostSender is the endpoint that uses hostFD, or
@@ -649,9 +649,9 @@ func (i *inode) stat(stat *unix.Stat_t) error {
 
 // SetStat implements kernfs.Inode.SetStat.
 //
-// +checklocksexclude:i.virtualOwner.mu
-// +checklocksexclude:i.mapsMu
-// +checklocksexclude:creds.UserNamespace.mu
+//checklocks:exclude i.virtualOwner.mu
+//checklocks:exclude i.mapsMu
+//checklocks:exclude creds.UserNamespace.mu
 func (i *inode) SetStat(ctx context.Context, fs *vfs.Filesystem, creds *auth.Credentials, opts vfs.SetStatOptions) error {
 	if i.readonly {
 		return linuxerr.EPERM
@@ -689,7 +689,7 @@ func (i *inode) SetStat(ctx context.Context, fs *vfs.Filesystem, creds *auth.Cre
 		if i.virtualOwner.enabled {
 			// MODE implies the earlier virtualOwnerModes test acquired mu.
 			// checklocks cannot correlate these repeated mask tests.
-			i.virtualOwner.setModeLocked(opts.Stat.Mode) // +checklocksignore
+			i.virtualOwner.setModeLocked(opts.Stat.Mode) //checklocks:ignore
 		} else {
 			log.Warningf("sentry seccomp filters don't allow making fchmod(2) syscall")
 			return unix.EPERM
@@ -730,14 +730,14 @@ func (i *inode) SetStat(ctx context.Context, fs *vfs.Filesystem, creds *auth.Cre
 	if i.virtualOwner.enabled && m&(linux.STATX_UID|linux.STATX_GID) != 0 {
 		// UID or GID implies the earlier virtualOwnerModes test acquired mu.
 		// checklocks cannot correlate these repeated mask tests.
-		i.virtualOwner.setIDsLocked(m, opts.Stat.UID, opts.Stat.GID) // +checklocksignore
+		i.virtualOwner.setIDsLocked(m, opts.Stat.UID, opts.Stat.GID) //checklocks:ignore
 	}
 	return nil
 }
 
 // DecRef implements kernfs.Inode.DecRef.
 //
-// +checklocksexclude:i.queue.mu
+//checklocks:exclude i.queue.mu
 func (i *inode) DecRef(ctx context.Context) {
 	i.inodeRefs.DecRef(func() {
 		i.ttyNodeMu.Lock()
@@ -891,7 +891,7 @@ type fileDescription struct {
 	// offset specifies the current file offset. It is only meaningful when
 	// inode.seekable is true.
 	//
-	// +checklocks:offsetMu
+	//checklocks:guard offsetMu
 	offset int64
 }
 
@@ -900,8 +900,8 @@ type fileDescription struct {
 // Callers must not hold the user-namespace mutex for credentials in ctx.
 // checklocks cannot follow CredentialsFromContext to that mutex.
 //
-// +checklocksexclude:f.inode.virtualOwner.mu
-// +checklocksexclude:f.inode.mapsMu
+//checklocks:exclude f.inode.virtualOwner.mu
+//checklocks:exclude f.inode.mapsMu
 func (f *fileDescription) SetStat(ctx context.Context, opts vfs.SetStatOptions) error {
 	creds := auth.CredentialsFromContext(ctx)
 	return f.inode.SetStat(ctx, f.vfsfd.Mount().Filesystem(), creds, opts)
@@ -954,8 +954,8 @@ func (f *fileDescription) PRead(ctx context.Context, dst usermem.IOSequence, off
 
 // Read implements vfs.FileDescriptionImpl.Read.
 //
-// +checklocksexclude:f.offsetMu
-// +checklocksexclude:f.inode.bufMu
+//checklocks:exclude f.offsetMu
+//checklocks:exclude f.inode.bufMu
 func (f *fileDescription) Read(ctx context.Context, dst usermem.IOSequence, opts vfs.ReadOptions) (int64, error) {
 	// Check that flags are supported.
 	//
@@ -991,7 +991,7 @@ func (f *fileDescription) Read(ctx context.Context, dst usermem.IOSequence, opts
 	return n, err
 }
 
-// +checklocksexclude:i.bufMu
+//checklocks:exclude i.bufMu
 func (i *inode) readFromBuf(ctx context.Context, dst *usermem.IOSequence) (int64, error) {
 	if i.haveBuf.Load() == 0 {
 		return 0, nil
@@ -1029,7 +1029,7 @@ func (f *fileDescription) PWrite(ctx context.Context, src usermem.IOSequence, of
 
 // Write implements vfs.FileDescriptionImpl.Write.
 //
-// +checklocksexclude:f.offsetMu
+//checklocks:exclude f.offsetMu
 func (f *fileDescription) Write(ctx context.Context, src usermem.IOSequence, opts vfs.WriteOptions) (int64, error) {
 	i := f.inode
 	if !i.seekable {
@@ -1091,7 +1091,7 @@ func (f *fileDescription) writeToHostFD(ctx context.Context, src usermem.IOSeque
 // Note that we do not support seeking on directories, since we do not even
 // allow directory fds to be imported at all.
 //
-// +checklocksexclude:f.offsetMu
+//checklocks:exclude f.offsetMu
 func (f *fileDescription) Seek(_ context.Context, offset int64, whence int32) (int64, error) {
 	i := f.inode
 	if !i.seekable {
@@ -1176,7 +1176,7 @@ func (f *fileDescription) ConfigureMMap(_ context.Context, opts *memmap.MMapOpts
 
 // AddMapping implements memmap.Mappable.AddMapping.
 //
-// +checklocksexclude:i.mapsMu
+//checklocks:exclude i.mapsMu
 func (i *inode) AddMapping(ctx context.Context, ms memmap.MappingSpace, ar hostarch.AddrRange, offset uint64, writable bool) error {
 	i.mmapFile.AddMapping(ar, offset)
 	i.mapsMu.Lock()
@@ -1187,7 +1187,7 @@ func (i *inode) AddMapping(ctx context.Context, ms memmap.MappingSpace, ar hosta
 
 // RemoveMapping implements memmap.Mappable.RemoveMapping.
 //
-// +checklocksexclude:i.mapsMu
+//checklocks:exclude i.mapsMu
 func (i *inode) RemoveMapping(ctx context.Context, ms memmap.MappingSpace, ar hostarch.AddrRange, offset uint64, writable bool) {
 	i.mmapFile.RemoveMapping(ar, offset)
 	i.mapsMu.Lock()
@@ -1197,7 +1197,7 @@ func (i *inode) RemoveMapping(ctx context.Context, ms memmap.MappingSpace, ar ho
 
 // CopyMapping implements memmap.Mappable.CopyMapping.
 //
-// +checklocksexclude:i.mapsMu
+//checklocks:exclude i.mapsMu
 func (i *inode) CopyMapping(ctx context.Context, ms memmap.MappingSpace, srcAR, dstAR hostarch.AddrRange, offset uint64, writable bool) error {
 	return i.AddMapping(ctx, ms, dstAR, offset, writable)
 }
@@ -1224,7 +1224,7 @@ func (i *inode) InvalidateUnsavable(ctx context.Context) error {
 
 // EventRegister implements waiter.Waitable.EventRegister.
 //
-// +checklocksexclude:f.inode.queue.mu
+//checklocks:exclude f.inode.queue.mu
 func (f *fileDescription) EventRegister(e *waiter.Entry) error {
 	f.inode.queue.EventRegister(e)
 	if f.inode.epollable {
@@ -1238,7 +1238,7 @@ func (f *fileDescription) EventRegister(e *waiter.Entry) error {
 
 // EventUnregister implements waiter.Waitable.EventUnregister.
 //
-// +checklocksexclude:f.inode.queue.mu
+//checklocks:exclude f.inode.queue.mu
 func (f *fileDescription) EventUnregister(e *waiter.Entry) {
 	f.inode.queue.EventUnregister(e)
 	if f.inode.epollable {

@@ -242,12 +242,12 @@ type SocketOptions struct {
 
 	// errQueue is the per-socket error queue.
 	//
-	// +checklocks:errQueueMu
+	//checklocks:guard errQueueMu
 	errQueue sockErrorList
 
 	// bindToDevice determines the device to which the socket is bound.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	bindToDevice atomicbitops.Int32
 
 	// getSendBufferLimits provides the handler to get the min, default and max
@@ -257,7 +257,7 @@ type SocketOptions struct {
 
 	// sendBufferSize determines the send buffer size for this socket.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	sendBufferSize atomicbitops.Int64
 
 	// getReceiveBufferLimits provides the handler to get the min, default and
@@ -267,24 +267,24 @@ type SocketOptions struct {
 
 	// receiveBufferSize determines the receive buffer size for this socket.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	receiveBufferSize atomicbitops.Int64
 
 	// rcvlowat specifies the minimum number of bytes which should be
 	// received to indicate the socket as readable.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	rcvlowat atomicbitops.Int32
 
 	// experimentOptionValue is the value set for the IP option experiment header
 	// if it is not zero.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	experimentOptionValue atomicbitops.Uint32
 
 	// mark is the mark value set for the socket.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	mark atomicbitops.Uint32
 
 	mu sync.Mutex `state:"nosave"`
@@ -292,7 +292,7 @@ type SocketOptions struct {
 	// linger determines the amount of time the socket should linger before
 	// close. We currently implement this option for TCP socket only.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	linger LingerOption
 }
 
@@ -531,7 +531,7 @@ func (so *SocketOptions) GetIPv4RecvError() bool {
 
 // SetIPv4RecvError sets value for IP_RECVERR option.
 //
-// +checklocksexclude:so.errQueueMu
+//checklocks:exclude so.errQueueMu
 func (so *SocketOptions) SetIPv4RecvError(v bool) {
 	storeAtomicBool(&so.ipv4RecvErrEnabled, v)
 	if !v {
@@ -546,7 +546,7 @@ func (so *SocketOptions) GetIPv6RecvError() bool {
 
 // SetIPv6RecvError sets value for IPV6_RECVERR option.
 //
-// +checklocksexclude:so.errQueueMu
+//checklocks:exclude so.errQueueMu
 func (so *SocketOptions) SetIPv6RecvError(v bool) {
 	storeAtomicBool(&so.ipv6RecvErrEnabled, v)
 	if !v {
@@ -570,7 +570,7 @@ func (*SocketOptions) SetOutOfBandInline(bool) {}
 
 // GetLinger gets value for SO_LINGER option.
 //
-// +checklocksexclude:so.mu
+//checklocks:exclude so.mu
 func (so *SocketOptions) GetLinger() LingerOption {
 	so.mu.Lock()
 	linger := so.linger
@@ -580,7 +580,7 @@ func (so *SocketOptions) GetLinger() LingerOption {
 
 // SetLinger sets value for SO_LINGER option.
 //
-// +checklocksexclude:so.mu
+//checklocks:exclude so.mu
 func (so *SocketOptions) SetLinger(linger LingerOption) {
 	so.mu.Lock()
 	so.linger = linger
@@ -685,7 +685,7 @@ type SockError struct {
 
 // pruneErrQueue resets the queue.
 //
-// +checklocksexclude:so.errQueueMu
+//checklocks:exclude so.errQueueMu
 func (so *SocketOptions) pruneErrQueue() {
 	so.errQueueMu.Lock()
 	so.errQueue.Reset()
@@ -695,7 +695,7 @@ func (so *SocketOptions) pruneErrQueue() {
 // DequeueErr dequeues a socket extended error from the error queue and returns
 // it. Returns nil if queue is empty.
 //
-// +checklocksexclude:so.errQueueMu
+//checklocks:exclude so.errQueueMu
 func (so *SocketOptions) DequeueErr() *SockError {
 	so.errQueueMu.Lock()
 	defer so.errQueueMu.Unlock()
@@ -710,7 +710,7 @@ func (so *SocketOptions) DequeueErr() *SockError {
 // PeekErr returns the error in the front of the error queue. Returns nil if
 // the error queue is empty.
 //
-// +checklocksexclude:so.errQueueMu
+//checklocks:exclude so.errQueueMu
 func (so *SocketOptions) PeekErr() *SockError {
 	so.errQueueMu.Lock()
 	defer so.errQueueMu.Unlock()
@@ -721,7 +721,7 @@ func (so *SocketOptions) PeekErr() *SockError {
 //
 // Preconditions: so.GetIPv4RecvError() or so.GetIPv6RecvError() is true.
 //
-// +checklocksexclude:so.errQueueMu
+//checklocks:exclude so.errQueueMu
 func (so *SocketOptions) QueueErr(err *SockError) {
 	so.errQueueMu.Lock()
 	defer so.errQueueMu.Unlock()
@@ -730,7 +730,7 @@ func (so *SocketOptions) QueueErr(err *SockError) {
 
 // QueueLocalErr queues a local error onto the local queue.
 //
-// +checklocksexclude:so.errQueueMu
+//checklocks:exclude so.errQueueMu
 func (so *SocketOptions) QueueLocalErr(err Error, net NetworkProtocolNumber, info uint32, dst FullAddress, payload *buffer.View) {
 	so.QueueErr(&SockError{
 		Err:      err,

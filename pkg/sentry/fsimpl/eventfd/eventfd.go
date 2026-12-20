@@ -52,7 +52,7 @@ type EventFileDescription struct {
 
 	// val is the current value of the event counter.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	val uint64
 
 	// semMode specifies whether the event is in "semaphore" mode and is
@@ -62,14 +62,14 @@ type EventFileDescription struct {
 	// hostfd is the backing host eventfd, or -1 if none is installed.
 	// A reference to vfsfd keeps an installed fd open after mu is released.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	hostfd int
 
 	// sentryOwnedHostfd indicates that HostFD created hostfd rather than
 	// NewFromHost importing it. Only sentry-created host FDs support
 	// save/restore.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	sentryOwnedHostfd bool
 
 	// hostfdState contains the counter bytes captured by beforeSave and
@@ -114,7 +114,7 @@ func NewFromHost(ctx context.Context, vfsObj *vfs.VirtualFilesystem, hostfd int,
 	}
 	// New returned an unshared file. checklocks cannot recover that private
 	// ownership through the returned FileDescription and its Impl accessor.
-	efd.hostfd = hostfd // +checklocksignore
+	efd.hostfd = hostfd //checklocks:ignore
 	return fd, nil
 }
 
@@ -122,8 +122,8 @@ func NewFromHost(ctx context.Context, vfsObj *vfs.VirtualFilesystem, hostfd int,
 // is borrowed, not duplicated; callers must retain a reference to the
 // associated vfs.FileDescription while using it.
 //
-// +checklocksexclude:efd.mu
-// +checklocksexclude:efd.queue.mu
+//checklocks:exclude efd.mu
+//checklocks:exclude efd.queue.mu
 func (efd *EventFileDescription) HostFD() (int, error) {
 	efd.mu.Lock()
 	defer efd.mu.Unlock()
@@ -164,7 +164,7 @@ func (efd *EventFileDescription) HostFD() (int, error) {
 
 // Release implements vfs.FileDescriptionImpl.Release.
 //
-// +checklocksexclude:efd.mu
+//checklocks:exclude efd.mu
 func (efd *EventFileDescription) Release(context.Context) {
 	efd.mu.Lock()
 	defer efd.mu.Unlock()
@@ -180,8 +180,8 @@ func (efd *EventFileDescription) Release(context.Context) {
 
 // Read implements vfs.FileDescriptionImpl.Read.
 //
-// +checklocksexclude:efd.mu
-// +checklocksexclude:efd.queue.mu
+//checklocks:exclude efd.mu
+//checklocks:exclude efd.queue.mu
 func (efd *EventFileDescription) Read(ctx context.Context, dst usermem.IOSequence, _ vfs.ReadOptions) (int64, error) {
 	if dst.NumBytes() < 8 {
 		return 0, unix.EINVAL
@@ -194,8 +194,8 @@ func (efd *EventFileDescription) Read(ctx context.Context, dst usermem.IOSequenc
 
 // Write implements vfs.FileDescriptionImpl.Write.
 //
-// +checklocksexclude:efd.mu
-// +checklocksexclude:efd.queue.mu
+//checklocks:exclude efd.mu
+//checklocks:exclude efd.queue.mu
 func (efd *EventFileDescription) Write(ctx context.Context, src usermem.IOSequence, _ vfs.WriteOptions) (int64, error) {
 	if src.NumBytes() != 8 {
 		return 0, unix.EINVAL
@@ -206,7 +206,7 @@ func (efd *EventFileDescription) Write(ctx context.Context, src usermem.IOSequen
 	return 8, nil
 }
 
-// +checklocks:efd.mu
+//checklocks:guard efd.mu
 func (efd *EventFileDescription) hostReadLocked(ctx context.Context, dst usermem.IOSequence) error {
 	var buf [8]byte
 	if _, err := unix.Read(efd.hostfd, buf[:]); err != nil {
@@ -219,8 +219,8 @@ func (efd *EventFileDescription) hostReadLocked(ctx context.Context, dst usermem
 	return err
 }
 
-// +checklocksexclude:efd.mu
-// +checklocksexclude:efd.queue.mu
+//checklocks:exclude efd.mu
+//checklocks:exclude efd.queue.mu
 func (efd *EventFileDescription) read(ctx context.Context, dst usermem.IOSequence) error {
 	efd.mu.Lock()
 	if efd.hostfd >= 0 {
@@ -268,8 +268,8 @@ func hostWrite(fd int, val uint64) error {
 	return err
 }
 
-// +checklocksexclude:efd.mu
-// +checklocksexclude:efd.queue.mu
+//checklocks:exclude efd.mu
+//checklocks:exclude efd.queue.mu
 func (efd *EventFileDescription) write(ctx context.Context, src usermem.IOSequence) error {
 	var buf [8]byte
 	if _, err := src.CopyIn(ctx, buf[:]); err != nil {
@@ -282,8 +282,8 @@ func (efd *EventFileDescription) write(ctx context.Context, src usermem.IOSequen
 
 // Signal is an internal function to signal the event fd.
 //
-// +checklocksexclude:efd.mu
-// +checklocksexclude:efd.queue.mu
+//checklocks:exclude efd.mu
+//checklocks:exclude efd.queue.mu
 func (efd *EventFileDescription) Signal(val uint64) error {
 	if val == math.MaxUint64 {
 		return unix.EINVAL
@@ -313,7 +313,7 @@ func (efd *EventFileDescription) Signal(val uint64) error {
 
 // Readiness implements waiter.Waitable.Readiness.
 //
-// +checklocksexclude:efd.mu
+//checklocks:exclude efd.mu
 func (efd *EventFileDescription) Readiness(mask waiter.EventMask) waiter.EventMask {
 	efd.mu.Lock()
 	defer efd.mu.Unlock()
@@ -336,8 +336,8 @@ func (efd *EventFileDescription) Readiness(mask waiter.EventMask) waiter.EventMa
 
 // EventRegister implements waiter.Waitable.EventRegister.
 //
-// +checklocksexclude:efd.mu
-// +checklocksexclude:efd.queue.mu
+//checklocks:exclude efd.mu
+//checklocks:exclude efd.queue.mu
 func (efd *EventFileDescription) EventRegister(entry *waiter.Entry) error {
 	efd.queue.EventRegister(entry)
 
@@ -354,8 +354,8 @@ func (efd *EventFileDescription) EventRegister(entry *waiter.Entry) error {
 
 // EventUnregister implements waiter.Waitable.EventUnregister.
 //
-// +checklocksexclude:efd.mu
-// +checklocksexclude:efd.queue.mu
+//checklocks:exclude efd.mu
+//checklocks:exclude efd.queue.mu
 func (efd *EventFileDescription) EventUnregister(entry *waiter.Entry) {
 	efd.queue.EventUnregister(entry)
 

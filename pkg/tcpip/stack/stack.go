@@ -92,19 +92,19 @@ type Stack struct {
 	routeMu routeStackRWMutex `state:"nosave"`
 
 	// routeTable is a list of routes sorted by prefix length, longest (most specific) first.
-	// +checklocks:routeMu
+	//checklocks:guard routeMu
 	routeTable tcpip.RouteList `state:"nosave"`
 
 	mu stackRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	nics map[tcpip.NICID]*nic `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	loopbackNIC *nic `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	defaultForwardingEnabled map[tcpip.NetworkProtocolNumber]struct{}
-	// +checklocks:mu
+	//checklocks:guard mu
 	defaultDisabledNetworkProtocols map[tcpip.NetworkProtocolNumber]struct{}
-	// +checklocks:mu
+	//checklocks:guard mu
 	globalDisabledNetworkProtocols map[tcpip.NetworkProtocolNumber]struct{}
 
 	// nicIDGen is used to generate NIC IDs.
@@ -112,14 +112,14 @@ type Stack struct {
 
 	// preservedNICs and preservedRoutes hold virtual NICs (such as tun/tap) and
 	// their routes across save and restore.
-	// +checklocks:mu
+	//checklocks:guard mu
 	preservedNICs map[tcpip.NICID]*nic
-	// +checklocks:mu
+	//checklocks:guard mu
 	preservedRoutes []tcpip.Route
 
 	// cleanupEndpointsMu protects cleanupEndpoints.
 	cleanupEndpointsMu cleanupEndpointsMutex `state:"nosave"`
-	// +checklocks:cleanupEndpointsMu
+	//checklocks:guard cleanupEndpointsMu
 	cleanupEndpoints map[TransportEndpoint]struct{}
 
 	*ports.PortManager
@@ -516,7 +516,7 @@ func (s *Stack) NextNICID() tcpip.NICID {
 	return s.nextNICIDLocked()
 }
 
-// +checklocksread:s.mu
+//checklocks:read s.mu
 func (s *Stack) nextNICIDLocked() tcpip.NICID {
 	for {
 		next := s.nicIDGen.Add(1)
@@ -915,7 +915,7 @@ func (s *Stack) NICMulticastForwarding(id tcpip.NICID, protocol tcpip.NetworkPro
 // PortRange returns the UDP and TCP inclusive range of ephemeral ports used in
 // both IPv4 and IPv6.
 //
-// +checklocksexclude:s.PortManager.ephemeralMu
+//checklocks:exclude s.PortManager.ephemeralMu
 func (s *Stack) PortRange() (uint16, uint16) {
 	return s.PortManager.PortRange()
 }
@@ -923,7 +923,7 @@ func (s *Stack) PortRange() (uint16, uint16) {
 // SetPortRange sets the UDP and TCP IPv4 and IPv6 ephemeral port range
 // (inclusive).
 //
-// +checklocksexclude:s.PortManager.ephemeralMu
+//checklocks:exclude s.PortManager.ephemeralMu
 func (s *Stack) SetPortRange(start uint16, end uint16) tcpip.Error {
 	return s.PortManager.SetPortRange(start, end)
 }
@@ -959,7 +959,7 @@ func (s *Stack) AddRoute(route tcpip.Route) {
 	s.addRouteLocked(&route)
 }
 
-// +checklocks:s.routeMu
+//checklocks:guard s.routeMu
 func (s *Stack) addRouteLocked(route *tcpip.Route) {
 	route.Destination = route.Destination.Masked()
 	routePrefix := route.Destination.Bits()
@@ -982,7 +982,7 @@ func (s *Stack) RemoveRoutes(match func(tcpip.Route) bool) int {
 	return s.removeRoutesLocked(match)
 }
 
-// +checklocks:s.routeMu
+//checklocks:guard s.routeMu
 func (s *Stack) removeRoutesLocked(match func(tcpip.Route) bool) int {
 	count := 0
 	for route := s.routeTable.Front(); route != nil; {
@@ -1254,7 +1254,7 @@ func (s *Stack) RemoveNIC(id tcpip.NICID) tcpip.Error {
 
 // removeNICLocked removes NIC and all related routes from the network stack.
 //
-// +checklocks:s.mu
+//checklocks:guard s.mu
 func (s *Stack) removeNICLocked(id tcpip.NICID, closeLinkEndpoint bool) (func(), tcpip.Error) {
 	nic, ok := s.nics[id]
 	if !ok {
@@ -1446,7 +1446,7 @@ func forwardingValue(forwardingFn forwardingFn, proto tcpip.NetworkProtocolNumbe
 	return false, false
 }
 
-// +checklocksread:s.mu
+//checklocks:read s.mu
 func (s *Stack) nicInfo(nic *nic, id tcpip.NICID) *NICInfo {
 	flags := NICStateFlags{
 		Up:          !nic.adminDown.Load(),
@@ -1645,7 +1645,7 @@ func (s *Stack) NewRouteForMulticast(nicID tcpip.NICID, remoteAddr netip.Addr, n
 // findLocalRouteFromNICRLocked is like findLocalRouteRLocked but finds a route
 // from the specified NIC.
 //
-// +checklocksread:s.mu
+//checklocks:read s.mu
 func (s *Stack) findLocalRouteFromNICRLocked(localAddressNIC *nic, localAddr, remoteAddr netip.Addr, netProto tcpip.NetworkProtocolNumber) *Route {
 	localAddressEndpoint := localAddressNIC.getAddressOrCreateTempInner(netProto, localAddr, false /* createTemp */, NeverPrimaryEndpoint)
 	if localAddressEndpoint == nil {
@@ -1721,7 +1721,7 @@ func (s *Stack) loopbackLocalRoute(localAddressNIC *nic, localAddr, remoteAddr n
 // A local route is a route to some remote address which the stack owns. That
 // is, a local route is a route where packets never have to leave the stack.
 //
-// +checklocksread:s.mu
+//checklocks:read s.mu
 func (s *Stack) findLocalRouteRLocked(localAddressNICID tcpip.NICID, localAddr, remoteAddr netip.Addr, netProto tcpip.NetworkProtocolNumber) *Route {
 	if !localAddr.IsValid() {
 		localAddr = remoteAddr
@@ -1786,7 +1786,7 @@ func isNICForwarding(nic *nic, proto tcpip.NetworkProtocolNumber) bool {
 // the outgoing interface, it finds any NIC that holds a matching local address
 // endpoint.
 //
-// +checklocksread:s.mu
+//checklocks:read s.mu
 func (s *Stack) findRouteWithLocalAddrFromAnyInterfaceRLocked(outgoingNIC *nic, localAddr, remoteAddr, srcHint, gateway netip.Addr, netProto tcpip.NetworkProtocolNumber, multicastLoop bool, mtu uint32) *Route {
 	for _, aNIC := range s.nics {
 		addressEndpoint := s.getAddressEP(aNIC, localAddr, remoteAddr, srcHint, netProto)
@@ -2505,7 +2505,7 @@ func (s *Stack) UnregisterPacketEndpoint(nicID tcpip.NICID, netProto tcpip.Netwo
 	s.unregisterPacketEndpointLocked(nicID, netProto, ep)
 }
 
-// +checklocks:s.mu
+//checklocks:guard s.mu
 func (s *Stack) unregisterPacketEndpointLocked(nicID tcpip.NICID, netProto tcpip.NetworkProtocolNumber, ep PacketEndpoint) {
 	// If no NIC is specified, unregister on all devices.
 	if nicID == 0 {

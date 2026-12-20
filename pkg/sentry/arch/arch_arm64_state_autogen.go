@@ -24,7 +24,7 @@ func (c *Context64) StateFields() []string {
 
 func (c *Context64) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *Context64) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.State)
@@ -33,7 +33,7 @@ func (c *Context64) StateSave(stateSinkObject state.Sink) {
 
 func (c *Context64) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *Context64) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.State)
 	stateSourceObject.Load(1, &c.sigFPState)

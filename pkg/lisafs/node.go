@@ -70,7 +70,7 @@ type Node struct {
 	// Accesses must be atomic because markDeletedRecursive also marks
 	// descendants without holding their opMu.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	deleted atomicbitops.Uint32
 
 	// name is the name of the file represented by this Node in parent. If this
@@ -102,7 +102,7 @@ type Node struct {
 	// is an implicit linked list node so there are no additional allocations
 	// needed to maintain the linked list.
 	//
-	// +checklocks:controlFDsMu
+	//checklocks:guard controlFDsMu
 	controlFDs controlFDList
 
 	// Here is a performance hack. Past experience has shown that map allocations
@@ -113,13 +113,13 @@ type Node struct {
 
 	childrenMu sync.Mutex
 
-	// +checklocks:childrenMu
+	//checklocks:guard childrenMu
 	staticChildren [numStaticChildren]struct {
 		name string
 		node *Node
 	}
 
-	// +checklocks:childrenMu
+	//checklocks:guard childrenMu
 	dynamicChildren map[string]*Node
 }
 
@@ -130,7 +130,7 @@ type Node struct {
 // Precondition: for a non-root node, the server's rename mutex must be at
 // least read locked. A root's name and parent are immutable.
 //
-// +checklocksexclude:n.parent.childrenMu
+//checklocks:exclude n.parent.childrenMu
 func (n *Node) DecRef(context.Context) {
 	if n.parent == nil {
 		n.nodeRefs.DecRef(nil)
@@ -158,7 +158,7 @@ func (n *Node) DecRef(context.Context) {
 //
 // Postconditions: A ref on n is transferred to the caller.
 //
-// +checklocks:parent.childrenMu
+//checklocks:guard parent.childrenMu
 func (n *Node) InitLocked(name string, parent *Node) {
 	n.nodeRefs.InitRefs()
 	n.name = name
@@ -172,7 +172,7 @@ func (n *Node) InitLocked(name string, parent *Node) {
 // LookupChildLocked looks up for a child with given name. Returns nil if child
 // does not exist.
 //
-// +checklocks:n.childrenMu
+//checklocks:guard n.childrenMu
 func (n *Node) LookupChildLocked(name string) *Node {
 	if n.dynamicChildren != nil {
 		return n.dynamicChildren[name]
@@ -191,7 +191,7 @@ func (n *Node) LookupChildLocked(name string) *Node {
 // TODO(gvisor.dev/issue/16868): Propagate locks acquired by a helper into
 // its callback.
 //
-// +checklocksexclude:n.childrenMu
+//checklocks:exclude n.childrenMu
 func (n *Node) WithChildrenMu(fn func()) {
 	n.childrenMu.Lock()
 	defer n.childrenMu.Unlock()
@@ -221,14 +221,14 @@ func (n *Node) isDeleted() bool {
 	return n.deleted.Load() != 0
 }
 
-// +checklocksexclude:n.controlFDsMu
+//checklocks:exclude n.controlFDsMu
 func (n *Node) removeFD(fd *ControlFD) {
 	n.controlFDsMu.Lock()
 	defer n.controlFDsMu.Unlock()
 	n.controlFDs.Remove(fd)
 }
 
-// +checklocksexclude:n.controlFDsMu
+//checklocks:exclude n.controlFDsMu
 func (n *Node) insertFD(fd *ControlFD) {
 	n.controlFDsMu.Lock()
 	defer n.controlFDsMu.Unlock()
@@ -240,7 +240,7 @@ func (n *Node) insertFD(fd *ControlFD) {
 // A listed FD can have zero references while its destructor waits for a lock;
 // list membership alone does not permit IncRef.
 //
-// +checklocksexclude:n.controlFDsMu
+//checklocks:exclude n.controlFDsMu
 func (n *Node) forEachFD(fn func(*ControlFD)) {
 	n.controlFDsMu.Lock()
 	defer n.controlFDsMu.Unlock()
@@ -252,7 +252,7 @@ func (n *Node) forEachFD(fn func(*ControlFD)) {
 // removeChildLocked removes child with given name from n and returns the
 // removed child. Returns nil if no such child existed.
 //
-// +checklocks:n.childrenMu
+//checklocks:guard n.childrenMu
 func (n *Node) removeChildLocked(name string) *Node {
 	if n.dynamicChildren != nil {
 		toRemove := n.dynamicChildren[name]
@@ -279,7 +279,7 @@ func (n *Node) removeChildLocked(name string) *Node {
 
 // insertChildLocked inserts child into n. It does not check for duplicates.
 //
-// +checklocks:n.childrenMu
+//checklocks:guard n.childrenMu
 func (n *Node) insertChildLocked(name string, child *Node) {
 	child.linked = true
 	// Try to insert statically first if staticChildren is still being used.
@@ -309,7 +309,7 @@ func (n *Node) insertChildLocked(name string, child *Node) {
 // forEachChild calls fn synchronously with n.childrenMu held. No reference is
 // transferred to fn; it must not change n's child collection.
 //
-// +checklocksexclude:n.childrenMu
+//checklocks:exclude n.childrenMu
 func (n *Node) forEachChild(fn func(*Node)) {
 	n.childrenMu.Lock()
 	defer n.childrenMu.Unlock()
@@ -332,7 +332,7 @@ func (n *Node) forEachChild(fn func(*Node)) {
 // as deleted. Recursive calls mark children atomically without their opMu;
 // a receiver-wide checklocks requirement would incorrectly require those locks.
 //
-// +checklocksexclude:n.childrenMu
+//checklocks:exclude n.childrenMu
 func (n *Node) markDeletedRecursive() {
 	n.deleted.Store(1)
 

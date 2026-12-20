@@ -28,7 +28,7 @@ func (ep *endpoint) StateFields() []string {
 
 func (ep *endpoint) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ep *endpoint) StateSave(stateSinkObject state.Sink) {
 	ep.beforeSave()
 	stateSinkObject.SaveInt(0, &ep.fd)
@@ -41,7 +41,7 @@ func (ep *endpoint) StateSave(stateSinkObject state.Sink) {
 
 func (ep *endpoint) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ep *endpoint) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadInt(0, &ep.fd)
 	stateSourceObject.Load(1, &ep.caps)

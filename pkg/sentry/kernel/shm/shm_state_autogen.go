@@ -22,7 +22,7 @@ func (r *Registry) StateFields() []string {
 
 func (r *Registry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Registry) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.userNS)
@@ -32,7 +32,7 @@ func (r *Registry) StateSave(stateSinkObject state.Sink) {
 
 func (r *Registry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Registry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.userNS)
 	stateSourceObject.Load(1, &r.reg)
@@ -64,7 +64,7 @@ func (s *Shm) StateFields() []string {
 
 func (s *Shm) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Shm) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.MappableNoHugepages)
@@ -83,7 +83,7 @@ func (s *Shm) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.SaveBool(13, &s.pendingDestruction)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Shm) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.MappableNoHugepages)
 	stateSourceObject.Load(1, &s.ShmRefs)
@@ -102,7 +102,7 @@ func (s *Shm) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.AfterLoadTo(s)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (s *Shm) StateAfterLoad(ctx context.Context) {
 	s.afterLoad(ctx)
 }
@@ -119,19 +119,19 @@ func (r *ShmRefs) StateFields() []string {
 
 func (r *ShmRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *ShmRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *ShmRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *ShmRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }

@@ -690,7 +690,7 @@ func (e *connectionedEndpoint) ResetBoundSocketFD(ctx context.Context) {
 	e.resetBoundSocketFDLocked(ctx)
 }
 
-// +checklocks:e.endpointMutex
+//checklocks:guard e.endpointMutex
 func (e *connectionedEndpoint) resetBoundSocketFDLocked(ctx context.Context) {
 	if e.boundSocketFD == nil {
 		return
@@ -702,7 +702,7 @@ func (e *connectionedEndpoint) resetBoundSocketFDLocked(ctx context.Context) {
 	e.boundSocketFD = nil
 }
 
-// +checklocks:e.endpointMutex
+//checklocks:guard e.endpointMutex
 func (e *connectionedEndpoint) hostListenerLocked() BoundSocketFD {
 	if !e.ListeningLocked() {
 		return nil

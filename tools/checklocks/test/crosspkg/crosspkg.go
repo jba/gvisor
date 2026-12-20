@@ -22,14 +22,14 @@ import (
 )
 
 var (
-	// +checklocks:FooMu
+	//checklocks:guard FooMu
 	Foo   int
 	FooMu sync.Mutex
 )
 
 // StandaloneFoo is a guarded global declared outside a var block.
 //
-// +checklocks:FooMu
+//checklocks:guard FooMu
 var StandaloneFoo int
 
 // GenericGuard is a generic type with a guarded field. This is used to verify
@@ -37,7 +37,7 @@ var StandaloneFoo int
 // package instantiates GenericGuard[T].
 type GenericGuard[T any] struct {
 	Mu sync.Mutex
-	// +checklocks:Mu
+	//checklocks:guard Mu
 	Value T
 }
 
@@ -46,24 +46,24 @@ type ReadAnyGuard[T any] struct {
 	Mu      sync.Mutex
 	OtherMu sync.RWMutex
 
-	// +checklocks:Mu
-	// +checklocks:OtherMu
-	Value T // +checklocksreadany
+	//checklocks:guard Mu
+	//checklocks:guard OtherMu
+	Value T //checklocks:readany
 }
 
 // Do not import sync/atomic or gvisor.dev/gvisor/pkg/atomicbitops here: their
 // methods must be resolved from type information for a transitive dependency,
 // not a direct SSA import.
 func readIndirectAtomics(v *atomicfields.Values) {
-	_ = atomicfields.Load(&v.Raw) // +checklocksfail=non-atomic function
+	_ = atomicfields.Load(&v.Raw) //checklocks:fail non-atomic function
 	_ = v.Standard.Load()
 	_ = v.Bitops.Load()
 	v.Standard.Store(nil)
 	v.Bitops.Store(1)
-	_ = v.Bitops.RacyLoad() // +checklocksfail=non-atomic operation
+	_ = v.Bitops.RacyLoad() //checklocks:fail non-atomic operation
 	// A method expression forces an SSA wrapper instead of selecting the
 	// embedded field directly, as an ordinary promoted call would.
-	_ = (*atomicfields.WrappedAtomic).Load(&v.Promoted) // +checklocksfail=shared function or wrapper
+	_ = (*atomicfields.WrappedAtomic).Load(&v.Promoted) //checklocks:fail shared function or wrapper
 
 	v.Mu.Lock()
 	_ = v.Mixed.RacyLoad()
@@ -77,15 +77,14 @@ var globalMu sync.Mutex
 
 // The fixture always acquires globalMu before globalStruct.mu, so inference
 // also reports the nested lock as guarded.
-var globalStruct struct { // +checklocksfail=may require checklocks annotation for globalMu
-	mu sync.Mutex // +checklocksfail=may require checklocks annotation for globalMu
+var globalStruct struct { //checklocks:fail may require checklocks annotation for globalMu
+	mu sync.Mutex //checklocks:fail may require checklocks annotation for globalMu
 }
 
 // LockPrivate acquires both private locks.
 //
-// +checklocksacquire:globalMu
-// +checklocksacquire:globalStruct.mu
-//
+//checklocks:acquire globalMu
+//checklocks:acquire globalStruct.mu
 //go:noinline
 func LockPrivate() {
 	globalMu.Lock()
@@ -94,9 +93,8 @@ func LockPrivate() {
 
 // UnlockPrivate releases both private locks.
 //
-// +checklocksrelease:globalMu
-// +checklocksrelease:globalStruct.mu
-//
+//checklocks:release globalMu
+//checklocks:release globalStruct.mu
 //go:noinline
 func UnlockPrivate() {
 	globalStruct.mu.Unlock()
@@ -105,14 +103,14 @@ func UnlockPrivate() {
 
 // RequirePrivate requires both private locks.
 //
-// +checklocks:globalMu
-// +checklocks:globalStruct.mu
+//checklocks:guard globalMu
+//checklocks:guard globalStruct.mu
 func RequirePrivate() {}
 
 // ExcludePrivate excludes both private locks.
 //
-// +checklocksexclude:globalMu
-// +checklocksexclude:globalStruct.mu
+//checklocks:exclude globalMu
+//checklocks:exclude globalStruct.mu
 func ExcludePrivate() {}
 
 // IndirectValues exposes methods without importing their defining package.
@@ -125,13 +123,13 @@ var privateFieldStruct struct {
 }
 
 var (
-	// +checklocks:privateFieldMu
+	//checklocks:guard privateFieldMu
 	PrivateValue int
 )
 
 // PrivateState exposes a field protected by a private global's mutex field.
 type PrivateState struct {
-	// +checklocks:privateFieldStruct.mu
+	//checklocks:guard privateFieldStruct.mu
 	Value int
 }
 
@@ -139,41 +137,44 @@ type PrivateState struct {
 // Keep acquisition and release out of line so export data does not include
 // the private globals merely because an importer might inline these bodies.
 //
-// +checklocksacquire:privateFieldMu
-//
+//checklocks:acquire privateFieldMu
 //go:noinline
 func LockPrivateField() { privateFieldMu.Lock() }
 
 // UnlockPrivateField releases the private global mutex.
-// +checklocksrelease:privateFieldMu
 //
+//checklocks:release privateFieldMu
 //go:noinline
 func UnlockPrivateField() { privateFieldMu.Unlock() }
 
 // RequirePrivateField requires the private global mutex to be held.
-// +checklocks:privateFieldMu
+//
+//checklocks:guard privateFieldMu
 func RequirePrivateField() {}
 
 // ExcludePrivateField requires the private global mutex not to be held.
-// +checklocksexclude:privateFieldMu
+//
+//checklocks:exclude privateFieldMu
 func ExcludePrivateField() {}
 
 // LockPrivateStruct acquires the mutex in the private global struct.
-// +checklocksacquire:privateFieldStruct.mu
 //
+//checklocks:acquire privateFieldStruct.mu
 //go:noinline
 func LockPrivateStruct() { privateFieldStruct.mu.Lock() }
 
 // UnlockPrivateStruct releases the mutex in the private global struct.
-// +checklocksrelease:privateFieldStruct.mu
 //
+//checklocks:release privateFieldStruct.mu
 //go:noinline
 func UnlockPrivateStruct() { privateFieldStruct.mu.Unlock() }
 
 // RequirePrivateStruct requires the private struct's mutex to be held.
-// +checklocks:privateFieldStruct.mu
+//
+//checklocks:guard privateFieldStruct.mu
 func RequirePrivateStruct() {}
 
 // ExcludePrivateStruct requires the private struct's mutex not to be held.
-// +checklocksexclude:privateFieldStruct.mu
+//
+//checklocks:exclude privateFieldStruct.mu
 func ExcludePrivateStruct() {}

@@ -46,21 +46,21 @@ type MmapCachedFile struct {
 
 	refsMu refsMutex `state:"nosave"`
 
-	// +checklocks:refsMu
+	//checklocks:guard refsMu
 	mappableReleased bool
 
 	// refs maps chunk start offsets to the sum of reference counts for all
 	// pages in that chunk.
-	// +checklocks:refsMu
+	//checklocks:guard refsMu
 	refs map[uint64]int64
 
-	// +checklocks:refsMu
+	//checklocks:guard refsMu
 	memAcct FrameRefSet
 
 	mapsMu mapsMutex `state:"nosave"`
 
 	// mappings maps chunk start offsets to mappings of those chunks.
-	// +checklocks:mapsMu
+	//checklocks:guard mapsMu
 	mappings map[uint64]mapping `state:"nosave"`
 
 	// oldMappings holds superseded chunk mappings until the chunk's reference
@@ -77,7 +77,7 @@ type MmapCachedFile struct {
 	// mapping writable, and RegenerateMappings adds one for each call, which
 	// only occurs when the mapped file description changes.
 	//
-	// +checklocks:mapsMu
+	//checklocks:guard mapsMu
 	oldMappings map[uint64]oldMapping `state:"nosave"`
 }
 
@@ -179,7 +179,7 @@ func (f *MmapCachedFile) AddMapping(ar hostarch.AddrRange, offset uint64) {
 //   - fr.Length() != 0.
 //   - fr.Start and fr.End must be page-aligned.
 //
-// +checklocks:f.refsMu
+//checklocks:guard f.refsMu
 func (f *MmapCachedFile) incRefUnaccounted(fr memmap.FileRange) {
 	if f.refs == nil {
 		f.refs = make(map[uint64]int64)
@@ -222,7 +222,7 @@ func (f *MmapCachedFile) RemoveMapping(ar hostarch.AddrRange, offset uint64) {
 //   - fr.Length() != 0.
 //   - fr.Start and fr.End must be page-aligned.
 //
-// +checklocks:f.refsMu
+//checklocks:guard f.refsMu
 func (f *MmapCachedFile) decRefUnaccounted(fr memmap.FileRange) {
 	chunkStart := fr.Start &^ chunkMask()
 	for {
@@ -262,7 +262,7 @@ func (f *MmapCachedFile) decRefUnaccounted(fr memmap.FileRange) {
 // Preconditions:
 //   - f.mappings[chunkStart] == m.
 //
-// +checklocks:f.mapsMu
+//checklocks:guard f.mapsMu
 func (f *MmapCachedFile) unmapAndRemove(chunkStart uint64, m mapping) {
 	unmapCachedMapping(chunkStart, m.addr)
 	if len(f.oldMappings) != 0 {
@@ -294,7 +294,7 @@ func unmapCachedMapping(chunkStart uint64, addr uintptr) {
 // chunkStart, to f.oldMappings. The mapping stays valid until the chunk's
 // reference count reaches zero.
 //
-// +checklocks:f.mapsMu
+//checklocks:guard f.mapsMu
 func (f *MmapCachedFile) retainOldMappingLocked(chunkStart uint64, addr uintptr) {
 	if f.oldMappings == nil {
 		f.oldMappings = make(map[uint64]oldMapping)
@@ -327,7 +327,7 @@ func (f *MmapCachedFile) MapInternal(fr memmap.FileRange, at hostarch.AccessType
 	return safemem.BlockSeqFromSlice(blocks), err
 }
 
-// +checklocks:f.mapsMu
+//checklocks:guard f.mapsMu
 func (f *MmapCachedFile) forEachMappingBlockLocked(fr memmap.FileRange, write bool, fn func(safemem.Block)) error {
 	fd := f.fd.Load()
 	if fd < 0 {

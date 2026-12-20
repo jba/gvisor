@@ -292,7 +292,7 @@ func (it *IPTables) GetTable(id TableID, ipv6 bool) Table {
 	return it.getTableRLocked(id, ipv6)
 }
 
-// +checklocksread:it.mu
+//checklocks:read it.mu
 func (it *IPTables) getTableRLocked(id TableID, ipv6 bool) Table {
 	if ipv6 {
 		return it.v6Tables[id]

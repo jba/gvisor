@@ -46,9 +46,9 @@ type dynamicCacheEntry struct {
 type neighborCacheMu struct {
 	neighborCacheRWMutex `state:"nosave"`
 
-	// +checklocks:neighborCacheRWMutex
+	//checklocks:guard neighborCacheRWMutex
 	cache map[netip.Addr]*neighborEntry
-	// +checklocks:neighborCacheRWMutex
+	//checklocks:guard neighborCacheRWMutex
 	dynamic dynamicCacheEntry
 }
 

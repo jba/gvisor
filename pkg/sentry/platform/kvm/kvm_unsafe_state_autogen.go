@@ -23,7 +23,7 @@ func (p *machineAtomicPtr) StateFields() []string {
 
 func (p *machineAtomicPtr) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *machineAtomicPtr) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	ptrValue := p.savePtr()
@@ -33,12 +33,12 @@ func (p *machineAtomicPtr) StateSave(stateSinkObject state.Sink) {
 
 func (p *machineAtomicPtr) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *machineAtomicPtr) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadValueTo(0, (**machine)(nil), p)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (p *machineAtomicPtr) StateLoadValue(ctx context.Context, stateSlot int, stateValue any) {
 	switch stateSlot {
 	case 0:

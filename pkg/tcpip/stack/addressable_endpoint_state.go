@@ -41,9 +41,9 @@ type AddressableEndpointState struct {
 	// AddressableEndpointState.mu
 	//   addressState.mu
 	mu addressableEndpointStateRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	endpoints map[netip.Addr]*addressState `state:"wait"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	primary []*addressState
 }
 
@@ -139,7 +139,7 @@ func (a *AddressableEndpointState) releaseAddressState(addrState *addressState) 
 // releaseAddressStateLocked removes addrState from a's address state
 // (primary and endpoints list).
 //
-// +checklocks:a.mu
+//checklocks:guard a.mu
 func (a *AddressableEndpointState) releaseAddressStateLocked(addrState *addressState) {
 	oldPrimary := a.primary
 	for i, s := range a.primary {
@@ -202,7 +202,7 @@ func (a *AddressableEndpointState) AddAndAcquireAddress(addr netip.Prefix, prope
 // address already exists in any other state, then *tcpip.ErrDuplicateAddress is
 // returned, regardless the kind of address that is being added.
 //
-// +checklocks:a.mu
+//checklocks:guard a.mu
 func (a *AddressableEndpointState) addAndAcquireAddressLocked(addr netip.Prefix, properties AddressProperties, kind AddressKind) (*addressState, tcpip.Error) {
 	var permanent bool
 	switch kind {
@@ -336,7 +336,7 @@ func (a *AddressableEndpointState) RemovePermanentAddress(addr netip.Addr) tcpip
 // removePermanentAddressLocked is like RemovePermanentAddress but with locking
 // requirements.
 //
-// +checklocks:a.mu
+//checklocks:guard a.mu
 func (a *AddressableEndpointState) removePermanentAddressLocked(addr netip.Addr) tcpip.Error {
 	addrState, ok := a.endpoints[addr]
 	if !ok {
@@ -362,7 +362,7 @@ func (a *AddressableEndpointState) RemovePermanentEndpoint(ep AddressEndpoint, r
 // removePermanentAddressLocked is like RemovePermanentAddress but with locking
 // requirements.
 //
-// +checklocks:a.mu
+//checklocks:guard a.mu
 func (a *AddressableEndpointState) removePermanentEndpointLocked(addrState *addressState, reason AddressRemovalReason) tcpip.Error {
 	if !addrState.GetKind().IsPermanent() {
 		return &tcpip.ErrBadLocalAddress{}
@@ -383,7 +383,7 @@ func (a *AddressableEndpointState) decAddressRef(addrState *addressState) {
 
 // decAddressRefLocked is like decAddressRef but with locking requirements.
 //
-// +checklocks:a.mu
+//checklocks:guard a.mu
 func (a *AddressableEndpointState) decAddressRefLocked(addrState *addressState) {
 	destroy := false
 	addrState.refs.DecRef(func() {
@@ -462,7 +462,7 @@ func (a *AddressableEndpointState) MainAddress() netip.Prefix {
 // acquirePrimaryAddressRLocked returns an acquired primary address that is
 // valid according to isValid.
 //
-// +checklocksread:a.mu
+//checklocks:read a.mu
 func (a *AddressableEndpointState) acquirePrimaryAddressRLocked(remoteAddr, srcHint netip.Addr, isValid func(*addressState) bool) *addressState {
 	// TODO: Move this out into IPv4-specific code.
 	// IPv6 handles source IP selection elsewhere. We have to do source
@@ -632,7 +632,7 @@ func (a *AddressableEndpointState) AcquireAssignedAddressOrMatching(localAddr ne
 			// Checklocks doesn't understand that we are logically guaranteed to have
 			// ep.mu locked already. We need to use checklocksignore to appease the
 			// analyzer.
-			ep.addressableEndpointState.decAddressRefLocked(ep) // +checklocksignore
+			ep.addressableEndpointState.decAddressRefLocked(ep) //checklocks:ignore
 		} else {
 			ep.DecRef()
 		}
@@ -777,9 +777,9 @@ type addressState struct {
 	//   addressState.mu
 	mu   addressStateRWMutex `state:"nosave"`
 	refs addressStateRefs
-	// +checklocks:mu
+	//checklocks:guard mu
 	kind AddressKind
-	// +checklocks:mu
+	//checklocks:guard mu
 	configType AddressConfigType
 	// lifetimes holds this address' lifetimes.
 	//
@@ -787,12 +787,12 @@ type addressState struct {
 	// must be the zero value. Note that the converse does not need to be
 	// upheld!
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	lifetimes AddressLifetimes
 	// The enclosing mutex must be write-locked before calling methods on the
 	// dispatcher.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	disp AddressDispatcher `state:"nosave"`
 }
 
@@ -829,7 +829,7 @@ func (a *addressState) SetKind(kind AddressKind) {
 
 // notifyRemovedLocked notifies integrators of address removal.
 //
-// +checklocks:a.mu
+//checklocks:guard a.mu
 func (a *addressState) notifyRemovedLocked(reason AddressRemovalReason) {
 	if disp := a.disp; disp != nil {
 		a.disp.OnRemoved(reason)
@@ -892,7 +892,7 @@ func (a *addressState) ConfigType() AddressConfigType {
 
 // notifyChangedLocked notifies integrators of address property changes.
 //
-// +checklocks:a.mu
+//checklocks:guard a.mu
 func (a *addressState) notifyChangedLocked() {
 	if a.disp == nil {
 		return

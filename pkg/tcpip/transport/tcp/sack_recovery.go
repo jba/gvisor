@@ -30,7 +30,8 @@ func newSACKRecovery(s *sender) *sackRecovery {
 
 // handleSACKRecovery implements the loss recovery phase as described in RFC6675
 // section 5, step C.
-// +checklocks:sr.s.ep.mu
+//
+//checklocks:guard sr.s.ep.mu
 func (sr *sackRecovery) handleSACKRecovery(limit int, end seqnum.Value) (dataSent bool) {
 	snd := sr.s
 	snd.SetPipe()
@@ -103,8 +104,8 @@ func (sr *sackRecovery) handleSACKRecovery(limit int, end seqnum.Value) (dataSen
 	return dataSent
 }
 
-// +checklocks:sr.s.ep.mu
-// +checklocksexclude:sr.s.rtt.rttMutex
+//checklocks:guard sr.s.ep.mu
+//checklocks:exclude sr.s.rtt.rttMutex
 func (sr *sackRecovery) DoRecovery(rcvdSeg *segment, fastRetransmit bool) {
 	snd := sr.s
 	if fastRetransmit {

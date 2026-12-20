@@ -39,13 +39,13 @@ import (
 // +stateify savable
 type ringBuffer struct {
 	mu sync.Mutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	framesPerBlock uint32
-	// +checklocks:mu
+	//checklocks:guard mu
 	frameSize uint32
-	// +checklocks:mu
+	//checklocks:guard mu
 	frameMax uint32
-	// +checklocks:mu
+	//checklocks:guard mu
 	blockSize uint32
 
 	// The following fields are protected by the owning endpoint's mutex.
@@ -53,11 +53,11 @@ type ringBuffer struct {
 	rxOwnerMap bitmap.Bitmap
 
 	dataMu sync.RWMutex `state:"nosave"`
-	// +checklocks:dataMu
+	//checklocks:guard dataMu
 	size uint64
-	// +checklocks:dataMu
+	//checklocks:guard dataMu
 	mapping memmap.MappableRange
-	// +checklocks:dataMu
+	//checklocks:guard dataMu
 	data memmap.FileRange
 
 	mf *pgalloc.MemoryFile `state:"nosave"`
@@ -249,7 +249,7 @@ func (rb *ringBuffer) bufferSize() uint64 {
 	return rb.size
 }
 
-// +checklocks:rb.mu
+//checklocks:guard rb.mu
 func (rb *ringBuffer) internalMappingsForFrame(frameNum uint32, at hostarch.AccessType) (safemem.BlockSeq, error) {
 	rb.dataMu.RLock()
 	defer rb.dataMu.RUnlock()
@@ -264,7 +264,7 @@ func (rb *ringBuffer) internalMappingsForFrame(frameNum uint32, at hostarch.Acce
 	return rb.mf.MapInternal(frameFR, at)
 }
 
-// +checklocks:rb.mu
+//checklocks:guard rb.mu
 func (rb *ringBuffer) frameStatus(frameNum uint32) (uint32, error) {
 	ims, err := rb.internalMappingsForFrame(frameNum, hostarch.Read)
 	if err != nil {

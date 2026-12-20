@@ -616,7 +616,7 @@ var _ vfs.WritableDynamicBytesSource = (*tcpMemData)(nil)
 
 // Generate implements vfs.DynamicBytesSource.Generate.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *tcpMemData) Generate(ctx context.Context, buf *bytes.Buffer) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -631,7 +631,7 @@ func (d *tcpMemData) Generate(ctx context.Context, buf *bytes.Buffer) error {
 
 // Write implements vfs.WritableDynamicBytesSource.Write.
 //
-// +checklocksexclude:d.mu
+//checklocks:exclude d.mu
 func (d *tcpMemData) Write(ctx context.Context, _ *vfs.FileDescription, src usermem.IOSequence, offset int64) (int64, error) {
 	if offset != 0 {
 		// No need to handle partial writes thus far.
@@ -661,7 +661,7 @@ func (d *tcpMemData) Write(ctx context.Context, _ *vfs.FileDescription, src user
 
 // readSizeLocked returns the stack's configured TCP buffer sizes.
 //
-// +checklocks:d.mu
+//checklocks:guard d.mu
 func (d *tcpMemData) readSizeLocked() (inet.TCPBufferSize, error) {
 	switch d.dir {
 	case tcpRMem:
@@ -675,7 +675,7 @@ func (d *tcpMemData) readSizeLocked() (inet.TCPBufferSize, error) {
 
 // writeSizeLocked updates the stack's configured TCP buffer sizes.
 //
-// +checklocks:d.mu
+//checklocks:guard d.mu
 func (d *tcpMemData) writeSizeLocked(size inet.TCPBufferSize) error {
 	switch d.dir {
 	case tcpRMem:

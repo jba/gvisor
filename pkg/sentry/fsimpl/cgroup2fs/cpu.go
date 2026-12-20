@@ -42,22 +42,22 @@ type cpu struct {
 	// right when it entered or migrated into this cgroup (via enter or attach).
 	// When calculating usage for live tasks, subtracting this baseline ensures we
 	// only attribute CPU time burned while residing inside this cgroup.
-	// +checklocks:mu
+	//checklocks:guard mu
 	baselineCharges map[*kernel.Task]usage.CPUStats
 
 	// usage is the cumulative CPU time used by past tasks in this cgroup. Note
 	// that this doesn't include usage by live tasks currently in the cgroup.
-	// +checklocks:mu
+	//checklocks:guard mu
 	usage usage.CPUStats
 
 	// weight is the CPU weight representing the cpu.weight value.
-	// +checkatomic
+	//checklocks:atomic
 	weight atomicbitops.Int64
 	// maxUSec is the CPU quota limit representing the cpu.max quota.
-	// +checkatomic
+	//checklocks:atomic
 	maxUSec atomicbitops.Int64
 	// periodUSec is the CPU period limit representing the cpu.max period.
-	// +checkatomic
+	//checklocks:atomic
 	periodUSec atomicbitops.Int64
 }
 
@@ -124,8 +124,8 @@ func migrateTaskCPU(t *kernel.Task, oldCPU, newCPU *cpu) {
 	}
 }
 
-// +checklocksread:cc.c.fs.treeMu
-// +checklocksread:cc.c.fs.tasksMu
+//checklocks:read cc.c.fs.treeMu
+//checklocks:read cc.c.fs.tasksMu
 func (cc *cpu) collectCPUStatsLocked(acc *usage.CPUStats) {
 	cc.accumulateDomainLocked(cc.c, acc)
 	cc.mu.Lock()
@@ -136,8 +136,9 @@ func (cc *cpu) collectCPUStatsLocked(acc *usage.CPUStats) {
 // accumulateDomainLocked adds the live usage of every task in cc's domain to acc:
 // c and its descendants without their own cpu controller, attributed against cc's
 // baselines. Descendants with their own controller are recursed into via it.
-// +checklocksread:c.fs.treeMu
-// +checklocksread:c.fs.tasksMu
+//
+//checklocks:read c.fs.treeMu
+//checklocks:read c.fs.tasksMu
 func (cc *cpu) accumulateDomainLocked(c *cgroup, acc *usage.CPUStats) {
 	for t := range c.tasks {
 		charge := t.CPUStats()
@@ -148,10 +149,10 @@ func (cc *cpu) accumulateDomainLocked(c *cgroup, acc *usage.CPUStats) {
 	}
 	for child := range c.children {
 		// child shares c.fs, so c.fs.treeMu already guards child.ctrls.
-		if childCtrl := child.ctrls[kernel.Cgroup2CPU]; childCtrl != nil { // +checklocksforce: child shares c.fs locks
-			childCtrl.(*cpu).collectCPUStatsLocked(acc) // +checklocksforce: child shares c.fs locks
+		if childCtrl := child.ctrls[kernel.Cgroup2CPU]; childCtrl != nil { //checklocks:force child shares c.fs locks
+			childCtrl.(*cpu).collectCPUStatsLocked(acc) //checklocks:force child shares c.fs locks
 		} else {
-			cc.accumulateDomainLocked(child, acc) // +checklocksforce: child shares c.fs locks
+			cc.accumulateDomainLocked(child, acc) //checklocks:force child shares c.fs locks
 		}
 	}
 }
@@ -169,16 +170,17 @@ func (cc *cpu) collectCPUStats() usage.CPUStats {
 
 // forEachCPUDomainTaskLocked calls fn for every task in c's domain: c and its
 // descendants without their own cpu controller.
-// +checklocksread:c.fs.treeMu
-// +checklocksread:c.fs.tasksMu
+//
+//checklocks:read c.fs.treeMu
+//checklocks:read c.fs.tasksMu
 func (c *cgroup) forEachCPUDomainTaskLocked(fn func(t *kernel.Task)) {
 	for t := range c.tasks {
 		fn(t)
 	}
 	for child := range c.children {
 		// child shares c.fs, so c.fs.treeMu already guards child.ctrls.
-		if child.ctrls[kernel.Cgroup2CPU] == nil { // +checklocksforce: child shares c.fs locks
-			child.forEachCPUDomainTaskLocked(fn) // +checklocksforce: child shares c.fs locks
+		if child.ctrls[kernel.Cgroup2CPU] == nil { //checklocks:force child shares c.fs locks
+			child.forEachCPUDomainTaskLocked(fn) //checklocks:force child shares c.fs locks
 		}
 	}
 }
@@ -186,7 +188,8 @@ func (c *cgroup) forEachCPUDomainTaskLocked(fn func(t *kernel.Task)) {
 // reparentCPUOnDisableLocked handles oldCPU being detached from c: it migrates
 // c's domain tasks onto the parent's nearest cpu controller and folds oldCPU's
 // accumulated usage into it, so no usage is lost.
-// +checklocksread:c.fs.treeMu
+//
+//checklocks:read c.fs.treeMu
 func (c *cgroup) reparentCPUOnDisableLocked(oldCPU *cpu) {
 	var newCPU *cpu
 	if c.parent != nil {

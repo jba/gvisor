@@ -74,7 +74,7 @@ type servedSandbox struct {
 	// sandbox is the sandbox being monitored.
 	// Once set, the pointer is not reassigned.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	sandbox *sandbox.Sandbox
 
 	// createdAt stores the time the sandbox was created.
@@ -103,12 +103,12 @@ type servedSandbox struct {
 	// until then, only metadata about the sandbox is served.
 	// Once set, the pointer is not reassigned.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	verifier *prometheus.Verifier
 
 	// cleanupVerifier holds a reference to the cleanup function of the verifier.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	cleanupVerifier func()
 
 	// extra contains additional per-sandbox data.
@@ -118,7 +118,7 @@ type servedSandbox struct {
 // load loads the sandbox being monitored and initializes its metric verifier.
 // Errors mean the sandbox should be removed from this metrics server.
 //
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *servedSandbox) load() (*sandbox.Sandbox, *prometheus.Verifier, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -220,7 +220,7 @@ func (s *servedSandbox) load() (*sandbox.Sandbox, *prometheus.Verifier, error) {
 	return s.sandbox, s.verifier, nil
 }
 
-// +checklocksexclude:s.mu
+//checklocks:exclude s.mu
 func (s *servedSandbox) cleanup() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -284,7 +284,7 @@ type metricServer struct {
 	// Size of the map of written metrics during the last /metrics export. Initially zero.
 	// Used to efficiently reallocate a map of the right size during the next export.
 	//
-	// +checkatomic
+	//checklocks:atomic
 	lastMetricsWrittenSize atomicbitops.Uint32
 
 	// Pool of `prometheus.ReusableWriter`s. Used to avoid large buffer allocations for
@@ -297,7 +297,7 @@ type metricServer struct {
 	// pidFile is the path to the PID file to remove on shutdown. It is cleared
 	// after successful removal.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	pidFile string
 
 	// udsPath is a path to a Unix Domain Socket file on which the server is bound and which it owns.
@@ -306,19 +306,19 @@ type metricServer struct {
 	// being bound by us (i.e. its ownership isn't ours), such that it isn't deleted in this case.
 	// The field is unset once the file is successfully removed.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	udsPath string
 
 	// sandboxes is the list of sandboxes we serve metrics for.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	sandboxes map[container.FullID]*servedSandbox
 
 	// lastStateFileStat maps container full IDs to the last observed stat() of their state file.
 	// This is used to monitor for sandboxes in the background. If a sandbox's state file matches this
 	// info, we can assume that the last background scan already looked at it.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	lastStateFileStat map[container.FullID]os.FileInfo
 
 	// lastValidMetricFilter stores the last value of the "runsc-sandbox-metrics-filter" parameter for
@@ -327,7 +327,7 @@ type metricServer struct {
 	// It is used to avoid re-verifying this parameter in the common case where a single scraper
 	// is consistently passing in the same value for this parameter in each successive request.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	lastValidMetricFilter string
 
 	// lastValidCapabilityFilterStr stores the last value of the "runsc-capability-filter" parameter
@@ -336,13 +336,13 @@ type metricServer struct {
 	// It is used to avoid re-verifying this parameter in the common case where a single scraper
 	// is consistently passing in the same value for this parameter in each successive request.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	lastValidCapabilityFilterStr string
 
 	// lastValidCapabilityFilterReg is the compiled regular expression corresponding to
 	// lastValidCapabilityFilterStr.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	lastValidCapabilityFilterReg *regexp.Regexp
 
 	// numSandboxes counts the number of sandboxes that have ever been registered on this server.
@@ -352,13 +352,13 @@ type metricServer struct {
 	// more sandboxes to serve.
 	// Also exported as a metric of total number of sandboxes started.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	numSandboxes int64
 
 	// shuttingDown is set when shutdown starts. It prevents discovery from
 	// adding new sandboxes and lets handlers reject requests.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	shuttingDown bool
 
 	// shutdownCh is written to when receiving the signal to shut down gracefully.
@@ -403,7 +403,7 @@ func sufficientlyEqualStats(s1, s2 os.FileInfo) bool {
 // refreshSandboxesLocked removes sandboxes that are no longer running from m.sandboxes, and
 // adds sandboxes found in the root directory that do request instrumentation.
 //
-// +checklocks:m.mu
+//checklocks:guard m.mu
 func (m *metricServer) refreshSandboxesLocked() {
 	if m.shuttingDown {
 		// Do nothing to avoid log spam.
@@ -552,7 +552,7 @@ type sandboxLoadResult struct {
 // It does so in parallel, and avoids reloading sandboxes for which we have
 // already loaded data.
 //
-// +checklocks:m.mu
+//checklocks:guard m.mu
 func (m *metricServer) loadSandboxesLocked(ctx context.Context) []sandboxLoadResult {
 	m.refreshSandboxesLocked()
 
@@ -698,7 +698,7 @@ func queryMultiSandboxMetrics(ctx context.Context, loadedSandboxes []sandboxLoad
 
 // serveMetrics serves metrics requests.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *metricServer) serveMetrics(w *httpResponseWriter, req *http.Request) httpResult {
 	ctx, ctxCancel := context.WithTimeout(req.Context(), metricsExportTimeout)
 	defer ctxCancel()
@@ -876,7 +876,7 @@ func (m *metricServer) serveMetrics(w *httpResponseWriter, req *http.Request) ht
 // Clients can use this to assert that they are talking to the metrics server, as opposed to some
 // other random HTTP server.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *metricServer) serveHealthCheck(w *httpResponseWriter, req *http.Request) httpResult {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -897,7 +897,7 @@ func (m *metricServer) serveHealthCheck(w *httpResponseWriter, req *http.Request
 
 // servePID serves the PID of the metric server process.
 //
-// +checklocksexclude:m.mu
+//checklocks:exclude m.mu
 func (m *metricServer) servePID(w *httpResponseWriter, req *http.Request) httpResult {
 	m.mu.Lock()
 	defer m.mu.Unlock()

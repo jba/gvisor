@@ -320,23 +320,23 @@ func calcMaxRandomFactor(minRandomFactor float32) float32 {
 type nudStateMu struct {
 	sync.RWMutex `state:"nosave"`
 
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	config NUDConfigurations
 
 	// reachableTime is the duration to wait for a REACHABLE entry to
 	// transition into STALE after inactivity. This value is calculated with
 	// the algorithm defined in RFC 4861 section 6.3.2.
 	//
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	reachableTime time.Duration
 
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	expiration tcpip.MonotonicTime
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	prevBaseReachableTime time.Duration
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	prevMinRandomFactor float32
-	// +checklocks:RWMutex
+	//checklocks:guard RWMutex
 	prevMaxRandomFactor float32
 }
 
@@ -412,7 +412,7 @@ func (s *NUDState) ReachableTime() time.Duration {
 //	changes.  In such cases, an implementation SHOULD ensure that a new
 //	random value gets re-computed at least once every few hours.
 //
-// +checklocks:s.mu.RWMutex
+//checklocks:guard s.mu.RWMutex
 func (s *NUDState) recomputeReachableTimeLocked() {
 	s.mu.prevBaseReachableTime = s.mu.config.BaseReachableTime
 	s.mu.prevMinRandomFactor = s.mu.config.MinRandomFactor

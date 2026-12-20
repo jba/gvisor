@@ -241,14 +241,14 @@ type hashPool struct {
 	// hashes is the hash object free list. Note that this cannot be
 	// globally shared across readers or writers, as it is key-specific.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	hashes []hash.Hash
 }
 
 // getHash gets a hash object for the pool. It should only be called when the
 // pool key is non-empty.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *hashPool) getHash() hash.Hash {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -264,7 +264,7 @@ func (p *hashPool) getHash() hash.Hash {
 
 // putHash resets h and returns it to the free list.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *hashPool) putHash(h hash.Hash) {
 	h.Reset()
 
@@ -282,7 +282,7 @@ type pool struct {
 
 	// workers are the compression/decompression workers.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	workers []worker
 
 	// chunkSize is the chunk size. This is the first four bytes in the
@@ -292,36 +292,36 @@ type pool struct {
 
 	// nextInput is the next worker for input (scheduling).
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	nextInput int
 
 	// nextOutput is the next worker for output (result).
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	nextOutput int
 
 	// buf is the current active buffer; the exact semantics of this buffer
 	// depend on whether this is a reader or a writer.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	buf *bytes.Buffer
 
 	// err is the first returned terminal Read or Write error. Submitted work is
 	// drained before returning it, so later calls must not schedule more work.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	err error
 
 	// lastSum records the hash of the last chunk processed.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	lastSum []byte
 
 	// hashPool is the hash object pool. It cannot be embedded into pool
 	// itself as worker refers to it and that would stop pool from being
 	// GCed.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	hashPool *hashPool
 }
 
@@ -329,7 +329,7 @@ type pool struct {
 //
 // This should only be called once.
 //
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *pool) init(key []byte, workers int, compress bool, level int) {
 	if len(key) > 0 {
 		p.hashPool = &hashPool{key: bytes.Clone(key)}
@@ -353,7 +353,7 @@ func (p *pool) init(key []byte, workers int, compress bool, level int) {
 // stop closes worker inputs and drains all submitted work. Worker goroutines
 // may still be exiting when it returns, but no longer access submitted buffers.
 //
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *pool) stop() {
 	for i := 0; i < len(p.workers); i++ {
 		close(p.workers[i].input)
@@ -403,7 +403,7 @@ func handleResult(r result, callback func(*chunk) error) error {
 // and not reenter methods that acquire it. checklocks does not propagate the
 // held lock through this callback parameter.
 //
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *pool) schedule(c *chunk, callback func(*chunk) error) error {
 	for {
 		var (
@@ -447,7 +447,7 @@ type Reader struct {
 	// scratch is a temporary buffer used for marshalling. This is declared
 	// unfront here to avoid reallocation.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	scratch [4]byte
 }
 
@@ -507,7 +507,7 @@ var ErrHashMismatch = errors.New("hash mismatch")
 // Read never gives data together with an error other than io.EOF. The first
 // error stops the reader, and all subsequent reads give that error.
 //
-// +checklocksexclude:r.mu
+//checklocks:exclude r.mu
 func (r *Reader) Read(p []byte) (int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -516,7 +516,7 @@ func (r *Reader) Read(p []byte) (int, error) {
 
 // readLocked does a read and keeps the first error.
 //
-// +checklocks:r.mu
+//checklocks:guard r.mu
 func (r *Reader) readLocked(p []byte) (int, error) {
 	if r.err != nil {
 		return 0, r.err
@@ -541,7 +541,7 @@ func (r *Reader) readLocked(p []byte) (int, error) {
 //
 // Verify does nothing if the reader has no key.
 //
-// +checklocksexclude:r.mu
+//checklocks:exclude r.mu
 func (r *Reader) Verify() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -567,7 +567,7 @@ func (r *Reader) Verify() error {
 
 // read reads and decompresses data while the caller owns the pool.
 //
-// +checklocks:r.mu
+//checklocks:guard r.mu
 func (r *Reader) read(p []byte) (int, error) {
 	// Total bytes completed; this is declared up front because it must be
 	// adjustable by the callback below.
@@ -599,7 +599,7 @@ func (r *Reader) read(p []byte) (int, error) {
 		}
 		// schedule invokes this callback with r.mu held, but checklocks does
 		// not propagate the lock state through the callback parameter.
-		r.buf = c.uncompressed // +checklocksignore
+		r.buf = c.uncompressed //checklocks:ignore
 		return errNewBuffer
 	}
 
@@ -742,13 +742,13 @@ type Writer struct {
 
 	// closed indicates whether the file has been closed.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	closed bool
 
 	// scratch is a temporary buffer used for marshalling. This is declared
 	// unfront here to avoid reallocation.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	scratch [4]byte
 }
 
@@ -796,7 +796,7 @@ func NewWriter(out io.Writer, key []byte, chunkSize uint32, level int) (*Writer,
 
 // flush writes a single buffer.
 //
-// +checklocks:w.mu
+//checklocks:guard w.mu
 func (w *Writer) flush(c *chunk) error {
 	// Prefix each chunk with a length; this allows the reader to safely
 	// limit reads while buffering.
@@ -832,7 +832,7 @@ func (w *Writer) flush(c *chunk) error {
 
 // Write implements io.Writer.Write.
 //
-// +checklocksexclude:w.mu
+//checklocks:exclude w.mu
 func (w *Writer) Write(p []byte) (done int, err error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -865,14 +865,14 @@ func (w *Writer) Write(p []byte) (done int, err error) {
 		// not propagate the lock state through the callback parameter.
 		if pendingPre > 0 {
 			pendingPre--
-			err := w.flush(c) // +checklocksignore
+			err := w.flush(c) //checklocks:ignore
 			c.uncompressed.Reset()
 			bufPool.Put(c.uncompressed)
 			return err
 		}
 		if pendingInline > 0 {
 			pendingInline--
-			return w.flush(c) // +checklocksignore
+			return w.flush(c) //checklocks:ignore
 		}
 		panic("both pendingPre and pendingInline exhausted")
 	}
@@ -941,7 +941,7 @@ func (w *Writer) Write(p []byte) (done int, err error) {
 
 // Close implements io.Closer.Close.
 //
-// +checklocksexclude:w.mu
+//checklocks:exclude w.mu
 func (w *Writer) Close() (err error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()

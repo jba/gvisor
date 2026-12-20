@@ -20,7 +20,7 @@ func (offset *TSOffset) StateFields() []string {
 
 func (offset *TSOffset) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (offset *TSOffset) StateSave(stateSinkObject state.Sink) {
 	offset.beforeSave()
 	stateSinkObject.SaveUint32(0, &offset.milliseconds)
@@ -28,7 +28,7 @@ func (offset *TSOffset) StateSave(stateSinkObject state.Sink) {
 
 func (offset *TSOffset) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (offset *TSOffset) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &offset.milliseconds)
 }

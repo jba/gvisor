@@ -303,7 +303,7 @@ func (r *restorer) restoreSubcontainer(spec *specs.Spec, conf *config.Config, l 
 // registerContainer registers container cid. A container without a name gets
 // the lowest unnamed container name in the checkpoint that is not yet taken.
 //
-// +checklocksexclude:l.mu
+//checklocks:exclude l.mu
 func (r *restorer) registerContainer(l *Loader, spec *specs.Spec, cid string) string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -696,7 +696,7 @@ func (r *restorer) restore(l *Loader) error {
 // restoreNamespacePathsLocked lets containers started after restore join the
 // namespaces of the restored container proc by path.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Loader) restoreNamespacePathsLocked(proc *execProcess, spec *specs.Spec, isRoot bool) {
 	if ns, ok := specutils.GetNS(specs.PIDNamespace, spec); ok && !isRoot && proc.pidns == nil {
 		proc.pidnsPath = ns.Path

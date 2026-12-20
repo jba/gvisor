@@ -20,19 +20,19 @@ func (r *dirRefs) StateFields() []string {
 
 func (r *dirRefs) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *dirRefs) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.refCount)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *dirRefs) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.refCount)
 	stateSourceObject.AfterLoadTo(r)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (r *dirRefs) StateAfterLoad(ctx context.Context) {
 	r.afterLoad(ctx)
 }
@@ -56,7 +56,7 @@ func (i *kcovInode) StateFields() []string {
 
 func (i *kcovInode) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *kcovInode) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.InodeAttrs)
@@ -71,7 +71,7 @@ func (i *kcovInode) StateSave(stateSinkObject state.Sink) {
 
 func (i *kcovInode) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *kcovInode) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.InodeAttrs)
 	stateSourceObject.Load(1, &i.InodeNoopRefCount)
@@ -99,7 +99,7 @@ func (fd *kcovFD) StateFields() []string {
 
 func (fd *kcovFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *kcovFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.FileDescriptionDefaultImpl)
@@ -111,7 +111,7 @@ func (fd *kcovFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *kcovFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *kcovFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.FileDescriptionDefaultImpl)
 	stateSourceObject.Load(1, &fd.NoLockFD)
@@ -130,14 +130,14 @@ func (fsType *FilesystemType) StateFields() []string {
 
 func (fsType *FilesystemType) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fsType *FilesystemType) StateSave(stateSinkObject state.Sink) {
 	fsType.beforeSave()
 }
 
 func (fsType *FilesystemType) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fsType *FilesystemType) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -156,7 +156,7 @@ func (i *InternalData) StateFields() []string {
 
 func (i *InternalData) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *InternalData) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.SaveString(0, &i.ProductName)
@@ -167,7 +167,7 @@ func (i *InternalData) StateSave(stateSinkObject state.Sink) {
 
 func (i *InternalData) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *InternalData) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadString(0, &i.ProductName)
 	stateSourceObject.LoadBool(1, &i.EnableTPUProxyPaths)
@@ -192,7 +192,7 @@ func (fs *filesystem) StateFields() []string {
 
 func (fs *filesystem) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *filesystem) StateSave(stateSinkObject state.Sink) {
 	fs.beforeSave()
 	stateSinkObject.Save(0, &fs.Filesystem)
@@ -205,7 +205,7 @@ func (fs *filesystem) StateSave(stateSinkObject state.Sink) {
 
 func (fs *filesystem) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fs *filesystem) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fs.Filesystem)
 	stateSourceObject.LoadUint32(1, &fs.devMinor)
@@ -237,7 +237,7 @@ func (d *dir) StateFields() []string {
 
 func (d *dir) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *dir) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.dirRefs)
@@ -255,7 +255,7 @@ func (d *dir) StateSave(stateSinkObject state.Sink) {
 
 func (d *dir) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *dir) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.dirRefs)
 	stateSourceObject.Load(1, &d.InodeAlwaysValid)
@@ -287,7 +287,7 @@ func (d *lazyDir) StateFields() []string {
 
 func (d *lazyDir) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *lazyDir) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.dir)
@@ -300,7 +300,7 @@ func (d *lazyDir) StateSave(stateSinkObject state.Sink) {
 
 func (d *lazyDir) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *lazyDir) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.dir)
 	stateSourceObject.Load(1, &d.fs)
@@ -322,7 +322,7 @@ func (d *cgroupDir) StateFields() []string {
 
 func (d *cgroupDir) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *cgroupDir) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.dir)
@@ -330,7 +330,7 @@ func (d *cgroupDir) StateSave(stateSinkObject state.Sink) {
 
 func (d *cgroupDir) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *cgroupDir) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.dir)
 }
@@ -349,7 +349,7 @@ func (c *cpuFile) StateFields() []string {
 
 func (c *cpuFile) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *cpuFile) StateSave(stateSinkObject state.Sink) {
 	c.beforeSave()
 	stateSinkObject.Save(0, &c.implStatFS)
@@ -359,7 +359,7 @@ func (c *cpuFile) StateSave(stateSinkObject state.Sink) {
 
 func (c *cpuFile) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (c *cpuFile) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &c.implStatFS)
 	stateSourceObject.Load(1, &c.DynamicBytesFile)
@@ -376,14 +376,14 @@ func (i *implStatFS) StateFields() []string {
 
 func (i *implStatFS) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *implStatFS) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 }
 
 func (i *implStatFS) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *implStatFS) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -400,7 +400,7 @@ func (s *staticFile) StateFields() []string {
 
 func (s *staticFile) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *staticFile) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.DynamicBytesFile)
@@ -409,7 +409,7 @@ func (s *staticFile) StateSave(stateSinkObject state.Sink) {
 
 func (s *staticFile) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *staticFile) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.DynamicBytesFile)
 	stateSourceObject.Load(1, &s.StaticData)
@@ -428,7 +428,7 @@ func (hf *hostFile) StateFields() []string {
 
 func (hf *hostFile) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (hf *hostFile) StateSave(stateSinkObject state.Sink) {
 	hf.beforeSave()
 	stateSinkObject.Save(0, &hf.DynamicBytesFile)
@@ -437,7 +437,7 @@ func (hf *hostFile) StateSave(stateSinkObject state.Sink) {
 
 func (hf *hostFile) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (hf *hostFile) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &hf.DynamicBytesFile)
 	stateSourceObject.LoadString(1, &hf.hostPath)
@@ -456,7 +456,7 @@ func (ef *errorFile) StateFields() []string {
 
 func (ef *errorFile) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ef *errorFile) StateSave(stateSinkObject state.Sink) {
 	ef.beforeSave()
 	stateSinkObject.Save(0, &ef.DynamicBytesFile)
@@ -465,7 +465,7 @@ func (ef *errorFile) StateSave(stateSinkObject state.Sink) {
 
 func (ef *errorFile) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (ef *errorFile) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &ef.DynamicBytesFile)
 	stateSourceObject.LoadInt32(1, &ef.errno)

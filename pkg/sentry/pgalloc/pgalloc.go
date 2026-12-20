@@ -1834,7 +1834,8 @@ func (f *MemoryFile) UpdateUsage(memCgIDs map[uint32]struct{}) error {
 // pages, and updates memory accounting to reflect newly-committed pages.
 //
 // Precondition: f.mu must be held; it may be unlocked and reacquired.
-// +checklocks:f.mu
+//
+//checklocks:guard f.mu
 func (f *MemoryFile) updateUsageLocked(memCgIDs map[uint32]struct{}) error {
 	// Track if anything changed to elide the merge. f.SaveTo() holds an
 	// iterator into f.memAcct across f.mu unlocks, so don't merge while saving.
@@ -1899,7 +1900,7 @@ func (f *MemoryFile) updateUsageLocked(memCgIDs map[uint32]struct{}) error {
 			// unlock f.mu while mincore runs.
 			lastCommitSeq := f.commitSeq
 			f.commitSeq++
-			f.mu.Unlock() // +checklocksforce
+			f.mu.Unlock() //checklocks:force
 			err := mincore(s, buf)
 			f.mu.Lock()
 			if err != nil {

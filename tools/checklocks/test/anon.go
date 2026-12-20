@@ -19,7 +19,7 @@ import "sync"
 type anonStruct struct {
 	anon struct {
 		mu sync.RWMutex
-		// +checklocks:mu
+		//checklocks:guard mu
 		x int
 	}
 }
@@ -31,5 +31,5 @@ func testAnonAccessValid(tc *anonStruct) {
 }
 
 func testAnonAccessInvalid(tc *anonStruct) {
-	tc.anon.x = 1 // +checklocksfail
+	tc.anon.x = 1 //checklocks:fail
 }

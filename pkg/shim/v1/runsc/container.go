@@ -66,7 +66,7 @@ type Container struct {
 
 	// processes maps ExecId to processes running through exec.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	processes map[string]extension.Process
 
 	// cgroup is the cgroups mode that is being used by the container.

@@ -22,7 +22,7 @@ import (
 
 // afterLoad is invoked by stateify before the restored context is in use.
 func (aio *AIOContext) afterLoad(context.Context) {
-	aio.requestReady = make(chan struct{}, 1) // +checklocksignore: initialized before publication.
+	aio.requestReady = make(chan struct{}, 1) //checklocks:ignore initialized before publication.
 }
 
 // afterLoad is invoked by stateify.

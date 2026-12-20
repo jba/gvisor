@@ -39,13 +39,13 @@ type memory struct {
 	detached atomicbitops.Bool
 
 	// maxBytes is the memory limit representing the memory.max limit.
-	// +checkatomic
+	//checklocks:atomic
 	maxBytes atomicbitops.Int64
 	// highBytes is the memory limit representing the memory.high limit.
-	// +checkatomic
+	//checklocks:atomic
 	highBytes atomicbitops.Int64
 	// oomGroup is the memory.oom.group setting.
-	// +checkatomic
+	//checklocks:atomic
 	oomGroup atomicbitops.Bool
 }
 
@@ -111,7 +111,8 @@ type memoryCurrent struct {
 }
 
 // Collects all the memory cgroup ids under the given cgroup.
-// +checklocksread:c.fs.treeMu
+//
+//checklocks:read c.fs.treeMu
 func collectMemCgIDs(c *cgroup, memCgIDs map[uint32]struct{}) {
 	// Add ourselves.
 	if mem := c.ctrls[kernel.Cgroup2Memory]; mem != nil {
@@ -119,7 +120,7 @@ func collectMemCgIDs(c *cgroup, memCgIDs map[uint32]struct{}) {
 	}
 	// Add our children.
 	for child := range c.children {
-		collectMemCgIDs(child, memCgIDs) // +checklocksforce: c.fs.treeMu is locked
+		collectMemCgIDs(child, memCgIDs) //checklocks:force c.fs.treeMu is locked
 	}
 }
 

@@ -46,11 +46,11 @@ type Endpoint struct {
 	linked *Endpoint
 
 	mu endpointRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	dispatcher stack.NetworkDispatcher
-	// +checklocks:mu
+	//checklocks:guard mu
 	linkAddr tcpip.LinkAddress
-	// +checklocks:mu
+	//checklocks:guard mu
 	mtu uint32
 }
 

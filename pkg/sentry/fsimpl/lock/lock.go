@@ -128,7 +128,7 @@ type Locks struct {
 
 	// locks holds the region locks on the inode. It is nil until first use.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	locks *LockSet
 
 	// blockedQueue is the queue of waiters that are waiting on a lock.
@@ -160,7 +160,7 @@ func (l *Locks) LockRegion(ctx context.Context, uid UniqueID, ownerPID int32, t 
 // waitForUnlock registers before releasing mu so an unlock can't wake the
 // queue between the failed lock attempt and registration.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Locks) waitForUnlock(ctx context.Context) error {
 	e, ch := waiter.NewChannelEntry(waiter.EventIn)
 	l.blockedQueue.EventRegister(&e)
@@ -369,7 +369,7 @@ func (l *LockSet) lock(uid UniqueID, ownerPID int32, t LockType, r LockRange) er
 
 // lowerBoundSegment returns a terminal iterator if there is no lock tree.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Locks) lowerBoundSegment(start uint64) LockIterator {
 	if l.locks == nil {
 		return LockIterator{}
@@ -381,7 +381,7 @@ func (l *Locks) lowerBoundSegment(start uint64) LockIterator {
 //
 // Preconditions: r.Start <= r.End.
 //
-// +checklocks:l.mu
+//checklocks:guard l.mu
 func (l *Locks) unlock(uid UniqueID, r LockRange) {
 	if r.Start > r.End {
 		panic(fmt.Sprintf("unlock: r.Start %d > r.End %d", r.Start, r.End))

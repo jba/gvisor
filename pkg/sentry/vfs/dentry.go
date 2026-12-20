@@ -221,12 +221,13 @@ func (d *Dentry) OnZeroWatches(ctx context.Context) {
 // PrepareDeleteDentry must be called before attempting to delete the file
 // represented by d. If PrepareDeleteDentry succeeds, the caller must call
 // AbortDeleteDentry or CommitDeleteDentry depending on the deletion's outcome.
-// +checklocksacquire:d.mu
+//
+//checklocks:acquire d.mu
 func (vfs *VirtualFilesystem) PrepareDeleteDentry(mntns *MountNamespace, d *Dentry) error {
 	vfs.lockMounts()
 	defer vfs.unlockMounts(context.Background())
 	if mntns.mountpoints[d] != 0 {
-		return linuxerr.EBUSY // +checklocksforce: inconsistent return.
+		return linuxerr.EBUSY //checklocks:force inconsistent return.
 	}
 	d.mu.Lock()
 	// Return with d.mu locked to block attempts to mount over it; it will be
@@ -236,7 +237,8 @@ func (vfs *VirtualFilesystem) PrepareDeleteDentry(mntns *MountNamespace, d *Dent
 
 // AbortDeleteDentry must be called after PrepareDeleteDentry if the deletion
 // fails.
-// +checklocksrelease:d.mu
+//
+//checklocks:release d.mu
 func (vfs *VirtualFilesystem) AbortDeleteDentry(d *Dentry) {
 	d.mu.Unlock()
 }
@@ -244,7 +246,8 @@ func (vfs *VirtualFilesystem) AbortDeleteDentry(d *Dentry) {
 // CommitDeleteDentry must be called after PrepareDeleteDentry if the deletion
 // succeeds. If d is mounted, the method returns a list of Virtual Dentries
 // mounted on d that the caller is responsible for DecRefing.
-// +checklocksrelease:d.mu
+//
+//checklocks:release d.mu
 func (vfs *VirtualFilesystem) CommitDeleteDentry(ctx context.Context, d *Dentry) []refs.RefCounter {
 	d.dead = true
 	d.mu.Unlock()
@@ -317,17 +320,17 @@ const (
 //   - If to is not nil, it must be a child Dentry from the same Filesystem.
 //   - from != to.
 //
-// +checklocksacquire:from.mu
-// +checklocksacquire:to.mu
+//checklocks:acquire from.mu
+//checklocks:acquire to.mu
 func (vfs *VirtualFilesystem) PrepareRenameDentry(mntns *MountNamespace, from, to *Dentry) (RenameHandle, error) {
 	vfs.lockMounts()
 	defer vfs.unlockMounts(context.Background())
 	if mntns.mountpoints[from] != 0 {
-		return RenameHandle{}, linuxerr.EBUSY // +checklocksforce: no locks acquired.
+		return RenameHandle{}, linuxerr.EBUSY //checklocks:force no locks acquired.
 	}
 	if to != nil {
 		if mntns.mountpoints[to] != 0 {
-			return RenameHandle{}, linuxerr.EBUSY // +checklocksforce: no locks acquired.
+			return RenameHandle{}, linuxerr.EBUSY //checklocks:force no locks acquired.
 		}
 		to.mu.Lock()
 	}
@@ -335,7 +338,7 @@ func (vfs *VirtualFilesystem) PrepareRenameDentry(mntns *MountNamespace, from, t
 	// Return with from.mu and to.mu locked, which will be unlocked by
 	// AbortRenameDentry, CommitRenameReplaceDentry, or
 	// CommitRenameExchangeDentry.
-	return RenameHandle{}, nil // +checklocksforce: to may not be acquired.
+	return RenameHandle{}, nil //checklocks:force to may not be acquired.
 }
 
 // RenameBegin must be called before applying any dentry tree mutations as part of a
@@ -385,8 +388,9 @@ func (vfs *VirtualFilesystem) RenameBegin(handle *RenameHandle) {
 
 // AbortRenameDentry must be called after PrepareRenameDentry if the rename
 // fails.
-// +checklocksrelease:from.mu
-// +checklocksrelease:to.mu
+//
+//checklocks:release from.mu
+//checklocks:release to.mu
 func (vfs *VirtualFilesystem) AbortRenameDentry(handle *RenameHandle, from, to *Dentry) {
 	if handle.flags&renameFlagRenameBegan != 0 {
 		vfs.renameEnd()
@@ -403,8 +407,9 @@ func (vfs *VirtualFilesystem) AbortRenameDentry(handle *RenameHandle, from, to *
 // Virtual Dentries mounted on to that the caller is responsible for DecRefing.
 //
 // Preconditions: PrepareRenameDentry was previously called on from and to.
-// +checklocksrelease:from.mu
-// +checklocksrelease:to.mu
+//
+//checklocks:release from.mu
+//checklocks:release to.mu
 func (vfs *VirtualFilesystem) CommitRenameReplaceDentry(ctx context.Context, handle *RenameHandle, from, to *Dentry) []refs.RefCounter {
 	if handle.flags&renameFlagRenameBegan != 0 {
 		vfs.renameEnd()
@@ -424,8 +429,9 @@ func (vfs *VirtualFilesystem) CommitRenameReplaceDentry(ctx context.Context, han
 // from and to are exchanged by rename(RENAME_EXCHANGE).
 //
 // Preconditions: PrepareRenameDentry was previously called on from and to.
-// +checklocksrelease:from.mu
-// +checklocksrelease:to.mu
+//
+//checklocks:release from.mu
+//checklocks:release to.mu
 func (vfs *VirtualFilesystem) CommitRenameExchangeDentry(handle *RenameHandle, from, to *Dentry) {
 	if handle.flags&renameFlagRenameBegan != 0 {
 		vfs.renameEnd()

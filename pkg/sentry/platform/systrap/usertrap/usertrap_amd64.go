@@ -128,7 +128,7 @@ func (s *State) trapAddr(trap uint32) hostarch.Addr {
 // one page, and advances s.nextTrap past it.
 // Returns false if the table has no such trap.
 //
-// +checklocks:s.mu
+//checklocks:guard s.mu
 func (s *State) allocTrapIndexLocked() (uint32, bool) {
 	for trap := s.nextTrap; trap < trapNR; trap++ {
 		// An entire trap has to be on the same page to avoid memory faults.
@@ -143,7 +143,7 @@ func (s *State) allocTrapIndexLocked() (uint32, bool) {
 
 // newTrapLocked allocates a new trap entry.
 //
-// +checklocks:s.mu
+//checklocks:guard s.mu
 func (s *State) newTrapLocked(ctx context.Context, mm memoryManager) (hostarch.Addr, error) {
 	var hdr header
 	task := kernel.TaskFromContext(ctx)
@@ -366,7 +366,7 @@ func (s *State) PatchSyscall(ctx context.Context, ac *arch.Context64, mm memoryM
 // mapped in mm. It returns false if the trap table has not been mapped, which
 // means that no syscall has ever been patched in this address space.
 //
-// +checklocks:s.mu
+//checklocks:guard s.mu
 func (s *State) loadTableLocked(ctx context.Context, mm memoryManager) (bool, error) {
 	// The usertrap table has already been mapped and initialized.
 	if s.nextTrap != 0 {
@@ -443,7 +443,7 @@ func origSyscallCode(sysno uint32) [jmpInstLen]uint8 {
 // Each trap contains the address at which the patched syscall returns and its
 // syscall number, which is all that is needed to revert the patch.
 //
-// +checklocks:s.mu
+//checklocks:guard s.mu
 func (s *State) recoverPatchesLocked(ctx context.Context, mm memoryManager) error {
 	ok, err := s.loadTableLocked(ctx, mm)
 	if err != nil || !ok {
@@ -660,7 +660,7 @@ func (s *State) RewindPC(ctx context.Context, ip hostarch.Addr, mm memoryManager
 // isRestoredLocked reports whether a former patch site contains the restored
 // instructions, allowing debugger breakpoints at either instruction.
 //
-// +checklocksread:s.mu
+//checklocks:read s.mu
 func (s *State) isRestoredLocked(task *kernel.Task, patchAddr hostarch.Addr) bool {
 	patch, ok := s.patches[patchAddr]
 	if !ok {
@@ -780,13 +780,15 @@ func (s *State) HandleFault(ctx context.Context, ac *arch.Context64, mm memoryMa
 
 // PreFork locks the trap table for reading. This call guarantees that the trap
 // table will not be changed before the next PostFork call.
-// +checklocksacquireread:s.mu
+//
+//checklocks:acquireread s.mu
 func (s *State) PreFork() {
 	s.mu.RLock()
 }
 
 // PostFork unlocks the trap table.
-// +checklocksreleaseread:s.mu
+//
+//checklocks:releaseread s.mu
 func (s *State) PostFork() {
 	s.mu.RUnlock()
 }

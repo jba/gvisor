@@ -20,7 +20,7 @@ func (m *Manager) StateFields() []string {
 
 func (m *Manager) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *Manager) StateSave(stateSinkObject state.Sink) {
 	m.beforeSave()
 	stateSinkObject.Save(0, &m.ports)
@@ -28,7 +28,7 @@ func (m *Manager) StateSave(stateSinkObject state.Sink) {
 
 func (m *Manager) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (m *Manager) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &m.ports)
 }

@@ -79,7 +79,7 @@ type itabKey struct {
 	iface, dyn *typeInfo
 }
 
-var itabs map[itabKey]unsafe.Pointer // +checklocks:typeInfosMu
+var itabs map[itabKey]unsafe.Pointer //checklocks:guard typeInfosMu
 
 // itabFor returns the itab for values of type dyn in interfaces of type
 // ifaceType.

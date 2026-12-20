@@ -21,7 +21,7 @@ func (b *Bitmap) StateFields() []string {
 
 func (b *Bitmap) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (b *Bitmap) StateSave(stateSinkObject state.Sink) {
 	b.beforeSave()
 	stateSinkObject.SaveUint32(0, &b.numOnes)
@@ -30,7 +30,7 @@ func (b *Bitmap) StateSave(stateSinkObject state.Sink) {
 
 func (b *Bitmap) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (b *Bitmap) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint32(0, &b.numOnes)
 	stateSourceObject.Load(1, &b.bitBlock)

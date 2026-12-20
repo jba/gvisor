@@ -72,7 +72,7 @@ type cubicState struct {
 // newCubicCC returns a partially initialized cubic state with the constants
 // beta and c set and t set to current time.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func newCubicCC(s *sender) *cubicState {
 	now := s.ep.stack.Clock().NowMonotonic()
 	return &cubicState{
@@ -102,7 +102,7 @@ func newCubicCC(s *sender) *cubicState {
 // As in Linux bictcp_update(), when cwnd reaches or exceeds WMax the
 // curve starts at cwnd with K = 0.
 //
-// +checklocks:c.s.ep.mu
+//checklocks:guard c.s.ep.mu
 func (c *cubicState) enterCongestionAvoidance() {
 	c.cwndEpoch = float64(c.s.SndCwnd)
 	c.K = math.Cbrt(max(c.WMax-c.cwndEpoch, 0) / c.C)
@@ -124,7 +124,7 @@ func (c *cubicState) enterCongestionAvoidance() {
 // intermediate phase called Conservative Slow Start, which is not implemented
 // here.
 //
-// +checklocks:c.s.ep.mu
+//checklocks:guard c.s.ep.mu
 func (c *cubicState) updateHyStart(rtt time.Duration, ackTime tcpip.MonotonicTime) {
 	if rtt < 0 {
 		// negative indicates unknown
@@ -167,7 +167,7 @@ func (c *cubicState) updateHyStart(rtt time.Duration, ackTime tcpip.MonotonicTim
 	}
 }
 
-// +checklocks:c.s.ep.mu
+//checklocks:guard c.s.ep.mu
 func (c *cubicState) beginHyStartRound(now tcpip.MonotonicTime) {
 	c.EndSeq = c.s.SndNxt
 	c.SampleCount = 0
@@ -182,7 +182,7 @@ func (c *cubicState) beginHyStartRound(now tcpip.MonotonicTime) {
 // the ssThresh then it will return the number of packets that must be consumed
 // in congestion avoidance mode.
 //
-// +checklocks:c.s.ep.mu
+//checklocks:guard c.s.ep.mu
 func (c *cubicState) updateSlowStart(packetsAcked int) int {
 	// Don't let the congestion window cross into the congestion
 	// avoidance range.
@@ -213,8 +213,8 @@ func (c *cubicState) updateSlowStart(packetsAcked int) int {
 // ACK received.
 // Refer: https://www.rfc-editor.org/rfc/rfc9438.html#section-4
 //
-// +checklocks:c.s.ep.mu
-// +checklocksexclude:c.s.rtt.rttMutex
+//checklocks:guard c.s.ep.mu
+//checklocks:exclude c.s.rtt.rttMutex
 func (c *cubicState) Update(packetsAcked int, rtt time.Duration, ackTime tcpip.MonotonicTime) {
 	slowStart := c.s.SndCwnd < c.s.Ssthresh
 	if c.s.Ssthresh == InitialSsthresh && slowStart {
@@ -241,7 +241,7 @@ func (c *cubicState) cubicCwnd(t float64) float64 {
 // getCwnd returns the current congestion window as computed by CUBIC.
 // Refer: https://www.rfc-editor.org/rfc/rfc9438.html#section-4
 //
-// +checklocks:c.s.ep.mu
+//checklocks:guard c.s.ep.mu
 func (c *cubicState) getCwnd(packetsAcked, sndCwnd int, srtt time.Duration) int {
 	if packetsAcked == 0 {
 		return sndCwnd
@@ -298,7 +298,7 @@ func (c *cubicState) getCwnd(packetsAcked, sndCwnd int, srtt time.Duration) int 
 
 // HandleLossDetected implements congestionControl.HandleLossDetected.
 //
-// +checklocks:c.s.ep.mu
+//checklocks:guard c.s.ep.mu
 func (c *cubicState) HandleLossDetected() {
 	// See: https://tools.ietf.org/html/rfc8312#section-4.5
 	c.numCongestionEvents++
@@ -312,7 +312,7 @@ func (c *cubicState) HandleLossDetected() {
 
 // HandleRTOExpired implements congestionContrl.HandleRTOExpired.
 //
-// +checklocks:c.s.ep.mu
+//checklocks:guard c.s.ep.mu
 func (c *cubicState) HandleRTOExpired() {
 	// See: https://tools.ietf.org/html/rfc8312#section-4.6
 	c.T = c.s.ep.stack.Clock().NowMonotonic()
@@ -344,14 +344,14 @@ func (c *cubicState) fastConvergence() {
 
 // PostRecovery implements congestionControl.PostRecovery.
 //
-// +checklocks:c.s.ep.mu
+//checklocks:guard c.s.ep.mu
 func (c *cubicState) PostRecovery() {
 	c.enterCongestionAvoidance()
 }
 
 // HandleWindowRestart implements congestionControl.HandleWindowRestart.
 //
-// +checklocks:c.s.ep.mu
+//checklocks:guard c.s.ep.mu
 func (c *cubicState) HandleWindowRestart() {
 	if c.s.SndCwnd >= c.s.Ssthresh {
 		// Linux tcp_cwnd_restart() updates ssthresh and cubictcp_cwnd_event()
@@ -365,7 +365,7 @@ func (c *cubicState) HandleWindowRestart() {
 // reduceSlowStartThreshold returns new SsThresh as described in
 // https://tools.ietf.org/html/rfc8312#section-4.7.
 //
-// +checklocks:c.s.ep.mu
+//checklocks:guard c.s.ep.mu
 func (c *cubicState) reduceSlowStartThreshold() {
 	c.s.Ssthresh = max(int(float64(c.s.SndCwnd)*c.Beta), 2)
 }

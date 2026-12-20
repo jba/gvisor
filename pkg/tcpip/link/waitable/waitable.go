@@ -38,7 +38,7 @@ type Endpoint struct {
 	dispatchGate sync.Gate
 
 	mu endpointRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	dispatcher stack.NetworkDispatcher
 
 	writeGate sync.Gate

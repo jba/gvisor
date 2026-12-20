@@ -22,7 +22,7 @@ func (pl *PacketBufferCircularList) StateFields() []string {
 
 func (pl *PacketBufferCircularList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (pl *PacketBufferCircularList) StateSave(stateSinkObject state.Sink) {
 	pl.beforeSave()
 	stateSinkObject.Save(0, &pl.pbs)
@@ -32,7 +32,7 @@ func (pl *PacketBufferCircularList) StateSave(stateSinkObject state.Sink) {
 
 func (pl *PacketBufferCircularList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (pl *PacketBufferCircularList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &pl.pbs)
 	stateSourceObject.LoadInt(1, &pl.head)

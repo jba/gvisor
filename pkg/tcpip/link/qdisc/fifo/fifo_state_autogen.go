@@ -21,7 +21,7 @@ func (d *discipline) StateFields() []string {
 
 func (d *discipline) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *discipline) StateSave(stateSinkObject state.Sink) {
 	d.beforeSave()
 	stateSinkObject.Save(0, &d.dispatchers)
@@ -30,7 +30,7 @@ func (d *discipline) StateSave(stateSinkObject state.Sink) {
 
 func (d *discipline) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (d *discipline) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &d.dispatchers)
 	stateSourceObject.Load(1, &d.closed)
@@ -49,7 +49,7 @@ func (qd *queueDispatcher) StateFields() []string {
 
 func (qd *queueDispatcher) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (qd *queueDispatcher) StateSave(stateSinkObject state.Sink) {
 	qd.beforeSave()
 	stateSinkObject.Save(0, &qd.lower)
@@ -58,7 +58,7 @@ func (qd *queueDispatcher) StateSave(stateSinkObject state.Sink) {
 
 func (qd *queueDispatcher) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (qd *queueDispatcher) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &qd.lower)
 	stateSourceObject.Load(1, &qd.queue)

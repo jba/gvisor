@@ -60,7 +60,7 @@ type vfioFD struct {
 	memmapFile fsutil.MmapNoInternalFile
 
 	mu sync.Mutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	devAddrSet DevAddrSet `state:"nosave"`
 }
 

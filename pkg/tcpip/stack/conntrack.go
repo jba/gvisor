@@ -169,27 +169,27 @@ type conn struct {
 	mu connRWMutex `state:"nosave"`
 	// sourceManip indicates the source manipulation type.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	sourceManip manipType
 	// destinationManip indicates the destination's manipulation type.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	destinationManip manipType
 
 	stateMu stateConnRWMutex `state:"nosave"`
 	// tcb is TCB control block. It is used to keep track of states
 	// of tcp connection.
 	//
-	// +checklocks:stateMu
+	//checklocks:guard stateMu
 	tcb tcpconntrack.TCB
 	// lastUsed is the last time the connection saw a relevant packet, and
 	// is updated by each packet on the connection.
 	//
-	// +checklocks:stateMu
+	//checklocks:guard stateMu
 	lastUsed tcpip.MonotonicTime
 	// replySeen indicates whether a packet in the reply direction has been seen.
 	//
-	// +checklocks:stateMu
+	//checklocks:guard stateMu
 	replySeen bool
 }
 
@@ -308,14 +308,14 @@ type ConnTrack struct {
 	// mu protects the buckets slice, but not buckets' contents. Only take
 	// the write lock if you are modifying the slice or saving for S/R.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	buckets []bucket
 }
 
 // +stateify savable
 type bucket struct {
 	mu bucketRWMutex `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	tuples tupleList
 }
 
@@ -714,7 +714,7 @@ func (bkt *bucket) connForTID(tid tupleID, now tcpip.MonotonicTime) *tuple {
 	return bkt.connForTIDRLocked(tid, now)
 }
 
-// +checklocksread:bkt.mu
+//checklocks:read bkt.mu
 func (bkt *bucket) connForTIDRLocked(tid tupleID, now tcpip.MonotonicTime) *tuple {
 	for other := bkt.tuples.Front(); other != nil; other = other.Next() {
 		if tid == other.tupleID && !other.conn.timedOut(now) {
@@ -796,7 +796,8 @@ func (cn *conn) finalize() bool {
 }
 
 // bucket gets the conntrack bucket for a tupleID.
-// +checklocksread:ct.mu
+//
+//checklocks:read ct.mu
 func (ct *ConnTrack) bucket(id tupleID) int {
 	return ct.bucketWithTableLength(id, len(ct.buckets))
 }
@@ -888,8 +889,9 @@ func (ct *ConnTrack) reapUnused(start int, prevInterval time.Duration) (int, tim
 // returns whether the tuple's connection has timed out.
 //
 // Precondition: ct.mu is read locked and bkt.mu is write locked.
-// +checklocksread:ct.mu
-// +checklocks:bkt.mu
+//
+//checklocks:read ct.mu
+//checklocks:guard bkt.mu
 func (ct *ConnTrack) reapTupleLocked(reapingTuple *tuple, bktID int, bkt *bucket, now tcpip.MonotonicTime) bool {
 	if !reapingTuple.conn.timedOut(now) {
 		return false

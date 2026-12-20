@@ -25,12 +25,12 @@ type Pool struct {
 
 	// cache is the set of returned values.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	cache []uint64
 
 	// Start is the next fresh value. Initialize it before publishing the pool.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	Start uint64
 
 	// max is the current maximum issued.
@@ -42,7 +42,7 @@ type Pool struct {
 
 // Get gets a value from the pool.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *Pool) Get() (uint64, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -67,7 +67,7 @@ func (p *Pool) Get() (uint64, bool) {
 
 // Put returns a value to the pool.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *Pool) Put(v uint64) {
 	p.mu.Lock()
 	p.cache = append(p.cache, v)

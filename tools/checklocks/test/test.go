@@ -26,7 +26,7 @@ import (
 // oneGuardStruct has one guarded field.
 type oneGuardStruct struct {
 	mu sync.Mutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	guardedField   int
 	unguardedField int
 }
@@ -34,9 +34,9 @@ type oneGuardStruct struct {
 // twoGuardStruct has two guarded fields.
 type twoGuardStruct struct {
 	mu sync.Mutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	guardedField1 int
-	// +checklocks:mu
+	//checklocks:guard mu
 	guardedField2 int
 }
 
@@ -44,18 +44,18 @@ type twoGuardStruct struct {
 type twoLocksStruct struct {
 	mu       sync.Mutex
 	secondMu sync.Mutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	guardedField1 int
-	// +checklocks:secondMu
+	//checklocks:guard secondMu
 	guardedField2 int
 }
 
 // twoLocksDoubleGuardStruct has two locks and a single field with two guards.
 type twoLocksDoubleGuardStruct struct {
 	mu       sync.Mutex
-	secondMu sync.Mutex // +checklocksignore: mu is inferred as requisite.
-	// +checklocks:mu
-	// +checklocks:secondMu
+	secondMu sync.Mutex //checklocks:ignore mu is inferred as requisite.
+	//checklocks:guard mu
+	//checklocks:guard secondMu
 	doubleGuardedField int
 }
 
@@ -71,5 +71,5 @@ type fieldCommentStruct struct {
 	mu sync.Mutex
 
 	// Check that the eol comment works even if there is a doc comment.
-	guardedField int // +checklocks:mu
+	guardedField int //checklocks:guard mu
 }

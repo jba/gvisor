@@ -71,7 +71,7 @@ func NewServer() *Server {
 	s.root = &Node{}
 	// s owns this new root. With no parent, there is no childrenMu to hold;
 	// checklocks cannot express InitLocked's conditional parent requirement.
-	s.root.InitLocked("", nil) // +checklocksignore
+	s.root.InitLocked("", nil) //checklocks:ignore
 	return &s
 }
 
@@ -84,7 +84,7 @@ func (s *Server) SetHandlers(handlers []RPCHandler) {
 // withRenameReadLock invokes fn with the server's rename mutex locked for
 // reading. This ensures that no rename operations occur concurrently.
 //
-// +checklocksexclude:s.renameMu
+//checklocks:exclude s.renameMu
 func (s *Server) withRenameReadLock(fn func() error) error {
 	s.renameMu.RLock()
 	defer s.renameMu.RUnlock()
@@ -103,7 +103,7 @@ func (s *Server) StartConnection(c *Connection) {
 // Wait waits for all connections started via StartConnection() to terminate.
 // Connections may acquire renameMu while handling requests or during cleanup.
 //
-// +checklocksexclude:s.renameMu
+//checklocks:exclude s.renameMu
 func (s *Server) Wait() {
 	s.connWg.Wait()
 }

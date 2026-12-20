@@ -25,7 +25,7 @@ func (f *Float64) StateFields() []string {
 
 func (f *Float64) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *Float64) StateSave(stateSinkObject state.Sink) {
 	f.beforeSave()
 	stateSinkObject.Save(0, &f.bits)
@@ -33,7 +33,7 @@ func (f *Float64) StateSave(stateSinkObject state.Sink) {
 
 func (f *Float64) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (f *Float64) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &f.bits)
 }

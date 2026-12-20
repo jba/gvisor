@@ -22,7 +22,7 @@ func (s *CPUStats) StateFields() []string {
 
 func (s *CPUStats) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *CPUStats) StateSave(stateSinkObject state.Sink) {
 	s.beforeSave()
 	stateSinkObject.Save(0, &s.UserTime)
@@ -32,7 +32,7 @@ func (s *CPUStats) StateSave(stateSinkObject state.Sink) {
 
 func (s *CPUStats) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (s *CPUStats) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &s.UserTime)
 	stateSourceObject.Load(1, &s.SysTime)
@@ -57,7 +57,7 @@ func (i *IO) StateFields() []string {
 
 func (i *IO) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IO) StateSave(stateSinkObject state.Sink) {
 	i.beforeSave()
 	stateSinkObject.Save(0, &i.CharsRead)
@@ -71,7 +71,7 @@ func (i *IO) StateSave(stateSinkObject state.Sink) {
 
 func (i *IO) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (i *IO) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &i.CharsRead)
 	stateSourceObject.Load(1, &i.CharsWritten)

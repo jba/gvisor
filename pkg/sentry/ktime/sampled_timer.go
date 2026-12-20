@@ -41,10 +41,10 @@ type SampledTimer struct {
 
 	// setting is the timer setting.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	setting Setting
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	pauseState timerPauseState
 
 	// kicker wakes the SampledTimer goroutine. Its pointer is fixed after
@@ -91,7 +91,7 @@ func NewSampledTimer(clock SampledClock, listener Listener) *SampledTimer {
 	}
 	// t is newly allocated; init finishes setup before starting its goroutine.
 	// checklocks cannot substitute this ownership for the mu requirement.
-	t.init() // +checklocksignore
+	t.init() //checklocks:ignore
 	return t
 }
 
@@ -101,7 +101,7 @@ func NewSampledTimer(clock SampledClock, listener Listener) *SampledTimer {
 // Preconditions: t.mu must be locked, or the caller must have exclusive access
 // to t.
 //
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *SampledTimer) init() {
 	if t.kicker != nil {
 		return
@@ -118,7 +118,7 @@ func (t *SampledTimer) init() {
 
 // Destroy implements Timer.Destroy.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *SampledTimer) Destroy() {
 	// Stop the timer, ensuring that the goroutine will not call
 	// t.kicker.Reset, before calling t.kicker.Stop.
@@ -136,7 +136,7 @@ func (t *SampledTimer) Destroy() {
 
 // Pause implements Timer.Pause.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *SampledTimer) Pause() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -152,7 +152,7 @@ func (t *SampledTimer) Pause() {
 
 // Resume implements Timer.Resume.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *SampledTimer) Resume() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -180,7 +180,7 @@ func (t *SampledTimer) Clock() Clock {
 
 // Get implements Timer.Get.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *SampledTimer) Get() (Time, Setting) {
 	// Optimistically read t.Clock().Now() before locking t.mu, as t.clock is
 	// unlikely to change.
@@ -205,7 +205,7 @@ func (t *SampledTimer) Get() (Time, Setting) {
 
 // Set implements Timer.Set.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *SampledTimer) Set(s Setting, f func()) (Time, Setting) {
 	// Optimistically read t.Clock().Now() before locking t.mu, as t.clock is
 	// unlikely to change.
@@ -239,7 +239,7 @@ func (t *SampledTimer) Set(s Setting, f func()) (Time, Setting) {
 // Clock to c before applying s. The returned Time is according to the previous
 // Clock.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *SampledTimer) SetWithClock(c SampledClock, s Setting, f func()) (Time, Setting) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -276,7 +276,7 @@ func (t *SampledTimer) SetWithClock(c SampledClock, s Setting, f func()) (Time, 
 
 // SetClock atomically changes a SampledTimer's Clock and Setting.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *SampledTimer) SetClock(c SampledClock, s Setting) {
 	var now Time
 	if s.Enabled {
@@ -314,7 +314,7 @@ func (t *SampledTimer) runGoroutine() {
 // tick requests that the SampledTimer immediately check for expirations and
 // re-evaluate when it should next check for expirations.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func (t *SampledTimer) tick() {
 	// Optimistically read t.Clock().Now() before locking t.mu, as t.clock is
 	// unlikely to change.
@@ -336,7 +336,7 @@ func (t *SampledTimer) tick() {
 	t.resetKickerLocked(now)
 }
 
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *SampledTimer) resetKickerLocked(now Time) {
 	if t.setting.Enabled {
 		// Clock.WallTimeUntil may return a negative value. This is fine;

@@ -26,50 +26,50 @@ var (
 	globalMu   sync.Mutex
 	globalRWMu sync.RWMutex
 
-	// +checkatomic
+	//checklocks:atomic
 	atomicGlobal = atomicbitops.FromInt32(1)
 
-	// +checkatomic
-	// +checklocks:globalRWMu
+	//checklocks:atomic
+	//checklocks:guard globalRWMu
 	mixedAtomicGlobal atomicbitops.Int32
 
 	unannotatedAtomicGlobal atomicbitops.Int32
 	unannotatedRawGlobal    int32
 
-	// +checklocks:globalRWMu
+	//checklocks:guard globalRWMu
 	guardedRawGlobal int32
 )
 
-// +checklocks:globalMu
+//checklocks:guard globalMu
 var standaloneGlobal int
 
-// +checkatomic
+//checklocks:atomic
 var standaloneAtomicGlobal int32
 
 var (
-	// +checklocks:globalMu
+	//checklocks:guard globalMu
 	firstGlobal, _, secondGlobal int
 )
 
 // A var block's header annotates its entries, even with one spec.
 //
-// +checklocks:globalMu
+//checklocks:guard globalMu
 var (
 	blockHeaderGlobal int
 )
 
 var globalStruct struct {
 	mu sync.Mutex
-	// +checklocks:mu
+	//checklocks:guard mu
 	guardedField int
 }
 
 var otherStruct struct {
-	// +checklocks:globalMu
+	//checklocks:guard globalMu
 	guardedField1 int
-	// +checklocks:globalRWMu
+	//checklocks:guard globalRWMu
 	guardedField2 int
-	// +checklocks:globalStruct.mu
+	//checklocks:guard globalStruct.mu
 	guardedField3 int
 }
 
@@ -96,27 +96,27 @@ func testGlobalValid() {
 	globalStruct.mu.Unlock()
 }
 
-// +checklocks:globalStruct.mu
+//checklocks:guard globalStruct.mu
 func testGlobalValidPreconditions0() {
 	globalStruct.guardedField = 1
 }
 
-// +checklocks:globalMu
+//checklocks:guard globalMu
 func testGlobalValidPreconditions1() {
 	otherStruct.guardedField1 = 1
 }
 
-// +checklocks:globalRWMu
+//checklocks:guard globalRWMu
 func testGlobalValidPreconditions2() {
 	otherStruct.guardedField2 = 1
 }
 
-// +checklocks:globalStruct.mu
+//checklocks:guard globalStruct.mu
 func testGlobalValidPreconditions3() {
 	otherStruct.guardedField3 = 1
 }
 
-// +checklocksexclude:globalMu
+//checklocks:exclude globalMu
 func testGlobalExcludePreconditions() {
 }
 
@@ -126,22 +126,22 @@ func testGlobalExcludeValid() {
 
 func testGlobalExcludeInvalid() {
 	globalMu.Lock()
-	testGlobalExcludePreconditions() // +checklocksfail
+	testGlobalExcludePreconditions() //checklocks:fail
 	globalMu.Unlock()
 }
 
 func testGlobalInvalid() {
-	blockHeaderGlobal = 1         // +checklocksfail
-	standaloneGlobal = 1          // +checklocksfail
-	firstGlobal = 1               // +checklocksfail
-	secondGlobal = 1              // +checklocksfail
-	standaloneAtomicGlobal = 1    // +checklocksfail=non-atomic write
-	globalStruct.guardedField = 1 // +checklocksfail
-	otherStruct.guardedField1 = 1 // +checklocksfail
-	otherStruct.guardedField2 = 1 // +checklocksfail
-	otherStruct.guardedField3 = 1 // +checklocksfail
+	blockHeaderGlobal = 1         //checklocks:fail
+	standaloneGlobal = 1          //checklocks:fail
+	firstGlobal = 1               //checklocks:fail
+	secondGlobal = 1              //checklocks:fail
+	standaloneAtomicGlobal = 1    //checklocks:fail non-atomic write
+	globalStruct.guardedField = 1 //checklocks:fail
+	otherStruct.guardedField1 = 1 //checklocks:fail
+	otherStruct.guardedField2 = 1 //checklocks:fail
+	otherStruct.guardedField3 = 1 //checklocks:fail
 	var sink atomic.Pointer[int32]
-	sink.Store(&standaloneAtomicGlobal) // +checklocksfail=illegal use
+	sink.Store(&standaloneAtomicGlobal) //checklocks:fail illegal use
 }
 
 func testCrosspkgGlobalValid() {
@@ -152,34 +152,34 @@ func testCrosspkgGlobalValid() {
 }
 
 func testCrosspkgGlobalInvalid() {
-	crosspkg.Foo = 1           // +checklocksfail
-	crosspkg.StandaloneFoo = 1 // +checklocksfail
+	crosspkg.Foo = 1           //checklocks:fail
+	crosspkg.StandaloneFoo = 1 //checklocks:fail
 }
 
 func testAtomicGlobal() {
 	defer atomicGlobal.Store(1)
 	_ = atomicGlobal.Load()
 	atomicGlobal.Store(1)
-	_ = atomicGlobal.RacyLoad() // +checklocksfail=non-atomic operation
-	atomicGlobal.RacyStore(1)   // +checklocksfail=non-atomic operation
+	_ = atomicGlobal.RacyLoad() //checklocks:fail non-atomic operation
+	atomicGlobal.RacyStore(1)   //checklocks:fail non-atomic operation
 
-	atomicGlobal = atomicbitops.FromInt32(0) // +checklocksfail=non-atomic write
+	atomicGlobal = atomicbitops.FromInt32(0) //checklocks:fail non-atomic write
 }
 
 func testMixedAtomicGlobal() {
 	_ = mixedAtomicGlobal.Load()
-	mixedAtomicGlobal.Store(1)       // +checklocksfail=atomic write function
-	_ = mixedAtomicGlobal.RacyLoad() // +checklocksfail=non-atomic operation
+	mixedAtomicGlobal.Store(1)       //checklocks:fail atomic write function
+	_ = mixedAtomicGlobal.RacyLoad() //checklocks:fail non-atomic operation
 
 	globalRWMu.Lock()
 	mixedAtomicGlobal.Store(1)
 	_ = mixedAtomicGlobal.RacyLoad()
-	mixedAtomicGlobal.RacyStore(1) // +checklocksfail=non-atomic operation
+	mixedAtomicGlobal.RacyStore(1) //checklocks:fail non-atomic operation
 	globalRWMu.Unlock()
 
 	globalRWMu.RLock()
 	_ = mixedAtomicGlobal.RacyLoad()
-	mixedAtomicGlobal.Store(1) // +checklocksfail=atomic write function
+	mixedAtomicGlobal.Store(1) //checklocks:fail atomic write function
 	globalRWMu.RUnlock()
 }
 
@@ -187,37 +187,37 @@ func testUnannotatedGlobalAtomics(out **int32) {
 	_ = unannotatedAtomicGlobal.RacyLoad()
 	unannotatedAtomicGlobal.RacyStore(1)
 	defer unannotatedAtomicGlobal.Store(1)
-	_ = atomic.LoadInt32(&unannotatedRawGlobal)       // +checklocksfail=unexpected call to atomic function
-	defer atomic.StoreInt32(&unannotatedRawGlobal, 1) // +checklocksfail=unexpected call to atomic function
-	go atomic.StoreInt32(&unannotatedRawGlobal, 1)    // +checklocksfail=unexpected call to atomic function
+	_ = atomic.LoadInt32(&unannotatedRawGlobal)       //checklocks:fail unexpected call to atomic function
+	defer atomic.StoreInt32(&unannotatedRawGlobal, 1) //checklocks:fail unexpected call to atomic function
+	go atomic.StoreInt32(&unannotatedRawGlobal, 1)    //checklocks:fail unexpected call to atomic function
 
 	globalRWMu.RLock()
-	_ = atomic.LoadInt32(&guardedRawGlobal) // +checklocksfail=unexpected call to atomic function
-	atomic.StoreInt32(&guardedRawGlobal, 1) // +checklocksfail=unexpected call to atomic function
+	_ = atomic.LoadInt32(&guardedRawGlobal) //checklocks:fail unexpected call to atomic function
+	atomic.StoreInt32(&guardedRawGlobal, 1) //checklocks:fail unexpected call to atomic function
 	*out = &guardedRawGlobal
 	globalRWMu.RUnlock()
 }
 
-// +checklocksignore
+//checklocks:ignore
 func testAtomicGlobalIgnore() {
 	atomicGlobal.RacyStore(1)
 	atomicGlobal = atomicbitops.FromInt32(0)
 }
 
 func testCrosspkgPrivateGuards() {
-	crosspkg.RequirePrivate() // +checklocksfail=must hold globalMu|must hold globalStruct.mu
+	crosspkg.RequirePrivate() //checklocks:fail must hold globalMu|must hold globalStruct.mu
 	crosspkg.ExcludePrivate()
 	crosspkg.LockPrivate()
 	crosspkg.RequirePrivate()
-	crosspkg.ExcludePrivate() // +checklocksfail=must not hold globalMu|must not hold globalStruct.mu
+	crosspkg.ExcludePrivate() //checklocks:fail must not hold globalMu|must not hold globalStruct.mu
 	crosspkg.UnlockPrivate()
-	crosspkg.RequirePrivate() // +checklocksfail=must hold globalMu|must hold globalStruct.mu
+	crosspkg.RequirePrivate() //checklocks:fail must hold globalMu|must hold globalStruct.mu
 	crosspkg.ExcludePrivate()
 
 	// Same-named globals in this package are different locks.
 	globalMu.Lock()
 	globalStruct.mu.Lock()
-	crosspkg.RequirePrivate() // +checklocksfail=must hold globalMu|must hold globalStruct.mu
+	crosspkg.RequirePrivate() //checklocks:fail must hold globalMu|must hold globalStruct.mu
 	crosspkg.ExcludePrivate()
 	globalStruct.mu.Unlock()
 	globalMu.Unlock()
@@ -227,16 +227,16 @@ var FooMu sync.Mutex
 
 func testCrosspkgGlobalNameCollision() {
 	FooMu.Lock()
-	crosspkg.Foo = 1 // +checklocksfail=invalid field access, FooMu
+	crosspkg.Foo = 1 //checklocks:fail invalid field access, FooMu
 	FooMu.Unlock()
 }
 
 func testIndirectGlobalGuards(v *crosspkg.IndirectValues) {
-	v.RequirePrivate() // +checklocksfail=must hold
+	v.RequirePrivate() //checklocks:fail must hold
 	v.ExcludePrivate()
 }
 
 type invalidGlobalMutex = sync.Mutex
 
-// +checklocks:invalidGlobalMutex
-func testGlobalTypeGuard() {} // +checklocksfail=does not have a match
+//checklocks:guard invalidGlobalMutex
+func testGlobalTypeGuard() {} //checklocks:fail does not have a match

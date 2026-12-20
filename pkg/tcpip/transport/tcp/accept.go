@@ -94,7 +94,7 @@ type listenContext struct {
 
 	// hasher is the hash function used to generate a SYN cookie.
 	//
-	// +checklocks:hasherMu
+	//checklocks:guard hasherMu
 	hasher hash.Hash
 
 	// v6Only is true if listenEP is a dual stack socket and has the
@@ -135,7 +135,7 @@ func newListenContext(stk *stack.Stack, protocol *protocol, listenEP *Endpoint, 
 // cookieHash hashes the endpoint ID and value with the selected nonce.
 // The value is the client's initial sequence number or the cookie timestamp.
 //
-// +checklocksexclude:l.hasherMu
+//checklocks:exclude l.hasherMu
 func (l *listenContext) cookieHash(id stack.TransportEndpointID, value uint32, nonceIndex int) uint32 {
 
 	// Initialize the block with the ports and value.
@@ -166,7 +166,7 @@ func (l *listenContext) cookieHash(id stack.TransportEndpointID, value uint32, n
 // createCookie creates a SYN cookie for the given id and incoming sequence
 // number.
 //
-// +checklocksexclude:l.hasherMu
+//checklocks:exclude l.hasherMu
 func (l *listenContext) createCookie(id stack.TransportEndpointID, seq seqnum.Value, data uint32) seqnum.Value {
 	ts := timeStamp(l.stack.Clock())
 	v := l.cookieHash(id, uint32(seq), 0) + (ts << tsOffset)
@@ -178,7 +178,7 @@ func (l *listenContext) createCookie(id stack.TransportEndpointID, seq seqnum.Va
 // sequence number. If it is, it also returns the data originally encoded in the
 // cookie when createCookie was called.
 //
-// +checklocksexclude:l.hasherMu
+//checklocks:exclude l.hasherMu
 func (l *listenContext) isCookieValid(id stack.TransportEndpointID, cookie seqnum.Value, seq seqnum.Value) (uint32, bool) {
 	ts := timeStamp(l.stack.Clock())
 	v := uint32(cookie) - l.cookieHash(id, uint32(seq), 0)
@@ -193,7 +193,8 @@ func (l *listenContext) isCookieValid(id stack.TransportEndpointID, cookie seqnu
 // createConnectingEndpoint creates a new endpoint in a connecting state, with
 // the connection parameters given by the arguments. The newly created endpoint
 // will be locked.
-// +checklocksacquire:n.mu
+//
+//checklocks:acquire n.mu
 func (l *listenContext) createConnectingEndpoint(s *segment, rcvdSynOpts header.TCPSynOptions, queue *waiter.Queue) (n *Endpoint, _ tcpip.Error) {
 	// Create a new endpoint.
 	netProto := l.netProto
@@ -203,7 +204,7 @@ func (l *listenContext) createConnectingEndpoint(s *segment, rcvdSynOpts header.
 
 	route, err := l.stack.FindRoute(s.pkt.NICID, s.pkt.Network().DestinationAddress(), s.pkt.Network().SourceAddress(), s.pkt.NetworkProtocolNumber, false /* multicastLoop */)
 	if err != nil {
-		return nil, err // +checklocksignore
+		return nil, err //checklocks:ignore
 	}
 
 	n = newEndpoint(l.stack, l.protocol, netProto, queue)
@@ -250,7 +251,7 @@ func (l *listenContext) startHandshake(s *segment, opts header.TCPSynOptions, qu
 	isn := generateSecureISN(s.id, l.stack.Clock(), l.protocol.seqnumSecret)
 	ep, err := l.createConnectingEndpoint(s, opts, queue)
 	if err != nil {
-		return nil, err // +checklocksignore
+		return nil, err //checklocks:ignore
 	}
 
 	ep.owner = owner
@@ -265,18 +266,18 @@ func (l *listenContext) startHandshake(s *segment, opts header.TCPSynOptions, qu
 			ep.mu.Unlock()
 			ep.Close()
 
-			return nil, &tcpip.ErrConnectionAborted{} // +checklocksignore
+			return nil, &tcpip.ErrConnectionAborted{} //checklocks:ignore
 		}
 
 		// Propagate any inheritable options from the listening endpoint
 		// to the newly created endpoint.
-		l.listenEP.propagateInheritableOptionsLocked(ep) // +checklocksforce:ep.mu
+		l.listenEP.propagateInheritableOptionsLocked(ep) //checklocks:force ep.mu
 
 		if !ep.reserveTupleLocked() {
 			ep.mu.Unlock()
 			ep.Close()
 
-			return nil, &tcpip.ErrConnectionAborted{} // +checklocksignore
+			return nil, &tcpip.ErrConnectionAborted{} //checklocks:ignore
 		}
 
 		deferAccept = l.listenEP.deferAccept
@@ -296,7 +297,7 @@ func (l *listenContext) startHandshake(s *segment, opts header.TCPSynOptions, qu
 
 		ep.drainClosingSegmentQueue()
 
-		return nil, err // +checklocksignore
+		return nil, err //checklocks:ignore
 	}
 
 	ep.isRegistered = true
@@ -366,8 +367,8 @@ func (l *listenContext) performHandshake(s *segment, opts header.TCPSynOptions, 
 // propagateInheritableOptionsLocked propagates any options set on the listening
 // endpoint to the newly created endpoint.
 //
-// +checklocks:e.mu
-// +checklocks:n.mu
+//checklocks:guard e.mu
+//checklocks:guard n.mu
 func (e *Endpoint) propagateInheritableOptionsLocked(n *Endpoint) {
 	if e.ccSetBySockOpt {
 		n.cc = e.cc
@@ -388,7 +389,7 @@ func (e *Endpoint) propagateInheritableOptionsLocked(n *Endpoint) {
 //
 // Precondition: e.propagateInheritableOptionsLocked has been called.
 //
-// +checklocks:e.mu
+//checklocks:guard e.mu
 func (e *Endpoint) reserveTupleLocked() bool {
 	dest := e.TransportEndpointInfo.ID.Remote
 	portRes := ports.Reservation{
@@ -450,8 +451,8 @@ func (a *acceptQueue) isFull() bool {
 // handleListenSegment is called when a listening endpoint receives a segment
 // and needs to handle it.
 //
-// +checklocks:e.mu
-// +checklocksexclude:ctx.hasherMu
+//checklocks:guard e.mu
+//checklocks:exclude ctx.hasherMu
 func (e *Endpoint) handleListenSegment(ctx *listenContext, s *segment) tcpip.Error {
 	// A child may have been registered after this segment was queued on the
 	// listener. Forward it before treating a retransmitted SYN as a new

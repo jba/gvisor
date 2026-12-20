@@ -22,7 +22,7 @@ func (e *Entry) StateFields() []string {
 
 func (e *Entry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Entry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.waiterEntry)
@@ -32,7 +32,7 @@ func (e *Entry) StateSave(stateSinkObject state.Sink) {
 
 func (e *Entry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *Entry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.waiterEntry)
 	stateSourceObject.Load(1, &e.eventListener)
@@ -49,14 +49,14 @@ func (n *NoopListener) StateFields() []string {
 
 func (n *NoopListener) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *NoopListener) StateSave(stateSinkObject state.Sink) {
 	n.beforeSave()
 }
 
 func (n *NoopListener) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (n *NoopListener) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 }
 
@@ -72,7 +72,7 @@ func (q *Queue) StateFields() []string {
 
 func (q *Queue) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (q *Queue) StateSave(stateSinkObject state.Sink) {
 	q.beforeSave()
 	stateSinkObject.Save(0, &q.list)
@@ -80,7 +80,7 @@ func (q *Queue) StateSave(stateSinkObject state.Sink) {
 
 func (q *Queue) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (q *Queue) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &q.list)
 }
@@ -98,7 +98,7 @@ func (l *waiterList) StateFields() []string {
 
 func (l *waiterList) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *waiterList) StateSave(stateSinkObject state.Sink) {
 	l.beforeSave()
 	stateSinkObject.Save(0, &l.head)
@@ -107,7 +107,7 @@ func (l *waiterList) StateSave(stateSinkObject state.Sink) {
 
 func (l *waiterList) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (l *waiterList) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &l.head)
 	stateSourceObject.Load(1, &l.tail)
@@ -126,7 +126,7 @@ func (e *waiterEntry) StateFields() []string {
 
 func (e *waiterEntry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *waiterEntry) StateSave(stateSinkObject state.Sink) {
 	e.beforeSave()
 	stateSinkObject.Save(0, &e.next)
@@ -135,7 +135,7 @@ func (e *waiterEntry) StateSave(stateSinkObject state.Sink) {
 
 func (e *waiterEntry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (e *waiterEntry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &e.next)
 	stateSourceObject.Load(1, &e.prev)

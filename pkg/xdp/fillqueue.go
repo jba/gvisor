@@ -100,7 +100,7 @@ func (fq *FillQueue) Set(index uint32, addr uint64) {
 // FillAll posts as many empty buffers as possible for the kernel to fill, then
 // notifies the kernel.
 //
-// +checklocks:umem.mu
+//checklocks:guard umem.mu
 func (fq *FillQueue) FillAll(umem *UMEM) {
 	// Figure out how many buffers and queue slots are available.
 	available := fq.free(umem.nFreeFrames)

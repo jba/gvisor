@@ -24,7 +24,7 @@ import (
 // description, and joins it immediately.
 // Preconditions: t.mu is held.
 //
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *Task) joinNewSessionKeyringLocked(newKeyDesc string, newKeyPerms auth.KeyPermissions) (*auth.Key, error) {
 	creds := t.Credentials()
 	maxKeys := int(t.Kernel().MaxKeySetSize.Load())
@@ -74,7 +74,7 @@ func (t *Task) JoinSessionKeyring(keyDesc *string) (*auth.Key, error) {
 //
 // Preconditions: t.mu is held.
 //
-// +checklocks:t.mu
+//checklocks:guard t.mu
 func (t *Task) lookupKeyLocked(keyID auth.KeySerial) (*auth.Key, error) {
 	if keyID == linux.KEY_SPEC_SESSION_KEYRING {
 		if t.sessionKeyring == nil {

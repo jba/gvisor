@@ -26,75 +26,86 @@ type injectableEndpointlockNameIndex int
 const ()
 
 // Lock locks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) Lock() {
 	locking.AddGLock(injectableEndpointprefixIndex, -1) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // NestedLock locks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) NestedLock(i injectableEndpointlockNameIndex) {
 	locking.AddGLock(injectableEndpointprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.Lock()
 }
 
 // Unlock unlocks m.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) Unlock() {
 	m.mu.Unlock()
 	locking.DelGLock(injectableEndpointprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedUnlock unlocks m knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) NestedUnlock(i injectableEndpointlockNameIndex) {
 	m.mu.Unlock()
 	locking.DelGLock(injectableEndpointprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLock locks m for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) RLock() {
 	locking.AddGLock(injectableEndpointprefixIndex, -1) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // NestedRLock locks m for reading knowing that another lock of the same type is held.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) NestedRLock(i injectableEndpointlockNameIndex) {
 	locking.AddGLock(injectableEndpointprefixIndex, int(i)) // escapes: lockdep.
 	m.mu.RLock()
 }
 
 // RUnlock undoes a single RLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) RUnlock() {
 	m.mu.RUnlock()
 	locking.DelGLock(injectableEndpointprefixIndex, -1) // escapes: lockdep.
 }
 
 // NestedRUnlock undoes a single NestedRLock call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) NestedRUnlock(i injectableEndpointlockNameIndex) {
 	m.mu.RUnlock()
 	locking.DelGLock(injectableEndpointprefixIndex, int(i)) // escapes: lockdep.
 }
 
 // RLockBypass locks m for reading without executing the validator.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) RLockBypass() {
 	m.mu.RLock()
 }
 
 // RUnlockBypass undoes a single RLockBypass call.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) RUnlockBypass() {
 	m.mu.RUnlock()
 }
 
 // DowngradeLock atomically unlocks rw for writing and locks it for reading.
-// +checklocksignore
+//
+//checklocks:ignore
 func (m *injectableEndpointRWMutex) DowngradeLock() {
 	m.mu.DowngradeLock()
 }

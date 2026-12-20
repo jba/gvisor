@@ -95,14 +95,14 @@ func (mld *mldState) Enabled() bool {
 
 // SendReport implements ip.MulticastGroupProtocol.
 //
-// +checklocksread:mld.ep.mu.RWMutex
+//checklocks:read mld.ep.mu.RWMutex
 func (mld *mldState) SendReport(groupAddress netip.Addr) (bool, tcpip.Error) {
 	return mld.writePacket(groupAddress, groupAddress, header.ICMPv6MulticastListenerReport)
 }
 
 // SendLeave implements ip.MulticastGroupProtocol.
 //
-// +checklocksread:mld.ep.mu.RWMutex
+//checklocks:read mld.ep.mu.RWMutex
 func (mld *mldState) SendLeave(groupAddress netip.Addr) tcpip.Error {
 	_, err := mld.writePacket(header.IPv6AllRoutersLinkLocalMulticastAddress, groupAddress, header.ICMPv6MulticastListenerDone)
 	return err
@@ -162,7 +162,7 @@ func (b *mldv2ReportBuilder) AddRecord(genericRecordType ip.MulticastGroupProtoc
 
 // Send implements ip.MulticastGroupProtocolV2ReportBuilder.
 //
-// +checklocksread:b.mld.ep.mu.RWMutex
+//checklocks:read b.mld.ep.mu.RWMutex
 func (b *mldv2ReportBuilder) Send() (sent bool, err tcpip.Error) {
 	if len(b.records) == 0 {
 		return false, err
@@ -244,21 +244,21 @@ func (mld *mldState) init(ep *endpoint) {
 	})
 }
 
-// +checklocks:mld.ep.mu.RWMutex
+//checklocks:guard mld.ep.mu.RWMutex
 func (mld *mldState) restore() {
 	mld.genericMulticastProtocol.Restore(&mld.ep.mu.RWMutex, mld.ep.protocol.stack.InsecureRNG())
 }
 
 // handleMulticastListenerQuery handles a query message.
 //
-// +checklocks:mld.ep.mu.RWMutex
+//checklocks:guard mld.ep.mu.RWMutex
 func (mld *mldState) handleMulticastListenerQuery(mldHdr header.MLD) {
 	mld.genericMulticastProtocol.HandleQueryLocked(mldHdr.MulticastAddress(), mldHdr.MaximumResponseDelay())
 }
 
 // handleMulticastListenerQueryV2 handles a V2 query message.
 //
-// +checklocks:mld.ep.mu.RWMutex
+//checklocks:guard mld.ep.mu.RWMutex
 func (mld *mldState) handleMulticastListenerQueryV2(mldHdr header.MLDv2Query) {
 	sources, ok := mldHdr.Sources()
 	if !ok {
@@ -276,7 +276,7 @@ func (mld *mldState) handleMulticastListenerQueryV2(mldHdr header.MLDv2Query) {
 
 // handleMulticastListenerReport handles a report message.
 //
-// +checklocks:mld.ep.mu.RWMutex
+//checklocks:guard mld.ep.mu.RWMutex
 func (mld *mldState) handleMulticastListenerReport(mldHdr header.MLD) {
 	mld.genericMulticastProtocol.HandleReportLocked(mldHdr.MulticastAddress())
 }
@@ -286,14 +286,14 @@ func (mld *mldState) handleMulticastListenerReport(mldHdr header.MLD) {
 //
 // If the group is already joined, returns *tcpip.ErrDuplicateAddress.
 //
-// +checklocks:mld.ep.mu.RWMutex
+//checklocks:guard mld.ep.mu.RWMutex
 func (mld *mldState) joinGroup(groupAddress netip.Addr) {
 	mld.genericMulticastProtocol.JoinGroupLocked(groupAddress)
 }
 
 // isInGroup returns true if the specified group has been joined locally.
 //
-// +checklocksread:mld.ep.mu.RWMutex
+//checklocks:read mld.ep.mu.RWMutex
 func (mld *mldState) isInGroup(groupAddress netip.Addr) bool {
 	return mld.genericMulticastProtocol.IsLocallyJoinedRLocked(groupAddress)
 }
@@ -302,7 +302,7 @@ func (mld *mldState) isInGroup(groupAddress netip.Addr) bool {
 // delay timers associated with that group, and sends the Done message, if
 // required.
 //
-// +checklocks:mld.ep.mu.RWMutex
+//checklocks:guard mld.ep.mu.RWMutex
 func (mld *mldState) leaveGroup(groupAddress netip.Addr) tcpip.Error {
 	// LeaveGroup returns false only if the group was not joined.
 	if mld.genericMulticastProtocol.LeaveGroupLocked(groupAddress) {
@@ -315,7 +315,7 @@ func (mld *mldState) leaveGroup(groupAddress netip.Addr) tcpip.Error {
 // softLeaveAll leaves all groups from the perspective of MLD, but remains
 // joined locally.
 //
-// +checklocks:mld.ep.mu.RWMutex
+//checklocks:guard mld.ep.mu.RWMutex
 func (mld *mldState) softLeaveAll() {
 	mld.genericMulticastProtocol.MakeAllNonMemberLocked()
 }
@@ -323,21 +323,21 @@ func (mld *mldState) softLeaveAll() {
 // initializeAll attempts to initialize the MLD state for each group that has
 // been joined locally.
 //
-// +checklocks:mld.ep.mu.RWMutex
+//checklocks:guard mld.ep.mu.RWMutex
 func (mld *mldState) initializeAll() {
 	mld.genericMulticastProtocol.InitializeGroupsLocked()
 }
 
 // sendQueuedReports attempts to send any reports that are queued for sending.
 //
-// +checklocks:mld.ep.mu.RWMutex
+//checklocks:guard mld.ep.mu.RWMutex
 func (mld *mldState) sendQueuedReports() {
 	mld.genericMulticastProtocol.SendQueuedReportsLocked()
 }
 
 // setVersion sets the MLD version.
 //
-// +checklocks:mld.ep.mu.RWMutex
+//checklocks:guard mld.ep.mu.RWMutex
 func (mld *mldState) setVersion(v MLDVersion) MLDVersion {
 	var prev bool
 	switch v {
@@ -361,14 +361,14 @@ func toMLDVersion(v1Generic bool) MLDVersion {
 
 // getVersion returns the MLD version.
 //
-// +checklocksread:mld.ep.mu.RWMutex
+//checklocks:read mld.ep.mu.RWMutex
 func (mld *mldState) getVersion() MLDVersion {
 	return toMLDVersion(mld.genericMulticastProtocol.GetV1ModeLocked())
 }
 
 // writePacket assembles and sends an MLD packet.
 //
-// +checklocksread:mld.ep.mu.RWMutex
+//checklocks:read mld.ep.mu.RWMutex
 func (mld *mldState) writePacket(destAddress, groupAddress netip.Addr, mldType header.ICMPv6Type) (bool, tcpip.Error) {
 	sentStats := mld.ep.stats.icmp.packetsSent
 	var mldStat tcpip.MultiCounterStat
@@ -400,7 +400,7 @@ func (mld *mldState) writePacket(destAddress, groupAddress netip.Addr, mldType h
 	)
 }
 
-// +checklocksread:mld.ep.mu.RWMutex
+//checklocks:read mld.ep.mu.RWMutex
 func (mld *mldState) writePacketInner(buf *buffer.View, mldType header.ICMPv6Type, reportStat tcpip.MultiCounterStat, extensionHeaders header.IPv6ExtHdrSerializer, destAddress netip.Addr) (bool, tcpip.Error) {
 	icmp := header.ICMPv6(buf.AsSlice())
 	icmp.SetType(mldType)

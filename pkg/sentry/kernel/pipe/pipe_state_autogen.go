@@ -29,7 +29,7 @@ func (p *Pipe) StateFields() []string {
 
 func (p *Pipe) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (p *Pipe) StateSave(stateSinkObject state.Sink) {
 	p.beforeSave()
 	stateSinkObject.Save(0, &p.queue)
@@ -44,7 +44,7 @@ func (p *Pipe) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.SaveInt64(9, &p.max)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (p *Pipe) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &p.queue)
 	stateSourceObject.LoadBool(1, &p.isNamed)
@@ -59,7 +59,7 @@ func (p *Pipe) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.AfterLoadTo(p)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (p *Pipe) StateAfterLoad(ctx context.Context) {
 	p.afterLoad(ctx)
 }
@@ -76,7 +76,7 @@ func (vp *VFSPipe) StateFields() []string {
 
 func (vp *VFSPipe) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (vp *VFSPipe) StateSave(stateSinkObject state.Sink) {
 	vp.beforeSave()
 	stateSinkObject.Save(0, &vp.pipe)
@@ -84,7 +84,7 @@ func (vp *VFSPipe) StateSave(stateSinkObject state.Sink) {
 
 func (vp *VFSPipe) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (vp *VFSPipe) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &vp.pipe)
 }
@@ -107,7 +107,7 @@ func (fd *VFSPipeFD) StateFields() []string {
 
 func (fd *VFSPipeFD) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *VFSPipeFD) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -121,7 +121,7 @@ func (fd *VFSPipeFD) StateSave(stateSinkObject state.Sink) {
 
 func (fd *VFSPipeFD) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *VFSPipeFD) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)

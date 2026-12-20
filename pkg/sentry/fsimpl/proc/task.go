@@ -49,7 +49,7 @@ type taskInode struct {
 	dentriesMu dentriesRWMutex `state:"nosave"`
 	// dentries is a list of dentries to be invalidated when the task is destroyed.
 	//
-	// +checklocks:dentriesMu
+	//checklocks:guard dentriesMu
 	dentries map[*kernfs.Dentry]struct{}
 }
 
@@ -129,7 +129,7 @@ func (fs *filesystem) newTaskInode(ctx context.Context, task *kernel.Task, pidns
 	return inode, nil
 }
 
-// +checklocksexclude:i.dentriesMu
+//checklocks:exclude i.dentriesMu
 func (i *taskInode) TaskDestroyAction(ctx context.Context) {
 	i.dentriesMu.Lock()
 	dentries := i.dentries
@@ -145,7 +145,7 @@ func (i *taskInode) TaskDestroyAction(ctx context.Context) {
 
 // RegisterDentry implements kernfs.Inode.RegisterDentry.
 //
-// +checklocksexclude:i.dentriesMu
+//checklocks:exclude i.dentriesMu
 func (i *taskInode) RegisterDentry(d *kernfs.Dentry) {
 	i.dentriesMu.Lock()
 	defer i.dentriesMu.Unlock()
@@ -163,7 +163,7 @@ func (i *taskInode) RegisterDentry(d *kernfs.Dentry) {
 
 // UnregisterDentry implements kernfs.Inode.RegisterDentry.
 //
-// +checklocksexclude:i.dentriesMu
+//checklocks:exclude i.dentriesMu
 func (i *taskInode) UnregisterDentry(d *kernfs.Dentry) {
 	i.dentriesMu.Lock()
 	defer i.dentriesMu.Unlock()
@@ -202,7 +202,7 @@ func (i *taskInode) DecRef(ctx context.Context) {
 	i.taskInodeRefs.DecRef(func() { i.Destroy(ctx) })
 }
 
-// +checklocksexclude:i.dentriesMu
+//checklocks:exclude i.dentriesMu
 func (i *taskInode) Lookup(ctx context.Context, name string) (kernfs.Inode, error) {
 	i.dentriesMu.RLock()
 	if i.dentries == nil {
@@ -272,7 +272,7 @@ func (i *taskOwnedInode) Valid(ctx context.Context, parent *kernfs.Dentry, name 
 
 // Stat implements kernfs.Inode.Stat.
 //
-// +checklocksexclude:i.owner.mu
+//checklocks:exclude i.owner.mu
 func (i *taskOwnedInode) Stat(ctx context.Context, fs *vfs.Filesystem, opts vfs.StatOptions) (linux.Statx, error) {
 	stat, err := i.Inode.Stat(ctx, fs, opts)
 	if err != nil {
@@ -284,7 +284,7 @@ func (i *taskOwnedInode) Stat(ctx context.Context, fs *vfs.Filesystem, opts vfs.
 
 // CheckPermissions implements kernfs.Inode.CheckPermissions.
 //
-// +checklocksexclude:i.owner.mu
+//checklocks:exclude i.owner.mu
 func (i *taskOwnedInode) CheckPermissions(ctx context.Context, creds *auth.Credentials, ats vfs.AccessTypes) error {
 	if ats.MayWrite() && i.TaskFromProcPIDInode() != nil {
 		// Linux's proc_pid_instantiate() and proc_task_instantiate() set
@@ -297,12 +297,12 @@ func (i *taskOwnedInode) CheckPermissions(ctx context.Context, creds *auth.Crede
 // CheckSyntheticMountpointWrite checks directory permissions without applying
 // inode immutability to the runtime's in-memory mountpoint.
 //
-// +checklocksexclude:i.owner.mu
+//checklocks:exclude i.owner.mu
 func (i *taskOwnedInode) CheckSyntheticMountpointWrite(ctx context.Context, creds *auth.Credentials) error {
 	return i.checkModePermissions(creds, vfs.MayWrite)
 }
 
-// +checklocksexclude:i.owner.mu
+//checklocks:exclude i.owner.mu
 func (i *taskOwnedInode) checkModePermissions(creds *auth.Credentials, ats vfs.AccessTypes) error {
 	mode := i.Mode()
 	uid, gid := taskOwner(i.owner, mode)
@@ -313,7 +313,7 @@ func (i *taskOwnedInode) checkModePermissions(creds *auth.Credentials, ats vfs.A
 // with taskOwner(t, stat.Mode). When requestedMask requests neither ID, it
 // clears the owner bits in stat.Mask instead of taking t.mu.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func fillTaskOwner(t *kernel.Task, stat *linux.Statx, requestedMask uint32) {
 	if requestedMask&(linux.STATX_UID|linux.STATX_GID) == 0 {
 		stat.Mask &^= linux.STATX_UID | linux.STATX_GID
@@ -335,7 +335,7 @@ func fillTaskOwner(t *kernel.Task, stat *linux.Statx, requestedMask uint32) {
 // must be computed on each access rather than at inode creation, since the
 // task's credentials and dumpability change over its lifetime.
 //
-// +checklocksexclude:t.mu
+//checklocks:exclude t.mu
 func taskOwner(t *kernel.Task, mode linux.FileMode) (auth.KUID, auth.KGID) {
 	// By default, set the task owner as the file owner.
 	creds := t.Credentials()

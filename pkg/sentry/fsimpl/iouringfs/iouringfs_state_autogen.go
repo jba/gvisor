@@ -26,7 +26,7 @@ func (fd *FileDescription) StateFields() []string {
 	}
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *FileDescription) StateSave(stateSinkObject state.Sink) {
 	fd.beforeSave()
 	stateSinkObject.Save(0, &fd.vfsfd)
@@ -40,7 +40,7 @@ func (fd *FileDescription) StateSave(stateSinkObject state.Sink) {
 	stateSinkObject.SaveBool(8, &fd.remap)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *FileDescription) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &fd.vfsfd)
 	stateSourceObject.Load(1, &fd.FileDescriptionDefaultImpl)
@@ -54,7 +54,7 @@ func (fd *FileDescription) StateLoad(ctx context.Context, stateSourceObject stat
 	stateSourceObject.AfterLoadTo(fd)
 }
 
-// +checklocksignore
+//checklocks:ignore
 func (fd *FileDescription) StateAfterLoad(ctx context.Context) {
 	fd.afterLoad(ctx)
 }
@@ -73,7 +73,7 @@ func (sqemf *sqEntriesFile) StateFields() []string {
 
 func (sqemf *sqEntriesFile) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (sqemf *sqEntriesFile) StateSave(stateSinkObject state.Sink) {
 	sqemf.beforeSave()
 	stateSinkObject.Save(0, &sqemf.MappableNoTrackMappings)
@@ -83,7 +83,7 @@ func (sqemf *sqEntriesFile) StateSave(stateSinkObject state.Sink) {
 
 func (sqemf *sqEntriesFile) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (sqemf *sqEntriesFile) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &sqemf.MappableNoTrackMappings)
 	stateSourceObject.Load(1, &sqemf.MappableNoHugepages)
@@ -104,7 +104,7 @@ func (rbmf *ringsBufferFile) StateFields() []string {
 
 func (rbmf *ringsBufferFile) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rbmf *ringsBufferFile) StateSave(stateSinkObject state.Sink) {
 	rbmf.beforeSave()
 	stateSinkObject.Save(0, &rbmf.MappableNoTrackMappings)
@@ -114,7 +114,7 @@ func (rbmf *ringsBufferFile) StateSave(stateSinkObject state.Sink) {
 
 func (rbmf *ringsBufferFile) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (rbmf *ringsBufferFile) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &rbmf.MappableNoTrackMappings)
 	stateSourceObject.Load(1, &rbmf.MappableNoHugepages)

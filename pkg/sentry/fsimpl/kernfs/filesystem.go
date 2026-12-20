@@ -1104,7 +1104,7 @@ func (fs *Filesystem) RenameAt(ctx context.Context, rp *vfs.ResolvingPath, oldPa
 		replaced.setDeleted()
 	}
 	vfs.InotifyRename(ctx, src.inode.Watches(), srcDir.inode.Watches(), dstDir.inode.Watches(), oldName, newName, src.isDir())
-	for _, rc := range virtfs.CommitRenameReplaceDentry(ctx, &handle, srcVFSD, replaceVFSD) { // +checklocksforce: to may be nil, that's okay.
+	for _, rc := range virtfs.CommitRenameReplaceDentry(ctx, &handle, srcVFSD, replaceVFSD) { //checklocks:force to may be nil, that's okay.
 		fs.deferDecRef(rc)
 	}
 	return nil
@@ -1153,7 +1153,7 @@ func (fs *Filesystem) RmdirAt(ctx context.Context, rp *vfs.ResolvingPath) error 
 	defer mntns.DecRef(ctx)
 	vfsd := child.VFSDentry()
 	if err := virtfs.PrepareDeleteDentry(mntns, vfsd); err != nil {
-		return err // +checklocksforce: vfsd is not locked.
+		return err //checklocks:force vfsd is not locked.
 	}
 
 	if err := parent.inode.RmDir(ctx, name, child.inode); err != nil {
@@ -1337,7 +1337,7 @@ func (fs *Filesystem) UnlinkAt(ctx context.Context, rp *vfs.ResolvingPath) error
 	if err := virtfs.PrepareDeleteDentry(mntns, vfsd); err != nil {
 		return err
 	}
-	name := d.name // +checklocksignore: d.fs == fs and fs.mu is held for writing.
+	name := d.name //checklocks:ignore d.fs == fs and fs.mu is held for writing.
 	if err := parentDentry.inode.Unlink(ctx, name, d.inode); err != nil {
 		virtfs.AbortDeleteDentry(vfsd)
 		return err

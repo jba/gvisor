@@ -39,11 +39,11 @@ type accelDevice struct {
 
 	minor uint32
 	lite  bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	openWriteFDs uint32
-	// +checklocks:mu
+	//checklocks:guard mu
 	devAddrSet DevAddrSet
-	// +checklocks:mu
+	//checklocks:guard mu
 	owner *kernel.ThreadGroup
 }
 

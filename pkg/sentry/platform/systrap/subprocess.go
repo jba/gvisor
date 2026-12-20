@@ -181,7 +181,7 @@ type subprocess struct {
 	// because they may still be mapped in the stub. Each one takes a stack ID
 	// from sysmsgStackPool.
 	//
-	// +checklocks:kickSysmsgMu
+	//checklocks:guard kickSysmsgMu
 	numSysmsgStacksOutOfUse int
 
 	// contextQueue is a queue of all contexts that are ready to switch back to
@@ -1176,7 +1176,7 @@ func (s *subprocess) createSysmsgThread() error {
 	return s.withAliveRLock(s.createSysmsgThreadLocked)
 }
 
-// +checklocksread:s.aliveMu
+//checklocks:read s.aliveMu
 func (s *subprocess) createSysmsgThreadLocked() error {
 	// Create a new seccomp process.
 	var r requestThread
@@ -1353,7 +1353,7 @@ func (s *subprocess) PreFork() {
 
 // PostFork implements platform.AddressSpace.PostFork.
 func (s *subprocess) PostFork() {
-	s.usertrap.PostFork() // +checklocksforce: PreFork acquires, above.
+	s.usertrap.PostFork() //checklocks:force PreFork acquires, above.
 }
 
 // PrepareForPtrace implements platform.AddressSpace.PrepareForPtrace.

@@ -21,7 +21,7 @@ func (h *hwCap) StateFields() []string {
 
 func (h *hwCap) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (h *hwCap) StateSave(stateSinkObject state.Sink) {
 	h.beforeSave()
 	stateSinkObject.SaveUint64(0, &h.hwCap1)
@@ -30,7 +30,7 @@ func (h *hwCap) StateSave(stateSinkObject state.Sink) {
 
 func (h *hwCap) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (h *hwCap) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.LoadUint64(0, &h.hwCap1)
 	stateSourceObject.LoadUint64(1, &h.hwCap2)

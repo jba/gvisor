@@ -25,21 +25,21 @@ import (
 )
 
 type Values struct {
-	// +checkatomic
+	//checklocks:atomic
 	Raw uint64
-	// +checkatomic
+	//checklocks:atomic
 	Standard atomic.Pointer[int]
-	// +checkatomic
+	//checklocks:atomic
 	Bitops atomicbitops.Uint64
-	// +checkatomic
+	//checklocks:atomic
 	Promoted WrappedAtomic
 
 	Mu      sync.Mutex
 	OtherMu sync.Mutex
-	// +checklocks:Mu
-	// +checklocks:OtherMu
-	// +checklocksreadany
-	// +checkatomic
+	//checklocks:guard Mu
+	//checklocks:guard OtherMu
+	//checklocks:readany
+	//checklocks:atomic
 	Mixed atomicbitops.Uint64
 }
 
@@ -56,10 +56,10 @@ var globalMu sync.Mutex
 
 // RequirePrivate requires a lock in this indirectly imported package.
 //
-// +checklocks:globalMu
+//checklocks:guard globalMu
 func (*Values) RequirePrivate() {}
 
 // ExcludePrivate excludes a lock in this indirectly imported package.
 //
-// +checklocksexclude:globalMu
+//checklocks:exclude globalMu
 func (*Values) ExcludePrivate() {}

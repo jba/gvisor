@@ -143,21 +143,21 @@ type Pipe struct {
 	// avoids needing to heap-allocate a new safemem.Block slice when buf is
 	// resized. bufBlockSeq is a safemem.BlockSeq representing bufBlocks.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	buf []byte
-	// +checklocks:mu
+	//checklocks:guard mu
 	bufBlocks [2]safemem.Block `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	bufBlockSeq safemem.BlockSeq `state:"nosave"`
-	// +checklocks:mu
+	//checklocks:guard mu
 	off int64
-	// +checklocks:mu
+	//checklocks:guard mu
 	size int64
 
 	// max is the maximum size of the pipe in bytes. When this max has been
 	// reached, writers will get EWOULDBLOCK.
 	//
-	// +checklocks:mu
+	//checklocks:guard mu
 	max int64
 }
 
@@ -200,7 +200,7 @@ func initialWriterGeneration(isNamed bool) int32 {
 //   - This pipe must have readers.
 //   - off <= p.size.
 //
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *Pipe) peekLocked(off, count int64, f func(safemem.BlockSeq) (uint64, error)) (int64, error) {
 	srcs, err := p.readableBlocksLocked(off, count)
 	if srcs.IsEmpty() {
@@ -215,7 +215,7 @@ func (p *Pipe) peekLocked(off, count int64, f func(safemem.BlockSeq) (uint64, er
 //
 // Preconditions: as for peekLocked.
 //
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *Pipe) readableBlocksLocked(off, count int64) (safemem.BlockSeq, error) {
 	// Don't block for a zero-length read even if the pipe is empty.
 	if count == 0 {
@@ -247,7 +247,7 @@ func (p *Pipe) readableBlocksLocked(off, count int64) (safemem.BlockSeq, error) 
 // Preconditions:
 //   - The pipe must contain at least n bytes.
 //
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *Pipe) consumeLocked(n int64) {
 	p.off += n
 	if max := int64(len(p.buf)); p.off >= max {
@@ -268,7 +268,7 @@ func (p *Pipe) consumeLocked(n int64) {
 // accordingly. Callers are still responsible for calling
 // p.queue.Notify(waiter.ReadableEvents) with p.mu unlocked.
 //
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *Pipe) writeLocked(count int64, f func(safemem.BlockSeq) (uint64, error)) (int64, error) {
 	// Can't write to a pipe with no readers.
 	if !p.HasReaders() {
@@ -341,7 +341,7 @@ func (p *Pipe) writeLocked(count int64, f func(safemem.BlockSeq) (uint64, error)
 // rebuildBufferViews reconnects the safemem views to the current buffer
 // after growth or checkpoint restore.
 //
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *Pipe) rebuildBufferViews() {
 	p.bufBlocks[0] = safemem.BlockFromSafeSlice(p.buf)
 	p.bufBlocks[1] = p.bufBlocks[0]
@@ -399,7 +399,7 @@ func (p *Pipe) HasWriters() bool {
 
 // rReadinessLocked calculates the read readiness.
 //
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *Pipe) rReadinessLocked(initialWriters int32) waiter.EventMask {
 	ready := waiter.EventMask(0)
 	if p.HasReaders() && p.size != 0 {
@@ -421,7 +421,7 @@ func (p *Pipe) rReadiness(initialWriters int32) waiter.EventMask {
 
 // wReadinessLocked calculates the write readiness.
 //
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *Pipe) wReadinessLocked() waiter.EventMask {
 	ready := waiter.EventMask(0)
 	if p.HasWriters() && p.size < p.max {
@@ -467,7 +467,7 @@ func (p *Pipe) queued() int64 {
 	return p.queuedLocked()
 }
 
-// +checklocks:p.mu
+//checklocks:guard p.mu
 func (p *Pipe) queuedLocked() int64 {
 	return p.size
 }

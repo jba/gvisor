@@ -113,10 +113,11 @@ type lossRecovery interface {
 
 // sender holds the state necessary to send TCP segments.
 //
-// +checklocksalias:rc.snd.ep.mu=ep.mu
 // +stateify savable
+//
+//checklocks:alias rc.snd.ep.mu ep.mu
 type sender struct {
-	// +checklocks:ep.mu
+	//checklocks:guard ep.mu
 	TCPSenderState
 
 	ep *Endpoint
@@ -138,19 +139,19 @@ type sender struct {
 	// If unset, use the oldest outstanding segment's transmit time on an
 	// RTO, or the current time on entry to zero-window probing.
 	//
-	// +checklocks:ep.mu
+	//checklocks:guard ep.mu
 	firstRetransmittedSegXmitTime tcpip.MonotonicTime
 
 	// zeroWindowProbing is set if the sender is currently probing
 	// for zero receive window.
 	//
-	// +checklocks:ep.mu
+	//checklocks:guard ep.mu
 	zeroWindowProbing bool
 
 	// unackZeroWindowProbes is the number of unacknowledged zero
 	// window probes.
 	//
-	// +checklocks:ep.mu
+	//checklocks:guard ep.mu
 	unackZeroWindowProbes uint32
 
 	// writeNext is the next segment to write that hasn't already been
@@ -161,7 +162,7 @@ type sender struct {
 	// sent-but-unacknowledged data. Alternatively: it holds all bytes
 	// starting from SND.UNA.
 	//
-	// +checklocks:ep.mu
+	//checklocks:guard ep.mu
 	writeList protectedWriteList
 
 	// resendTimer is used for RTOs.
@@ -274,7 +275,7 @@ func (wl *protectedWriteList) InsertAfter(before, seg *segment) {
 type rtt struct {
 	rttMutex `state:"nosave"`
 
-	// +checklocks:rttMutex
+	//checklocks:guard rttMutex
 	TCPRTTState
 }
 
@@ -282,7 +283,7 @@ type rtt struct {
 // may acquire the new sender's RTT mutex, which cannot be held by the caller.
 // This imposes no exclusion on the previous ep.snd's RTT mutex.
 //
-// +checklocks:ep.mu
+//checklocks:guard ep.mu
 func initSender(ep *Endpoint, iss, irs seqnum.Value, sndWnd seqnum.Size, mss uint16, sndWndScale int) {
 	// The sender MUST reduce the TCP data length to account for any IP or
 	// TCP options that it is including in the packets that it sends.
@@ -363,7 +364,7 @@ func initSender(ep *Endpoint, iss, irs seqnum.Value, sndWnd seqnum.Size, mss uin
 // returns a handle to it. It also initializes the sndCwnd and sndSsThresh to
 // their initial values.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) initCongestionControl(congestionControlName tcpip.CongestionControlOption) congestionControl {
 	s.SndCwnd = InitialCwnd
 	s.Ssthresh = InitialSsthresh
@@ -380,7 +381,7 @@ func (s *sender) initCongestionControl(congestionControlName tcpip.CongestionCon
 
 // initLossRecovery initiates the loss recovery algorithm for the sender.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) initLossRecovery() lossRecovery {
 	if s.ep.SACKPermitted {
 		return newSACKRecovery(s)
@@ -392,8 +393,9 @@ func (s *sender) initLossRecovery() lossRecovery {
 // MTU. If this is in response to "packet too big" control packets (indicated
 // by the count argument), it also reduces the number of outstanding packets and
 // attempts to retransmit the first packet above the MTU size.
-// +checklocks:s.ep.mu
-// +checklocksexclude:s.rtt.rttMutex
+//
+//checklocks:guard s.ep.mu
+//checklocks:exclude s.rtt.rttMutex
 func (s *sender) updateMaxPayloadSize(mtu, count int) {
 	m := mtu - header.TCPMinimumSize
 
@@ -460,7 +462,8 @@ func (s *sender) updateMaxPayloadSize(mtu, count int) {
 }
 
 // sendAck sends an ACK segment.
-// +checklocks:s.ep.mu
+//
+//checklocks:guard s.ep.mu
 func (s *sender) sendAck() {
 	s.sendEmptyAck(s.SndNxt, s.ep.currentSACKBlocks(header.TCPFlagAck))
 }
@@ -468,7 +471,7 @@ func (s *sender) sendAck() {
 // sendDSACK reports duplicate in the first SACK block without adding it to
 // the receiver's SACK history (RFC 2883 section 4).
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) sendDSACK(duplicate header.SACKBlock) {
 	var blocks [1 + MaxSACKBlocks]header.SACKBlock
 	blocks[0] = duplicate
@@ -479,8 +482,8 @@ func (s *sender) sendDSACK(duplicate header.SACKBlock) {
 // updateRTO updates the retransmit timeout when a new roud-trip time is
 // available. This is done in accordance with section 2 of RFC 6298.
 //
-// +checklocks:s.ep.mu
-// +checklocksexclude:s.rtt.rttMutex
+//checklocks:guard s.ep.mu
+//checklocks:exclude s.rtt.rttMutex
 func (s *sender) updateRTO(rtt time.Duration) {
 	// A negative RTT sample is nonsensical and would skew SRTT/RTTVar (and thus
 	// RTO). RTT samples are now anchored to a segment's ingress time, which is
@@ -548,7 +551,8 @@ func (s *sender) updateRTO(rtt time.Duration) {
 }
 
 // resendSegment resends the first unacknowledged segment.
-// +checklocks:s.ep.mu
+//
+//checklocks:guard s.ep.mu
 func (s *sender) resendSegment() {
 	// Resend the segment.
 	if seg := s.writeList.Front(); seg != nil {
@@ -580,8 +584,9 @@ func (s *sender) resendSegment() {
 // unacknowledged segments are assumed lost, and thus need to be resent.
 // Returns true if the connection is still usable, or false if the connection
 // is deemed lost.
-// +checklocks:s.ep.mu
-// +checklocksexclude:s.rtt.rttMutex
+//
+//checklocks:guard s.ep.mu
+//checklocks:exclude s.rtt.rttMutex
 func (s *sender) retransmitTimerExpired() tcpip.Error {
 	// Check if the timer actually expired or if it's a spurious wake due
 	// to a previously orphaned runtime timer.
@@ -734,7 +739,7 @@ func (s *sender) pCount(seg *segment, maxPayloadSize int) int {
 // splitSeg splits a given segment at the size specified and inserts the
 // remainder as a new segment after the current one in the write list.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) splitSeg(seg *segment, size int) {
 	if seg.payloadSize() <= size {
 		return
@@ -771,7 +776,7 @@ func (s *sender) splitSeg(seg *segment, size int) {
 // rescueRtx will be true only if nextSeg is a rescue retransmission as
 // described by Step 4) of the NextSeg algorithm.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) NextSeg(nextSegHint *segment) (nextSeg, hint *segment, rescueRtx bool) {
 	var s3 *segment
 	var s4 *segment
@@ -874,7 +879,8 @@ func (s *sender) NextSeg(nextSegHint *segment) (nextSeg, hint *segment, rescueRt
 // other segments into this one or splits the specified segment based on the
 // lower of the specified limit value or the receivers window size specified by
 // end.
-// +checklocks:s.ep.mu
+//
+//checklocks:guard s.ep.mu
 func (s *sender) maybeSendSegment(seg *segment, limit int, end seqnum.Value) (sent bool) {
 	// We abuse the flags field to determine if we have already
 	// assigned a sequence number to this segment.
@@ -1058,7 +1064,7 @@ func (s *sender) maybeSendSegment(seg *segment, limit int, end seqnum.Value) (se
 // be discarded. It's only here to avoid allocating.
 var zeroProbeJunk = []byte{0}
 
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) sendZeroWindowProbe() {
 	s.unackZeroWindowProbes++
 
@@ -1077,7 +1083,7 @@ func (s *sender) sendZeroWindowProbe() {
 	s.resendTimer.enable(s.RTO)
 }
 
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) enableZeroWindowProbing() {
 	// The probe shares the retransmission timer. Preserve an existing
 	// probe's deadline across writes, but rearm the timer if an ACK
@@ -1091,7 +1097,7 @@ func (s *sender) enableZeroWindowProbing() {
 	}
 }
 
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) disableZeroWindowProbing() {
 	s.zeroWindowProbing = false
 	s.unackZeroWindowProbes = 0
@@ -1099,8 +1105,8 @@ func (s *sender) disableZeroWindowProbing() {
 	s.resendTimer.disable()
 }
 
-// +checklocks:s.ep.mu
-// +checklocksexclude:s.rtt.rttMutex
+//checklocks:guard s.ep.mu
+//checklocks:exclude s.rtt.rttMutex
 func (s *sender) postXmit(dataSent bool, shouldScheduleProbe bool) {
 	if dataSent {
 		// We sent data, so we should stop the keepalive timer to ensure
@@ -1136,8 +1142,9 @@ func (s *sender) postXmit(dataSent bool, shouldScheduleProbe bool) {
 
 // sendData sends new data segments. It is called when data becomes available or
 // when the send window opens up.
-// +checklocks:s.ep.mu
-// +checklocksexclude:s.rtt.rttMutex
+//
+//checklocks:guard s.ep.mu
+//checklocks:exclude s.rtt.rttMutex
 func (s *sender) sendData() {
 	limit := s.MaxPayloadSize
 	if s.ep.gso.Type != stack.GSONone {
@@ -1180,7 +1187,7 @@ func (s *sender) sendData() {
 	s.postXmit(dataSent, true /* shouldScheduleProbe */)
 }
 
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) enterRecovery() {
 	s.FastRecovery.Active = true
 	// Save state to reflect we're now in fast recovery.
@@ -1215,7 +1222,7 @@ func (s *sender) enterRecovery() {
 	s.ep.stack.Stats().TCP.FastRecovery.Increment()
 }
 
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) leaveRecovery() {
 	s.FastRecovery.Active = false
 	s.FastRecovery.MaxCwnd = 0
@@ -1239,7 +1246,7 @@ func (s *sender) isAssignedSequenceNumber(seg *segment) bool {
 // SetPipe() here measures number of outstanding packets rather than actual
 // outstanding bytes in the network.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) SetPipe() {
 	// If SACK isn't permitted or it is permitted but recovery is not active
 	// then ignore pipe calculations.
@@ -1294,7 +1301,7 @@ func (s *sender) SetPipe() {
 // based on dupAck count and sack scoreboard.
 // See RFC 6675 section 5.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) shouldEnterRecovery() bool {
 	return s.DupAckCount >= nDupAckThreshold ||
 		(s.ep.SACKPermitted && s.ep.tcpRecovery&tcpip.TCPRACKLossDetection == 0 && s.ep.scoreboard.IsLost(s.SndUna))
@@ -1304,7 +1311,7 @@ func (s *sender) shouldEnterRecovery() bool {
 // detected. It manages the state related to duplicate acks and determines if
 // a retransmit is needed according to the rules in RFC 6582 (NewReno).
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) detectLoss(seg *segment) (fastRetransmit bool) {
 	// We're not in fast recovery yet.
 
@@ -1360,7 +1367,7 @@ func (s *sender) detectLoss(seg *segment) (fastRetransmit bool) {
 // isDupAck determines if seg is a duplicate ack as defined in
 // https://tools.ietf.org/html/rfc5681#section-2.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) isDupAck(seg *segment) bool {
 	// A TCP that utilizes selective acknowledgments (SACKs) [RFC2018, RFC2883]
 	// can leverage the SACK information to determine when an incoming ACK is a
@@ -1392,7 +1399,7 @@ func (s *sender) isDupAck(seg *segment) bool {
 // See: https://tools.ietf.org/html/draft-ietf-tcpm-rack-08#section-7.2
 // steps 2 and 3.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) walkSACK(rcvdSeg *segment) bool {
 	s.rc.setDSACKSeen(false)
 
@@ -1485,7 +1492,7 @@ func checkDSACK(rcvdSeg *segment) bool {
 	return false
 }
 
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) startSpuriousRecoveryDetection() {
 	// See: https://datatracker.ietf.org/doc/html/rfc3522#section-3.2
 	//
@@ -1514,7 +1521,7 @@ func (s *sender) startSpuriousRecoveryDetection() {
 	s.retransmitTS = s.ep.tsValNow()
 }
 
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) detectSpuriousRecovery(hasDSACK bool, tsEchoReply uint32) {
 	// Return if the sender has already detected spurious recovery.
 	if s.spuriousRecovery {
@@ -1578,8 +1585,9 @@ func (s *sender) inRecovery() bool {
 
 // handleRcvdSegment is called when a segment is received; it is responsible for
 // updating the send-related state.
-// +checklocks:s.ep.mu
-// +checklocksexclude:s.rtt.rttMutex
+//
+//checklocks:guard s.ep.mu
+//checklocks:exclude s.rtt.rttMutex
 func (s *sender) handleRcvdSegment(rcvdSeg *segment) {
 	bestRTT := unknownRTT
 
@@ -1847,7 +1855,8 @@ func (s *sender) handleRcvdSegment(rcvdSeg *segment) {
 }
 
 // sendSegment sends the specified segment.
-// +checklocks:s.ep.mu
+//
+//checklocks:guard s.ep.mu
 func (s *sender) sendSegment(seg *segment) tcpip.Error {
 	if seg.xmitCount > 0 {
 		// Karn's algorithm excludes ambiguous RTT samples after a
@@ -1886,7 +1895,8 @@ func (s *sender) sendSegment(seg *segment) tcpip.Error {
 
 // sendSegmentFromPacketBuffer sends a new segment containing the given payload,
 // flags and sequence number.
-// +checklocks:s.ep.mu
+//
+//checklocks:guard s.ep.mu
 func (s *sender) sendSegmentFromPacketBuffer(pkt *stack.PacketBuffer, flags header.TCPFlags, seq seqnum.Value) tcpip.Error {
 	s.LastSendTime = s.ep.stack.Clock().NowMonotonic()
 	if seq == s.RTTMeasureSeqNum {
@@ -1923,7 +1933,7 @@ func (s *sender) sendSegmentFromPacketBuffer(pkt *stack.PacketBuffer, flags head
 
 // sendEmptyAck sends an ACK with the given sequence number and SACK blocks.
 //
-// +checklocks:s.ep.mu
+//checklocks:guard s.ep.mu
 func (s *sender) sendEmptyAck(seq seqnum.Value, sackBlocks []header.SACKBlock) tcpip.Error {
 	s.LastSendTime = s.ep.stack.Clock().NowMonotonic()
 	if seq == s.RTTMeasureSeqNum {
@@ -1945,7 +1955,8 @@ func (s *sender) sendEmptyAck(seq seqnum.Value, sackBlocks []header.SACKBlock) t
 
 // maybeSendOutOfWindowAck sends an ACK if we are not being rate limited
 // currently.
-// +checklocks:s.ep.mu
+//
+//checklocks:guard s.ep.mu
 func (s *sender) maybeSendOutOfWindowAck(seg *segment) {
 	// Data packets are unlikely to be part of an ACK loop. So always send
 	// an ACK for a packet w/ data.
@@ -1966,8 +1977,9 @@ func (s *sender) updateWriteNext(seg *segment) {
 
 // ackTimerExpired sends an ACK for received data whose acknowledgement was
 // delayed and not carried by any outgoing segment since.
-// +checklocks:s.ep.mu
-// +checklocksexclude:s.rtt.rttMutex
+//
+//checklocks:guard s.ep.mu
+//checklocks:exclude s.rtt.rttMutex
 func (s *sender) ackTimerExpired() tcpip.Error {
 	if s.ackTimer.isUninitialized() || !s.ackTimer.checkExpiration() {
 		return nil
@@ -1983,8 +1995,9 @@ func (s *sender) ackTimerExpired() tcpip.Error {
 }
 
 // corkTimerExpired drains all the segments when TCP_CORK is enabled.
-// +checklocks:s.ep.mu
-// +checklocksexclude:s.rtt.rttMutex
+//
+//checklocks:guard s.ep.mu
+//checklocks:exclude s.rtt.rttMutex
 func (s *sender) corkTimerExpired() tcpip.Error {
 	// Check if the timer actually expired or if it's a spurious wake due
 	// to a previously orphaned runtime timer.

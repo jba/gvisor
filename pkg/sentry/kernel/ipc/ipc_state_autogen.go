@@ -27,7 +27,7 @@ func (o *Object) StateFields() []string {
 
 func (o *Object) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *Object) StateSave(stateSinkObject state.Sink) {
 	o.beforeSave()
 	stateSinkObject.Save(0, &o.UserNS)
@@ -42,7 +42,7 @@ func (o *Object) StateSave(stateSinkObject state.Sink) {
 
 func (o *Object) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (o *Object) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &o.UserNS)
 	stateSourceObject.LoadInt32(1, (*int32)(&o.ID))
@@ -69,7 +69,7 @@ func (r *Registry) StateFields() []string {
 
 func (r *Registry) beforeSave() {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Registry) StateSave(stateSinkObject state.Sink) {
 	r.beforeSave()
 	stateSinkObject.Save(0, &r.UserNS)
@@ -80,7 +80,7 @@ func (r *Registry) StateSave(stateSinkObject state.Sink) {
 
 func (r *Registry) afterLoad(context.Context) {}
 
-// +checklocksignore
+//checklocks:ignore
 func (r *Registry) StateLoad(ctx context.Context, stateSourceObject state.Source) {
 	stateSourceObject.Load(0, &r.UserNS)
 	stateSourceObject.Load(1, &r.objects)

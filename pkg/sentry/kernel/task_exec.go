@@ -252,7 +252,7 @@ func (r *runExecveAfterExecveCredsLock) execveWithImage(t *Task, newImage *TaskI
 			if t != sibling {
 				// The list contains tasks in t.tg; checklocks cannot infer
 				// that sibling uses the signal mutex held above.
-				sibling.killLocked() // +checklocksignore
+				sibling.killLocked() //checklocks:ignore
 			}
 		}
 		// The last sibling to exit will wake t.
@@ -409,7 +409,7 @@ func (r *runExecveAfterSiblingExitStop) execute(t *Task) taskRunState {
 // Preconditions: All other tasks in t's thread group, including the existing
 // leader (if it is not t), have reached TaskExitZombie.
 //
-// +checklocks:t.tg.pidns.owner.mu
+//checklocks:guard t.tg.pidns.owner.mu
 func (t *Task) promoteLocked() {
 	oldLeader := t.tg.leader
 	if t == oldLeader {

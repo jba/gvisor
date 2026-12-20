@@ -92,39 +92,39 @@ type protocol struct {
 
 	mu protocolRWMutex `state:"nosave"`
 
-	// +checklocks:mu
+	//checklocks:guard mu
 	sackEnabled bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	recovery tcpip.TCPRecovery
-	// +checklocks:mu
+	//checklocks:guard mu
 	delayEnabled bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	alwaysUseSynCookies bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	sendBufferSize tcpip.TCPSendBufferSizeRangeOption
-	// +checklocks:mu
+	//checklocks:guard mu
 	recvBufferSize tcpip.TCPReceiveBufferSizeRangeOption
-	// +checklocks:mu
+	//checklocks:guard mu
 	congestionControl string
 	// availableCongestionControl is immutable after construction.
 	availableCongestionControl []string
-	// +checklocks:mu
+	//checklocks:guard mu
 	moderateReceiveBuffer bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	delayedACK bool
-	// +checklocks:mu
+	//checklocks:guard mu
 	lingerTimeout time.Duration
-	// +checklocks:mu
+	//checklocks:guard mu
 	timeWaitTimeout time.Duration
-	// +checklocks:mu
+	//checklocks:guard mu
 	timeWaitReuse tcpip.TCPTimeWaitReuseOption
-	// +checklocks:mu
+	//checklocks:guard mu
 	minRTO time.Duration
-	// +checklocks:mu
+	//checklocks:guard mu
 	maxRTO time.Duration
-	// +checklocks:mu
+	//checklocks:guard mu
 	maxRetries uint32
-	// +checklocks:mu
+	//checklocks:guard mu
 	synRetries uint8
 
 	dispatcher dispatcher
@@ -276,7 +276,7 @@ func replyWithReset(st *stack.Stack, s *segment, tos, ipv4TTL uint8, ipv6HopLimi
 
 // SetOption implements stack.TransportProtocol.SetOption.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *protocol) SetOption(option tcpip.SettableTransportProtocolOption) tcpip.Error {
 	switch v := option.(type) {
 	case *tcpip.TCPSACKEnabled:
@@ -421,7 +421,7 @@ func (p *protocol) SetOption(option tcpip.SettableTransportProtocolOption) tcpip
 
 // sackPermitted reports whether the stack allows SACK negotiation.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *protocol) sackPermitted() bool {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
@@ -430,7 +430,7 @@ func (p *protocol) sackPermitted() bool {
 
 // Option implements stack.TransportProtocol.Option.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *protocol) Option(option tcpip.GettableTransportProtocolOption) tcpip.Error {
 	switch v := option.(type) {
 	case *tcpip.TCPSACKEnabled:
@@ -540,7 +540,7 @@ func (p *protocol) Option(option tcpip.GettableTransportProtocolOption) tcpip.Er
 
 // SendBufferSize implements stack.SendBufSizeProto.
 //
-// +checklocksexclude:p.mu
+//checklocks:exclude p.mu
 func (p *protocol) SendBufferSize() tcpip.TCPSendBufferSizeRangeOption {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
