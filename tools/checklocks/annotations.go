@@ -31,7 +31,7 @@ import (
 // for example "// +checklocks:mu". Its argument is the text following the
 // prefix. A new-style annotation is a directive whose tool is "checklocks",
 // for example "//checklocks:guard mu". Its argument is the directive's
-// arguments. See directivePath.
+// arguments.
 var annotationNames = []struct{ prefix, name string }{
 	{"// +checklocks:", "guard"},
 	{"// +checklocksread:", "read"},
@@ -49,17 +49,12 @@ var annotationNames = []struct{ prefix, name string }{
 	{"// +checkatomic", "atomic"},
 }
 
-// directivePath identifies checklocks to [directives.Inspector.FilterPath].
-// A file can replace the directive prefix "checklocks" with
-//
-//	//go:directive PREFIX gvisor.dev/gvisor/tools/checklocks
-const directivePath = "gvisor.dev/gvisor/tools/checklocks"
-
 // An annotation is a checklocks annotation, in either form.
 type annotation struct {
 	name string
 	arg  string
-	pos  token.Pos // of the comment
+	pos  token.Pos      // of the comment
+	dir  *ast.Directive // the new-style directive, or nil
 }
 
 // oldAnnotations returns the old-style annotations in the comment groups.
@@ -74,7 +69,7 @@ func oldAnnotations(groups ...*ast.CommentGroup) []annotation {
 			// (for example, "// +checkatomicignore" is "atomic").
 			for _, an := range annotationNames {
 				if arg, ok := strings.CutPrefix(c.Text, an.prefix); ok {
-					anns = append(anns, annotation{an.name, arg, c.Slash})
+					anns = append(anns, annotation{name: an.name, arg: arg, pos: c.Slash})
 				}
 			}
 		}
@@ -89,7 +84,7 @@ func newAnnotation(d ast.Directive) annotation {
 	if d.Name == "fail" && arg != "" {
 		arg = "=" + arg
 	}
-	return annotation{d.Name, arg, d.Slash}
+	return annotation{name: d.Name, arg: arg, pos: d.Slash, dir: &d}
 }
 
 // annotations returns the annotations in the comment groups (old style)
@@ -115,10 +110,17 @@ func directiveNames() []string {
 	return names
 }
 
-// checkDirectives reports malformed and unknown new-style directives.
+// checkDirectives reports malformed, misplaced and unknown new-style
+// directives.
 func (pc *passContext) checkDirectives() {
 	for _, err := range pc.directives.Errors() {
 		pc.pass.Report(analysis.Diagnostic{Pos: err.Pos, End: err.End, Message: err.Msg})
+	}
+	names := directiveNames()
+	for d := range pc.directives.All() {
+		if !slices.Contains(names, d.Name) {
+			pc.pass.Report(analysis.Diagnostic{Pos: d.Slash, End: d.End(), Message: fmt.Sprintf("unknown directive //%s:%s", d.Tool, d.Name)})
+		}
 	}
 }
 

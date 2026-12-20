@@ -74,7 +74,7 @@ type objectObservations struct {
 // passContext is a pass with additional expected failures.
 type passContext struct {
 	pass             *analysis.Pass
-	directives       *directives.Inspector // new-style annotations
+	directives       *directives.Directives // new-style annotations
 	failures         map[positionKey]*failData
 	exemptions       map[positionKey]struct{}
 	forced           map[positionKey]struct{}
@@ -153,7 +153,7 @@ func run(pass *analysis.Pass) (any, error) {
 		escapedFunctions: make(map[*ssa.Function]struct{}),
 	}
 
-	pc.directives = pass.ResultOf[directives.Analyzer].(*directives.Inspector).FilterPath(directivePath, "checklocks", directiveNames()...)
+	pc.directives = pass.ResultOf[directives.Analyzer].(*directives.Directives).WithTool("checklocks")
 	pc.checkDirectives()
 
 	// Find all line failure annotations.

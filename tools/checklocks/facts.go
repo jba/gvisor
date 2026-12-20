@@ -895,7 +895,15 @@ func (pc *passContext) structLockGuardFacts(structType *types.Struct, ss *ast.St
 			fieldObj := structType.Field(fieldIndex)
 			fieldIndex++
 			var lgf lockGuardFacts
-			pc.fillLockGuardFacts(fieldObj, pc.annotations([]*ast.CommentGroup{field.Doc, field.Comment}, field), findLocal, &lgf)
+			var anns []annotation
+			for _, an := range pc.annotations([]*ast.CommentGroup{field.Doc, field.Comment}, field) {
+				if an.dir != nil && an.name == "guard" {
+					pc.fieldGuardDirective(ss, fieldObj, an.dir, &lgf)
+				} else {
+					anns = append(anns, an)
+				}
+			}
+			pc.fillLockGuardFacts(fieldObj, anns, findLocal, &lgf)
 			pc.exportLockGuardFacts(fieldObj, &lgf)
 		}
 	}
