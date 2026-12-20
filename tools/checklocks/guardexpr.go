@@ -45,8 +45,7 @@ func (pc *passContext) fieldGuardDirective(ss *ast.StructType, obj types.Object,
 		pc.maybeFail(pos, "invalid guard %q: %v", d.Args, err)
 		return
 	}
-	info := &types.Info{Uses: make(map[*ast.Ident]types.Object)}
-	lockObj, err := directives.CheckFieldExpr(pc.pass, ss, expr, info)
+	lockObj, path, err := directives.CheckFieldExpr(pc.pass, ss, expr, nil)
 	if err != nil {
 		if terr, ok := err.(types.Error); ok {
 			err = errors.New(terr.Msg) // omit the position
@@ -54,37 +53,39 @@ func (pc *passContext) fieldGuardDirective(ss *ast.StructType, obj types.Object,
 		pc.maybeFail(pos, "invalid guard %q: %v", d.Args, err)
 		return
 	}
-
-	// The expression must be a path of names: x.f1.f2...fn.
-	var chain []*ast.Ident
-	for e := ast.Unparen(expr); ; {
-		if sel, ok := e.(*ast.SelectorExpr); ok {
-			chain = append([]*ast.Ident{sel.Sel}, chain...)
-			e = ast.Unparen(sel.X)
-			continue
-		}
-		if id, ok := e.(*ast.Ident); ok {
-			chain = append([]*ast.Ident{id}, chain...)
-		} else {
-			chain = nil
-		}
-		break
-	}
-	// The key is the path without parentheses, as in the old form.
-	name := types.ExprString(expr)
-	if chain != nil {
-		var names []string
-		for _, id := range chain {
-			names = append(names, id.Name)
-		}
-		name = strings.Join(names, ".")
-	}
-	if _, ok := lgf.GuardedBy[name]; ok {
-		pc.maybeFail(pos, "annotation %s specified more than once", name)
+	if path == nil {
+		pc.maybeFail(pos, "guard %s is not a field or variable", types.ExprString(expr))
 		return
 	}
-	if chain == nil || lockObj == nil {
-		pc.maybeFail(pos, "guard %s is not a field or variable", name)
+
+	// The key is the path's names, as in the old form.
+	var names []string
+	if r := path.Root; r != nil {
+		name := r.Name()
+		if r.Pkg() != pc.pass.Pkg {
+			name = r.Pkg().Name() + "." + name
+		}
+		names = append(names, name)
+	}
+	// The fieldList has an entry for each field selected, including the
+	// embedded fields through which promoted fields are reached.
+	var fl fieldList
+	t := pc.pass.TypesInfo.TypeOf(ss)
+	if path.Root != nil {
+		t = path.Root.Type()
+	}
+	for _, step := range path.Steps {
+		names = append(names, step.Name.Name)
+		for _, i := range step.Index {
+			st, _ := resolveStruct(t)
+			f := st.Field(i)
+			fl = append(fl, pc.fieldEntryFor(f, i))
+			t = f.Type()
+		}
+	}
+	name := strings.Join(names, ".")
+	if _, ok := lgf.GuardedBy[name]; ok {
+		pc.maybeFail(pos, "annotation %s specified more than once", name)
 		return
 	}
 	if !pc.validateMutex(pos, lockObj, true /* exclusive */) {
@@ -92,32 +93,11 @@ func (pc *passContext) fieldGuardDirective(ss *ast.StructType, obj types.Object,
 	}
 
 	var fr fieldGuardResolver
-	root := info.Uses[chain[0]]
-	if _, ok := root.(*types.PkgName); ok && len(chain) > 1 {
-		// A qualified identifier: pkg.Var...
-		root = info.Uses[chain[1]]
-		chain = chain[1:]
-	}
-	switch root := root.(type) {
-	case *types.Var:
-		if root.IsField() {
-			// A path from the struct: CheckFieldExpr resolved the
-			// first name as a field of the struct.
-			fl, ok := pc.selectionPath(pc.pass.TypesInfo.TypeOf(ss), chain)
-			if !ok {
-				pc.maybeFail(pos, "guard %s is not a path of fields", name)
-				return
-			}
-			fr = &fieldGuard{FieldList: fl}
-			break
-		}
+	if root := path.Root; root == nil {
+		fr = &fieldGuard{FieldList: fl}
+	} else {
 		if root.Parent() != root.Pkg().Scope() {
 			pc.maybeFail(pos, "guard %s is not a field or package-level variable", name)
-			return
-		}
-		fl, ok := pc.selectionPath(root.Type(), chain[1:])
-		if !ok {
-			pc.maybeFail(pos, "guard %s is not a path of fields", name)
 			return
 		}
 		key := globalLockKey(root.Pkg().Path(), root.Name())
@@ -134,36 +114,9 @@ func (pc *passContext) fieldGuardDirective(ss *ast.StructType, obj types.Object,
 			FieldList:   fl,
 			Key:         key,
 		}
-	default:
-		pc.maybeFail(pos, "guard %s is not a field or variable", name)
-		return
 	}
 	if lgf.GuardedBy == nil {
 		lgf.GuardedBy = make(map[string]fieldGuardResolver)
 	}
 	lgf.GuardedBy[name] = fr
-}
-
-// selectionPath returns the fieldList for selecting the names of chain in
-// turn, starting from a value of type t, including the embedded fields
-// through which promoted fields are reached. It reports false if a name
-// is not a field.
-func (pc *passContext) selectionPath(t types.Type, chain []*ast.Ident) (fieldList, bool) {
-	var fl fieldList
-	for _, id := range chain {
-		obj, index, _ := types.LookupFieldOrMethod(t, true, pc.pass.Pkg, id.Name)
-		if _, ok := obj.(*types.Var); !ok {
-			return nil, false
-		}
-		for _, i := range index {
-			st, ok := resolveStruct(t)
-			if !ok {
-				return nil, false
-			}
-			f := st.Field(i)
-			fl = append(fl, pc.fieldEntryFor(f, i))
-			t = f.Type()
-		}
-	}
-	return fl, true
 }
